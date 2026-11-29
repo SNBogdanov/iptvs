@@ -232,6 +232,16 @@ AppImage.
   `release >= current`, and an **older** release is refused with a snackbar rather than silently
   downgrading. The confirmed install reuses the same verified download path.
 
+  **The startup check runs on a developer build too.** It used to be gated on
+  `DistributionConfig.directUpdaterEnabled`, which is false for a development/iteration channel — so
+  side-loading an iteration APK silently switched update checking off, and nothing ever pointed back
+  at the release. `HomeShell._maybeCheckForUpdate` now takes the `devBuild` branch to
+  `runReleaseInstall(manual: false)`: the same throttle (`shouldAutoCheck`) applies, the published
+  release is offered **even at the same version** (`release >= current`), and a declined prompt
+  records the skipped version so it stops asking — the explicit "Return to release" card remains the
+  manual way back. The manual path keeps reporting "older" / "no release" through snackbars; the
+  startup path is silent about both.
+
 ### A manual MSI install closes the running player
 
 The in-app path exits the player itself before `msiexec`, but a manual MSI install has no such

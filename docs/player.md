@@ -2138,6 +2138,33 @@ overlay never had a double-click action and still doesn't). Asked for
 explicitly: the desktop gesture was in use, and the setting is a touch
 gesture.
 
+**A long press on the picture opens the TV guide.** The native tap layer listens for it
+(`detectTapGestures(onLongPress = …)` in `PlayerControls.kt`) and the Flutter overlay's surface
+gesture does the same — the gesture sits *behind* the control bars, so a control press can never
+trigger it. A remote has no long tap, so its version is a **hold on OK with the chrome down** (the
+root key handler resolves it on release; a short OK still reveals the bar). Because the guide is a
+Flutter route and a television's player is a native Activity with a SurfaceView, the handover leaves
+playback: `PlayerScreen._requestGuide` raises `requestPlayerGuide()` and pops, and the channel list
+opens the grid with `initialChannelId` set to the channel that was playing.
+
+**The Android overlay also draws a "TV guide" button** (right cluster, live only, calendar glyph) —
+a gesture nobody discovers is not an entry point, and a phone has neither a MENU key nor key repeats.
+It calls the same `onOpenGuide` handover. Settings → **"TV guide button in the player"** hides it
+(`showGuide` on `setControlState`, `EXTRA_SHOW_GUIDE` into the open Intent, `app_show_player_guide`);
+the long press stays, so the guide is never lost by shortening the row.
+
+**Leaving the guide returns to the channel.** The guide is opened *from* playback by closing the
+player, so backing out of the grid re-opens the channel the viewer was on — or the last channel they
+started from the grid (`playedFromGuide ?? resumeChannelId` in `_openEpgGrid`). Without that they
+landed on the channel list with the player gone.
+
+**The handover closes the Activity first, then the Dart route.** `onOpenGuide` only tells Dart; Dart
+raises the one-shot request and then asks the native side to `close`, which finishes the Activity —
+the path Back takes — and `nativeClosed` pops the Dart route. The order is the whole fix: finishing
+from the Compose callback raced the request (the list came back with no guide), and popping from Dart
+while the Activity was still up left the player on screen with no Dart behind its buttons (every
+control went dead).
+
 Pinned by `test/double_tap_action_test.dart` (wire names, unknown value reads as
 the default, the two-way cycle, persist/clear).
 

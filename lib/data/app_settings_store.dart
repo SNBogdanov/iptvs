@@ -36,6 +36,8 @@ class AppSettingsStore {
   static const _kShowPlayerClock = 'app_show_player_clock';
   static const _kShowPlaybackTimes = 'app_show_playback_times';
   static const _kShowChannelName = 'app_show_channel_name';
+  // Whether the player's control row draws the "TV guide" button.
+  static const _kShowPlayerGuide = 'app_show_player_guide';
   // The channel list's sections. Stored as a comma-separated list of the
   // `ContentKind` names this device wants; absent means all three.
   static const _kVisibleContentTabs = 'app_visible_content_tabs';
@@ -387,6 +389,21 @@ class AppSettingsStore {
       await _delete(key: _kShowChannelName);
     } else {
       await _write(key: _kShowChannelName, value: 'false');
+    }
+  }
+
+  /// Whether the player's control row draws the **"TV guide" button** (live
+  /// only). Defaults to true — it is the discoverable way into the guide, and
+  /// the long press on the picture is the same action for anyone who wants the
+  /// row shorter. Only an explicit `false` is written.
+  Future<bool> showPlayerGuideButton() async =>
+      (await _storage.read(key: _kShowPlayerGuide)) != 'false';
+
+  Future<void> setShowPlayerGuideButton(bool value) async {
+    if (value) {
+      await _delete(key: _kShowPlayerGuide);
+    } else {
+      await _write(key: _kShowPlayerGuide, value: 'false');
     }
   }
 

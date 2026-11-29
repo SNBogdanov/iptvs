@@ -11,7 +11,41 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.5] - 2026-11-29
+
 ### Added
+
+- **The player's TV-guide button can be hidden, and leaving the guide returns to the channel.** A new
+  Settings switch ("TV guide button in the player") removes the calendar button from the live control
+  row — the long press on the picture still opens the guide, so the row can be shortened without
+  losing anything. And when the guide was opened from playback, backing out of it now re-opens the
+  channel that was being watched (or the last one started from the grid) instead of dropping the
+  viewer on the channel list.
+
+- **An iteration build still checks for the release, and offers the way back — including at the same
+  version.** The boot-time update check was gated on the direct-updater channel, which a
+  development/iteration build does not have, so side-loading an iteration APK quietly switched update
+  checking off. It now runs for developer builds too: the published release is offered when it is the
+  same version or newer, the usual throttle applies, and dismissing it records that version so it
+  does not ask again (Help & about's "Return to release" remains the manual route).
+
+- **The Android player has a TV-guide button.** A long press on the picture opens the guide, but a
+  gesture nobody discovers is not an entry point: the live control row now carries a calendar button
+  that runs the same handover (the player closes, the channel list opens the guide on the channel
+  being watched).
+
+- **The remote's MENU key (or F10) opens the profile/settings menu from the channel list.** The
+  avatar sits in the AppBar, and on a television reaching it meant scrolling the channel list to the
+  top first; the shortcut opens the same menu — Change profile / Settings / Cloud sync — from
+  anywhere in the screen and in every section, anchored under the avatar. Entries are shared with the
+  avatar, so the two cannot disagree.
+
+- **A long press on the picture, while watching live, opens the TV guide on the channel you are on.**
+  With the chrome hidden a hold on OK (a touch long-press on the picture, on every surface) hands the
+  viewer to the guide with that channel's row selected and its current programme under the cursor —
+  the guide is a Flutter route, so on a TV this is a handover (the player closes, the list opens the
+  guide) rather than an overlay. A short OK/ tap still just reveals the controls, and the long press
+  never fires from a control: the gesture layer sits behind the bars.
 
 - **Live, Movies and Series can each be hidden from the channel list.** Three switches in Settings
   ("Live section", "Movies section", "Series section") store one device-wide preference; **at least
@@ -37,6 +71,12 @@ each release's notes also appear on GitHub Releases. New work lands under
   exactly as before.
 
 ### Fixed
+
+- **The TV guide's short press watches, the long press opens the details.** A tap or OK now plays the
+  selected programme (catch-up for a past one on an archive channel, the channel live otherwise)
+  instead of always opening a dialog; holding OK — or a touch long-press — still opens that dialog.
+  A **channel with no guide data** is no longer unreachable: its row can be selected, its strip says
+  `no guide data · OK to watch`, and tapping the channel name plays it.
 
 - **The in-player channel list opens on the channel that is playing, without scrolling to it.** The
   list's state was created at the top and then animated down to the cursor, so every open showed
@@ -546,7 +586,8 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.4...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.5...main
+[1.0.5]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.5
 [1.0.4]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.4
 [1.0.3]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.3
 [1.0.2]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.2

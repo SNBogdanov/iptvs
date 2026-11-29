@@ -200,6 +200,11 @@ class PlayerVideoSurface extends StatefulWidget {
   /// Sends `zap:list` (open the quick list). Null off a zapping route.
   final VoidCallback? onOpenQuickList;
 
+  /// Long press on the picture: leave playback and open the TV guide on this
+  /// channel. Null off a zapping route — a guide of channels means nothing to
+  /// VOD — and the gesture lives on the exposed video area, never on a control.
+  final VoidCallback? onOpenGuide;
+
   /// Toggles **random zapping** and the **auto-switch countdown** ("zapping"
   /// mode). Null off a zapping route; the buttons are drawn only when wired, so
   /// a surface that cannot host them never shows a dead control.
@@ -334,6 +339,7 @@ class PlayerVideoSurface extends StatefulWidget {
     this.quickList,
     this.zapEnabled = false,
     this.onOpenQuickList,
+    this.onOpenGuide,
     this.onZapRandom,
     this.onZapAuto,
     this.onQuickListCommand,
@@ -459,6 +465,7 @@ class PlayerVideoSurfaceState extends State<PlayerVideoSurface> {
             quickList: widget.quickList,
             zapEnabled: widget.zapEnabled,
             onOpenQuickList: widget.onOpenQuickList,
+            onOpenGuide: widget.onOpenGuide,
             onZapRandom: widget.onZapRandom,
             onZapAuto: widget.onZapAuto,
             onQuickListCommand: widget.onQuickListCommand,
@@ -618,6 +625,7 @@ class EmbeddedPlayerControls extends StatefulWidget {
     this.quickList,
     this.zapEnabled = false,
     this.onOpenQuickList,
+    this.onOpenGuide,
     this.onZapRandom,
     this.onZapAuto,
     this.onQuickListCommand,
@@ -672,6 +680,9 @@ class EmbeddedPlayerControls extends StatefulWidget {
 
   /// Sends `zap:list`. See [PlayerVideoSurface.onOpenQuickList].
   final VoidCallback? onOpenQuickList;
+
+  /// Long press on the picture. See [PlayerVideoSurface.onOpenGuide].
+  final VoidCallback? onOpenGuide;
 
   /// Toggles random zapping / the auto-switch countdown. See
   /// [PlayerVideoSurface.onZapRandom] / [PlayerVideoSurface.onZapAuto].
@@ -1545,6 +1556,10 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
               // (tap-outside-to-dismiss), then — on touch only — hides visible
               // chrome, else reveals it. See [_handleSurfaceTap].
               onTap: _handleSurfaceTap,
+              // Long press on the exposed picture: the TV guide, on this
+              // channel. A control press never reaches this layer (it sits
+              // *behind* the bars), which is exactly "outside the controls".
+              onLongPress: widget.onOpenGuide,
               // Touch: the halves act (seek or step) — the position comes from
               // `onDoubleTapDown`, since `onDoubleTap` carries none. Pointer:
               // double click stays "toggle fullscreen", which is what Windows
@@ -3455,8 +3470,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
       child: Icon(
         icon,
         size: compact ? _m.buttonCompactIcon : _m.buttonIcon,
-        color: color ??
-            (active || pressed ? Colors.white : AppColors.textHi),
+        color: color ?? (active || pressed ? Colors.white : AppColors.textHi),
       ),
     ),
   );
@@ -3503,10 +3517,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
         for (final mode in kAspectModes)
           PopupMenuItem<String>(value: mode.label, child: Text(mode.label)),
         const PopupMenuDivider(),
-        const PopupMenuItem<String>(
-          value: '',
-          child: Text('Use global'),
-        ),
+        const PopupMenuItem<String>(value: '', child: Text('Use global')),
       ],
     );
     if (choice == null) return;

@@ -336,11 +336,21 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
   /// haven't checked recently. [runUpdateCheck] prompts (respecting the
   /// skipped-version preference) and records the check time.
   Future<void> _maybeCheckForUpdate() async {
-    if (!DistributionConfig.directUpdaterEnabled) return;
+    // A **developer build** has no updater of its own, but it still belongs on
+    // the release line: check the published release (the same version counts —
+    // `releaseInstallAllowed` allows equality) and offer the handover. Gating
+    // this on `directUpdaterEnabled` meant a side-loaded iteration build never
+    // checked anything at all.
+    final devBuild = DistributionConfig.devBuild;
+    if (!devBuild && !DistributionConfig.directUpdaterEnabled) return;
     if (!UpdateInstaller.isSupported) return;
     const store = UpdateStore();
     if (!shouldAutoCheck(await store.lastCheck(), DateTime.now())) return;
     if (!mounted) return;
+    if (devBuild) {
+      await runReleaseInstall(context, manual: false, store: store);
+      return;
+    }
     await runUpdateCheck(context, manual: false, store: store);
   }
 

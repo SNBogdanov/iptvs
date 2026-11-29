@@ -96,11 +96,21 @@ Future<void> runUpdateCheck(
 /// is the explicit half of that contract: the user asks for the release, we
 /// read `update.json`, and we refuse **before downloading** when the published
 /// release is *older* than the running build ([releaseInstallAllowed]).
+///
+/// [manual] distinguishes the two entry points, exactly like [runUpdateCheck]:
+/// - `true` (Help & about's "Return to release") — always reports what it
+///   found, including "the release is older" and "no release";
+/// - `false` (the throttled startup check) — silent unless there is something
+///   to offer, and it honours the skipped-version preference. **A developer
+///   build reaches the release here even at the same version number**: being on
+///   a side-loaded iteration build is not a reason to stop checking, it is the
+///   state the handover exists for.
 Future<void> runReleaseInstall(
   BuildContext context, {
   UpdateService? service,
   UpdateStore? store,
   Future<String> Function()? currentVersion,
+  bool manual = true,
 }) async {
   final prefs = store ?? const UpdateStore();
   final svc = service ?? UpdateService();
@@ -111,7 +121,7 @@ Future<void> runReleaseInstall(
     current = await (currentVersion ?? svc.currentVersion)();
     release = await svc.fetchLatest();
   } catch (e) {
-    if (context.mounted) {
+    if (manual && context.mounted) {
       ScaffoldMessenger.of(
         context,
       ).showSnackBar(SnackBar(content: Text('Release check failed: $e')));
@@ -121,25 +131,36 @@ Future<void> runReleaseInstall(
     svc.close();
   }
   if (!context.mounted) return;
+  await prefs.setLastCheck(DateTime.now());
+  if (!context.mounted) return;
 
   if (release == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('No published release was found')),
-    );
+    if (manual) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No published release was found')),
+      );
+    }
     return;
   }
 
   if (!releaseInstallAllowed(release.version, current)) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          'The latest release (${release.version}) is older than this build '
-          '($current) — nothing to install.',
+    if (manual) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'The latest release (${release.version}) is older than this build '
+            '($current) — nothing to install.',
+          ),
         ),
-      ),
-    );
+      );
+    }
     return;
   }
+
+  // A startup check does not re-offer a version the user put off, and does not
+  // prompt at all once dismissed for this release.
+  if (!manual && await prefs.skippedVersion() == release.version) return;
+  if (!context.mounted) return;
 
   // Which application id the **running** build carries decides whether the
   // release lands over it or beside it, and the confirmation must not guess:
@@ -164,7 +185,12 @@ Future<void> runReleaseInstall(
     current,
     androidPackage: androidPackage,
   );
-  if (confirmed != true || !context.mounted) return;
+  if (confirmed != true || !context.mounted) {
+    // A startup prompt that was declined must not come back next launch for the
+    // same release — the manual card still offers it.
+    if (!manual) await prefs.setSkippedVersion(release.version);
+    return;
+  }
 
   await _downloadAndInstall(
     context,

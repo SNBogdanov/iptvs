@@ -43,6 +43,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool? _showClock;
   bool? _showPlaybackTimes;
   bool? _showChannelName;
+  bool? _showGuide;
 
   /// Which channel-list sections are visible; null until [_load] reads the
   /// notifier `main` seeded.
@@ -75,6 +76,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final showClock = await widget.store.showPlayerClock();
     final showPlaybackTimes = await widget.store.showPlaybackTimes();
     final showChannelName = await widget.store.showChannelName();
+    final showGuide = await widget.store.showPlayerGuideButton();
     final sections = {...visibleContentTabs.value};
     final cards = VodCardOrientation.parse(
       await widget.store.rawVodCardOrientation(),
@@ -101,6 +103,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _showClock = showClock;
         _showPlaybackTimes = showPlaybackTimes;
         _showChannelName = showChannelName;
+        _showGuide = showGuide;
         _sections = sections;
         _cards = cards;
         _autoPlayNext = autoPlayNext;
@@ -213,6 +216,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
     setState(() => _showChannelName = next);
     showChannelName.value = next;
     await widget.store.setShowChannelName(next);
+  }
+
+  Future<void> _toggleShowGuideButton() async {
+    final next = !(_showGuide ?? true);
+    setState(() => _showGuide = next);
+    showGuideButton.value = next;
+    await widget.store.setShowPlayerGuideButton(next);
   }
 
   /// Shows or hides one content section in the channel list.
@@ -471,6 +481,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   'clock top-right.',
               trailing: (_showChannelName ?? true) ? 'On' : 'Off',
               onTap: _toggleShowChannelName,
+            ),
+            _SettingTile(
+              icon: Icons.calendar_view_day_rounded,
+              title: 'TV guide button in the player',
+              subtitle:
+                  'Show the calendar button in a live channel\'s control row. '
+                  'It opens the TV guide on the channel you are watching. '
+                  'Holding a finger on the picture does the same thing, so the '
+                  'button can be hidden without losing the guide.',
+              trailing: (_showGuide ?? true) ? 'On' : 'Off',
+              onTap: _toggleShowGuideButton,
             ),
             _SettingTile(
               icon: Icons.vpn_lock_outlined,

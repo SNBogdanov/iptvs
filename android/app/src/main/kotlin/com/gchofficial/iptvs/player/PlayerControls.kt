@@ -42,6 +42,7 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.BrightnessHigh
 import androidx.compose.material.icons.filled.ClosedCaption
+import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.Forward30
 import androidx.compose.material.icons.filled.Forward5
@@ -141,6 +142,13 @@ class PlayerCallbacks(
      * Activity boundary by [ZapKeyPolicy] and never reaches Compose.
      */
     val onZapCommand: (String) -> Unit,
+    /**
+     * A **long OK on the picture** with the chrome down: leave the player and
+     * open the TV guide on the channel being watched. The guide is a Flutter
+     * route and this Activity owns the screen, so the honest answer is a
+     * handover — the Activity finishes and the channel list opens the guide.
+     */
+    val onOpenGuide: () -> Unit,
 )
 
 private const val HIDE_DELAY_VOD = 3500L
@@ -254,6 +262,10 @@ fun PlayerScreen(
         state.controlsVisible = true
     }
 
+    // The long-OK-on-the-picture gesture (see the root key handler below).
+    var okHeld by remember { mutableStateOf(false) }
+    var okLong by remember { mutableStateOf(false) }
+
     // Auto-hide: hide after the timeout unless pinned (a menu / info panel open)
     // or playback is paused.
     LaunchedEffect(interaction, state.pinned, state.isPlaying, state.controlsVisible) {
@@ -339,6 +351,40 @@ fun PlayerScreen(
             .focusRequester(rootFocus)
             .focusable()
             .onPreviewKeyEvent { event ->
+                // **A long OK on the picture opens the TV guide**; a short one
+                // keeps its meaning (reveal the chrome). Resolved on release,
+                // like every other hold in this player: acting on the down
+                // would have revealed the bar and handed the repeats to the
+                // control ring, which is the exact gesture we are claiming.
+                val isOk = event.key == Key.DirectionCenter ||
+                    event.key == Key.Enter ||
+                    event.key == Key.NumPadEnter
+                if (!state.controlsVisible && !state.quickList.open && isOk) {
+                    return@onPreviewKeyEvent when (event.type) {
+                        KeyEventType.KeyDown -> {
+                            if (!okHeld) {
+                                okHeld = true
+                                okLong = false
+                            } else if (event.nativeKeyEvent.repeatCount > 0) {
+                                okLong = true
+                            }
+                            true
+                        }
+                        KeyEventType.KeyUp -> {
+                            val held = okHeld
+                            val long = okLong
+                            okHeld = false
+                            okLong = false
+                            if (held) {
+                                if (long) callbacks.onOpenGuide() else poke()
+                                true
+                            } else {
+                                false
+                            }
+                        }
+                        else -> false
+                    }
+                }
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 // With the quick list up, a key that the zap policy declined
                 // must not throw the chrome over it: the list has the screen,
@@ -537,6 +583,21 @@ fun PlayerScreen(
                                 } else {
                                     poke()
                                 }
+                            },
+                            // **Long press on the picture: the TV guide**, on the
+                            // channel being watched. The remote's equivalent is a
+                            // hold on OK with the chrome down (the root key
+                            // handler); a finger has no key repeat, so on a phone
+                            // this gesture is the only way to it. Dart owns the
+                            // handover — it pops the player and the channel list
+                            // opens the guide — so a route with no guide (VOD, no
+                            // zap session) simply gets nothing.
+                            onLongPress = {
+                                android.util.Log.i(
+                                    "iptvs-guide",
+                                    "long press on the picture",
+                                )
+                                callbacks.onOpenGuide()
                             },
                             // Left half goes back/previous, right half
                             // forward/next — the gesture every touch player
@@ -1272,6 +1333,18 @@ private fun RightCluster(
                 callbacks.onZapCommand("zap:categories")
             },
         ) { onInteract(); callbacks.onZapCommand("zap:list") }
+        if (!spread) Spacer(Modifier.width(8.dp))
+    }
+    // **The TV guide, from the player.** A long press on the picture is the
+    // gesture, but this is the one control that must not depend on a gesture
+    // being discovered: a remote may have no MENU key, and a finger has no key
+    // repeat for the hold path. One press, and the same handover follows — Dart
+    // closes the player and the channel list opens the guide on this channel.
+    if (state.isLive && state.showGuide) {
+        IconControlButton(
+            icon = Icons.Filled.DateRange,
+            contentDescription = "TV guide",
+        ) { onInteract(); callbacks.onOpenGuide() }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
     // Live-only "jump to live edge", shown only once behind (paused) — separate

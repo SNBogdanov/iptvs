@@ -32,6 +32,7 @@ import '../player/linux_native_session.dart';
 import '../player/aspect_mode.dart' show aspectModeIndexOf;
 import '../player/buffer_preset.dart';
 import '../player/player_chrome_prefs.dart';
+import '../player/player_guide_request.dart';
 import '../player/channel_dwell.dart';
 import '../player/live_zap_controller.dart';
 import '../player/zap_quick_list.dart';
@@ -477,6 +478,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// [visibleContentTabs]); a hidden section is skipped entirely — its tab, its
   /// catalogue and, for Live, its preview pane and EPG refresher.
   List<ContentKind> get _visibleTabs => visibleContentTabList();
+
   // Live channel/category/EPG data + load lifecycle live in a controller; the
   // screen keeps the live focus/D-pad state and preview player (see below).
   late LiveController _live;
@@ -969,6 +971,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // so nothing here rebuilds when it pops. The notifier also carries a change
     // made on another screen instance.
     visibleContentTabs.addListener(_onVisibleTabsChanged);
+    // The player asks for the guide by bumping this counter (it closes before
+    // the list can open anything); see [_openGuideWhenCurrent].
+    playerGuideRequests.addListener(_onGuideRequested);
     // Open on the first **visible** section: with Live hidden there is no live
     // catalogue to build and no preview pane to draw.
     _tab = _visibleTabs.first;
@@ -1661,6 +1666,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   void dispose() {
     vodCardOrientation.removeListener(_onVodCardShapeChanged);
     visibleContentTabs.removeListener(_onVisibleTabsChanged);
+    playerGuideRequests.removeListener(_onGuideRequested);
     alwaysOnTopEnabled.removeListener(_syncAlwaysOnTop);
     resumeRequest.removeListener(_onResumeRequested);
     silenceRequest.removeListener(_onSilenceRequested);
@@ -3103,6 +3109,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _preview.adoptedByFullscreen = decision.adoptsEmbeddedPreview;
       opened = true;
       final hotSwapped = await navigator.push<bool>(route) ?? false;
+      debugPrint('iptvs-guide push returned hot=$hotSwapped mounted=$mounted');
       // The push (and whatever PlayerScreen did while up) completed — a
       // failure past this point isn't the stop-and-resolve-fresh setup
       // failing, so the catch block no longer needs to restart the preview.
@@ -3113,6 +3120,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
             'previewStream=${_preview.stream != null}',
       );
       if (!mounted) return;
+      debugPrint('iptvs-guide post-pop mounted=true');
       // The session left the channel it was launched on. Whatever the handoff
       // decision was, the preview must not come back on the *launch* channel:
       // it would caption and play something the user navigated away from
@@ -3318,32 +3326,107 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   }
 
   /// Open the TV-guide grid for the currently visible channels.
-  void _openEpgGrid() {
+  ///
+  /// The player asked for the guide as it closed (see [playerGuideRequests]).
+  void _onGuideRequested() {
+    unawaited(_openGuideWhenCurrent());
+  }
+
+  /// Opens the guide once this screen is the visible route again.
+  ///
+  /// **Not driven by the `Navigator.push` future**: closing the native player
+  /// Activity disposes the Dart player route without completing the future the
+  /// list is awaiting, so that continuation never runs (measured in the device
+  /// log — the chain stopped right after `nativeClosed`). The listener plus a
+  /// bounded wait for this route to become current is what actually works.
+  Future<void> _openGuideWhenCurrent() async {
+    for (var attempt = 0; attempt < 30; attempt++) {
+      if (!mounted) return;
+      if (ModalRoute.of(context)?.isCurrent ?? false) {
+        await _openEpgGrid(
+          initialChannelId: playerGuideChannelId,
+          resumeChannelId: playerGuideChannelId,
+        );
+        return;
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 100));
+    }
+  }
+
+  Future<void> _openEpgGrid({
+    String? initialChannelId,
+    String? resumeChannelId,
+  }) async {
     unawaited(_preview.stop());
+    debugPrint('iptvs-guide open grid channel=$initialChannelId');
     // The grid is single-source by construction: it takes one repository and
     // resolves every play through it, and its guide rows come from that
     // source's `programmes`. Handing it the cross-source list would show an
     // empty guide and then resolve a foreign channel against the wrong
     // provider, so that view opens the grid over the active source's channels
     // instead of its own rows.
+    final requested = initialChannelId;
+    final all = _live.channels;
+    // **The categories stay in force.** The guide shows the same channels the
+    // list shows; opening it on the full catalogue ignored the selection the
+    // viewer had made (reported as "the guide opens on All channels").
     final channels = _categoryId == kAllSourcesFavoritesCategoryId
-        ? _live.channels
-        : _visible;
-    Navigator.of(context).push(
+        ? List<Channel>.of(all)
+        : List<Channel>.of(_visible);
+    // The playing channel may sit outside the active category — zapping moves
+    // within the whole catalog — so it is appended when the filter hid it, and
+    // the cursor can still land on it. Everything else stays filtered.
+    if (requested != null &&
+        !channels.any((channel) => channel.id == requested)) {
+      for (final channel in all) {
+        if (channel.id == requested) {
+          channels.add(channel);
+          break;
+        }
+      }
+    }
+    // A play started *from* the guide returns to the grid when its player
+    // closes (the player is pushed on top of it), and the viewer is then
+    // watching that channel — resuming it on exit is "go back to what I was
+    // watching", not a second start.
+    String? playedFromGuide;
+    await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => EpgGridScreen(
           repo: widget.repo,
           channels: channels,
-          onPlayChannel: (channel) => unawaited(
-            // The grid's Up/Down already walks this list; the player's should
-            // walk the same one.
-            _playChannelFullscreen(channel, zapChannels: channels),
-          ),
-          onPlayArchive: (channel, programme) =>
-              unawaited(_playCatchup(channel, programme)),
+          onPlayChannel: (channel) {
+            playedFromGuide = channel.id;
+            unawaited(
+              // The grid's Up/Down already walks this list; the player's should
+              // walk the same one.
+              _playChannelFullscreen(channel, zapChannels: channels),
+            );
+          },
+          onPlayArchive: (channel, programme) {
+            playedFromGuide = channel.id;
+            unawaited(_playCatchup(channel, programme));
+          },
+          initialChannelId: initialChannelId,
         ),
       ),
     );
+    // **Leaving the guide returns to the channel, not to the list.** When the
+    // guide was opened from playback (`resumeChannelId`), backing out of it
+    // puts the viewer back on what they were watching — or on the last channel
+    // they started from it. Without this the player had been closed to make
+    // room for the guide and the viewer landed on the channel list.
+    if (!mounted || resumeChannelId == null) return;
+    final resumeId = playedFromGuide ?? resumeChannelId;
+    Channel? target;
+    for (final channel in all) {
+      if (channel.id == resumeId) {
+        target = channel;
+        break;
+      }
+    }
+    if (target == null || _resolving) return;
+    unawaited(_playChannelFullscreen(target));
   }
 
   /// Phone-only: open a compact, silent preview of [channel] in a bottom
@@ -4183,7 +4266,28 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     DiagnosticsLog.instance.addAndPrint('library', line);
   }
 
-  /// The content tabs — the top of the Back ladder and the D-pad's ceiling.
+  /// MENU key / F10: the avatar's menu, without walking to the AppBar.
+  ///
+  /// Anchored under the avatar's corner so it opens where the eye looks for it;
+  /// an empty menu (no callbacks wired) is a no-op.
+  void _openProfileMenuFromShortcut() {
+    if (widget.onChangeProfile == null &&
+        widget.onProfileSettings == null &&
+        widget.onSettings == null) {
+      return;
+    }
+    unawaited(
+      showProfileMenu(
+        context,
+        anchor: const Offset(24, 72),
+        onChangeProfile: widget.onChangeProfile,
+        onProfileSettings: widget.onProfileSettings,
+        onSettings: widget.onSettings,
+      ),
+    );
+  }
+
+  /// The content tabs - the top of the Back ladder and the D-pad's ceiling.
   void _focusTabs() {
     // With a single section the row is not drawn at all, so there is nothing to
     // hand focus to and Up at the top of the list stays put.
@@ -4491,144 +4595,159 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       child: PopScope(
         canPop: false,
         onPopInvokedWithResult: _handleRootBack,
-        child: Scaffold(
-          appBar: AppBar(
-            title: Text(widget.repo.source.name),
-            leading:
-                (widget.onChangeProfile != null ||
-                    widget.onProfileSettings != null)
-                ? ProfileAvatarButton(
-                    profileName: widget.profileName,
-                    colorIndex: widget.profileColorIndex,
-                    onChangeProfile: widget.onChangeProfile,
-                    onProfileSettings: widget.onProfileSettings,
-                    onSettings: widget.onSettings,
-                  )
-                : null,
-            // Group the actions so D-pad traversal treats them as one cluster (reached
-            // by going up to the bar), rather than the toolbar's "right" jumping
-            // straight to the rightmost icon.
-            actions: [
-              FocusTraversalGroup(
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    if (_tab == ContentKind.live &&
-                        _previousPlayedLiveChannelId != null)
-                      AppBarAction(
-                        label: 'Last channel',
-                        icon: Icons.swap_horiz_rounded,
-                        onPressed: _zapToPreviousChannel,
-                      ),
-                    if (widget.onManageSources != null)
-                      AppBarAction(
-                        label: 'Sources',
-                        icon: Icons.dns_outlined,
-                        onPressed: () => unawaited(
-                          _withPreviewPaused(
-                            () async => widget.onManageSources?.call(),
+        child: CallbackShortcuts(
+          // **The remote's MENU key and F10 open the profile/settings menu from
+          // anywhere in this screen.** The avatar is in the AppBar, and the
+          // D-pad only reaches it after walking to the top of the channel list —
+          // on a television that is a long scroll for a control used once a
+          // session. Anchored under the avatar's corner so it appears where the
+          // eye already looks for it.
+          bindings: {
+            const SingleActivator(LogicalKeyboardKey.contextMenu): () =>
+                _openProfileMenuFromShortcut(),
+            const SingleActivator(LogicalKeyboardKey.f10): () =>
+                _openProfileMenuFromShortcut(),
+          },
+          child: Scaffold(
+            appBar: AppBar(
+              title: Text(widget.repo.source.name),
+              leading:
+                  (widget.onChangeProfile != null ||
+                      widget.onProfileSettings != null)
+                  ? ProfileAvatarButton(
+                      profileName: widget.profileName,
+                      colorIndex: widget.profileColorIndex,
+                      onChangeProfile: widget.onChangeProfile,
+                      onProfileSettings: widget.onProfileSettings,
+                      onSettings: widget.onSettings,
+                    )
+                  : null,
+              // Group the actions so D-pad traversal treats them as one cluster (reached
+              // by going up to the bar), rather than the toolbar's "right" jumping
+              // straight to the rightmost icon.
+              actions: [
+                FocusTraversalGroup(
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_tab == ContentKind.live &&
+                          _previousPlayedLiveChannelId != null)
+                        AppBarAction(
+                          label: 'Last channel',
+                          icon: Icons.swap_horiz_rounded,
+                          onPressed: _zapToPreviousChannel,
+                        ),
+                      if (widget.onManageSources != null)
+                        AppBarAction(
+                          label: 'Sources',
+                          icon: Icons.dns_outlined,
+                          onPressed: () => unawaited(
+                            _withPreviewPaused(
+                              () async => widget.onManageSources?.call(),
+                            ),
                           ),
                         ),
-                      ),
-                    AppBarAction(
-                      label: 'Diagnostics',
-                      icon: Icons.bug_report_outlined,
-                      onPressed: () => unawaited(
-                        _withPreviewPaused(() async {
-                          if (!context.mounted) return;
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => DiagnosticsScreen(
-                                database: widget.repo.db,
-                                sourceId: widget.repo.source.id,
-                                onReingest: () => _loadLive(forceRefresh: true),
+                      AppBarAction(
+                        label: 'Diagnostics',
+                        icon: Icons.bug_report_outlined,
+                        onPressed: () => unawaited(
+                          _withPreviewPaused(() async {
+                            if (!context.mounted) return;
+                            await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => DiagnosticsScreen(
+                                  database: widget.repo.db,
+                                  sourceId: widget.repo.source.id,
+                                  onReingest: () =>
+                                      _loadLive(forceRefresh: true),
+                                ),
                               ),
-                            ),
-                          );
-                        }),
+                            );
+                          }),
+                        ),
                       ),
-                    ),
-                    AppBarAction(
-                      label: 'Help',
-                      tooltip: 'Help & about',
-                      icon: Icons.help_outline,
-                      onPressed: () => unawaited(
-                        _withPreviewPaused(() async {
-                          if (!context.mounted) return;
-                          await Navigator.of(context).push(
-                            MaterialPageRoute(
-                              builder: (_) => const LegalScreen(),
-                            ),
-                          );
-                        }),
+                      AppBarAction(
+                        label: 'Help',
+                        tooltip: 'Help & about',
+                        icon: Icons.help_outline,
+                        onPressed: () => unawaited(
+                          _withPreviewPaused(() async {
+                            if (!context.mounted) return;
+                            await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const LegalScreen(),
+                              ),
+                            );
+                          }),
+                        ),
                       ),
-                    ),
+                      ListenableBuilder(
+                        listenable: _dataListenable,
+                        builder: (context, _) => AppBarAction(
+                          label: 'Refresh',
+                          tooltip: 'Refresh from source',
+                          icon: Icons.refresh,
+                          onPressed:
+                              _live.loading ||
+                                  (_tab != ContentKind.live &&
+                                      _media(_tab).loading)
+                              ? null
+                              : () => _tab == ContentKind.live
+                                    ? _loadLive(forceRefresh: true)
+                                    : _loadMediaTab(_tab, forceRefresh: true),
+                        ),
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                  ),
+                ),
+              ],
+              bottom: _resolving
+                  ? const PreferredSize(
+                      preferredSize: Size.fromHeight(2),
+                      child: LinearProgressIndicator(minHeight: 2),
+                    )
+                  : null,
+            ),
+            // Keep D-pad traversal within the body (tabs → toolbar → list) instead of
+            // arrowing sideways into the AppBar's action cluster.
+            //
+            // Edge-to-edge (targetSdk 35+): SafeArea shrinks the body's constraints,
+            // so the live list's Expanded viewport ends above/beside the system bar.
+            // That is what keeps LiveFocusCoordinator._reveal correct — it scrolls a
+            // selected row to `viewportDimension`, so the viewport itself must
+            // exclude the inset or the selected row lands underneath the bar.
+            // Insets are zero on Android TV, so this is a no-op there.
+            body: SafeArea(
+              top: false,
+              child: FocusTraversalGroup(
+                child: Column(
+                  children: [
+                    // One section left means no choice to make: the row would be
+                    // a single chip that can only restate what is already on
+                    // screen, so it is not drawn at all.
+                    if (_visibleTabs.length > 1)
+                      ChannelContentTabs(
+                        value: _tab,
+                        onChanged: _selectTab,
+                        focusNodes: _tabFocusNodes,
+                        kinds: _visibleTabs,
+                      ),
+                    // Toolbar + status line read the data controllers (loading /
+                    // enrich / category state) but not the preview, so preview ticks
+                    // never rebuild them.
                     ListenableBuilder(
                       listenable: _dataListenable,
-                      builder: (context, _) => AppBarAction(
-                        label: 'Refresh',
-                        tooltip: 'Refresh from source',
-                        icon: Icons.refresh,
-                        onPressed:
-                            _live.loading ||
-                                (_tab != ContentKind.live &&
-                                    _media(_tab).loading)
-                            ? null
-                            : () => _tab == ContentKind.live
-                                  ? _loadLive(forceRefresh: true)
-                                  : _loadMediaTab(_tab, forceRefresh: true),
+                      builder: (context, _) => _buildToolbarAndStatus(context),
+                    ),
+                    Expanded(
+                      child: ListenableBuilder(
+                        listenable: _bodyListenable,
+                        builder: (context, _) => _buildBody(context),
                       ),
                     ),
-                    const SizedBox(width: 4),
                   ],
                 ),
-              ),
-            ],
-            bottom: _resolving
-                ? const PreferredSize(
-                    preferredSize: Size.fromHeight(2),
-                    child: LinearProgressIndicator(minHeight: 2),
-                  )
-                : null,
-          ),
-          // Keep D-pad traversal within the body (tabs → toolbar → list) instead of
-          // arrowing sideways into the AppBar's action cluster.
-          //
-          // Edge-to-edge (targetSdk 35+): SafeArea shrinks the body's constraints,
-          // so the live list's Expanded viewport ends above/beside the system bar.
-          // That is what keeps LiveFocusCoordinator._reveal correct — it scrolls a
-          // selected row to `viewportDimension`, so the viewport itself must
-          // exclude the inset or the selected row lands underneath the bar.
-          // Insets are zero on Android TV, so this is a no-op there.
-          body: SafeArea(
-            top: false,
-            child: FocusTraversalGroup(
-              child: Column(
-                children: [
-                  // One section left means no choice to make: the row would be
-                  // a single chip that can only restate what is already on
-                  // screen, so it is not drawn at all.
-                  if (_visibleTabs.length > 1)
-                    ChannelContentTabs(
-                      value: _tab,
-                      onChanged: _selectTab,
-                      focusNodes: _tabFocusNodes,
-                      kinds: _visibleTabs,
-                    ),
-                  // Toolbar + status line read the data controllers (loading /
-                  // enrich / category state) but not the preview, so preview ticks
-                  // never rebuild them.
-                  ListenableBuilder(
-                    listenable: _dataListenable,
-                    builder: (context, _) => _buildToolbarAndStatus(context),
-                  ),
-                  Expanded(
-                    child: ListenableBuilder(
-                      listenable: _bodyListenable,
-                      builder: (context, _) => _buildBody(context),
-                    ),
-                  ),
-                ],
               ),
             ),
           ),

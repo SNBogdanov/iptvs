@@ -25,6 +25,7 @@ import 'channel_owner.dart';
 import 'channel_dwell.dart';
 import 'hwdec_policy.dart';
 import 'ios_engine.dart';
+import 'player_guide_request.dart';
 import 'live_zap_controller.dart';
 import 'vod_step_session.dart';
 import 'mpv_options.dart';
@@ -2304,6 +2305,7 @@ class _PlayerScreenState extends State<PlayerScreen>
             'showClock': showPlayerClock.value,
             'showPlaybackTimes': showPlaybackTimes.value,
             'showChannelName': showChannelName.value,
+            'showGuide': showGuideButton.value,
             'seekStepSeconds': seekStepSeconds.value,
             // Which optional controls to draw, as the comma list of wire names
             // `PlayerControl.storageName` defines. Read once at launch, like the
@@ -2652,6 +2654,13 @@ class _PlayerScreenState extends State<PlayerScreen>
       final raw = args is Map ? args['command']?.toString() : null;
       final command = parseZapCommand(raw);
       if (command != null) _handleZapCommand(command);
+    } else if (call.method == 'nativeGuide') {
+      // A hold on OK with the chrome down in the native player: leave playback
+      // and open the guide on this channel (see [_requestGuide]).
+      debugPrint(
+        'iptvs-guide nativeGuide live=$_isLive native=$_nativePlaybackLaunched',
+      );
+      unawaited(_requestGuide());
     } else if (call.method == 'nativeVolume') {
       // A mute/level chosen in the native player, reported **live** rather than
       // only through `nativeClosed`: a backgrounded Activity can be killed, and
@@ -2812,6 +2821,9 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// so this is belt-and-braces — but honoring a straggler would tear down the
   /// playback the fallback just recovered.
   Future<void> _finishNativePlayback() async {
+    debugPrint(
+      'iptvs-guide nativeClosed canPop=${Navigator.of(context).canPop()}',
+    );
     if ((!Platform.isAndroid && !Platform.isIOS) || !mounted) return;
     if (_iosEngineFallbackStarted) return;
     if (Navigator.of(context).canPop()) {
@@ -3199,9 +3211,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     final streamProxy = await _resolveStreamProxy();
     final native = await LinuxNativeSession.start(
       bufferPreset: _bufferPreset,
-      httpProxy: streamProxy == null
-          ? null
-          : mpvProxyOptionValue(streamProxy),
+      httpProxy: streamProxy == null ? null : mpvProxyOptionValue(streamProxy),
       stream: stream,
       title: _title,
       sourceName: _sourceName,
@@ -3519,6 +3529,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   }
 
   Future<void> _handleNativeControlCommand(String command) async {
+    // The long press on the picture (a hold on OK with the chrome down on
+    // Windows): leave playback and open the guide on this channel. Handled
+    // before the zap vocabulary, which would drop an unknown string.
+    if (command == 'epg') {
+      await _requestGuide();
+      return;
+    }
     // The Windows GDI overlay reuses this existing method for the shared zap
     // vocabulary rather than adding a second inbound channel surface — one
     // parser, one meaning, whichever surface sent it.
@@ -3952,6 +3969,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     // pill from this, exactly as the shared Flutter overlay's `_persistentHud`
     // gates it. Android/iOS ignore it (they have no such HUD element).
     'showChannelName': showChannelName.value,
+    'showGuide': showGuideButton.value,
     // Rides with them for the same reason: the Windows GDI overlay labels its
     // `-N`/`+N` transport buttons (and steps them) from this, and it has no
     // open-time payload to read. Sent on `open` too, so a surface seeded once
@@ -4448,11 +4466,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       quickList: _quickListState(),
       zapEnabled: _zapEnabled,
       onOpenQuickList: _zapEnabled ? _toggleQuickList : null,
+      onOpenGuide: _zapEnabled ? _requestGuide : null,
       onZapRandom: _zapEnabled ? () => _zap?.toggleRandom() : null,
       onZapAuto: _zapEnabled
-          ? () => _handleZapInput(
-              const ZapCommand(ZapCommandKind.autoSwitch),
-            )
+          ? () => _handleZapInput(const ZapCommand(ZapCommandKind.autoSwitch))
           : null,
       onQuickListCommand: _zapEnabled ? _handleQuickListPointerCommand : null,
       onPreviousEntry: _canStepEntry ? _stepPreviousEntry : null,
@@ -5068,6 +5085,40 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   void _back() {
     unawaited(_exitAndPop());
+  }
+
+  /// The picture's long press (and a long OK with the chrome down): leave the
+  /// player and let the channel list open the TV guide on **this** channel.
+  ///
+  /// The guide is a Flutter route and a television's player is a native
+  /// Activity, so it cannot be drawn over the video: this is a handover, and
+  /// the flag is how the list knows to open the guide instead of just returning
+  /// to the channel rows. No-op off a zapping route (`onOpenGuide` is null
+  /// there), so VOD never loses its long presses.
+  Future<void> _requestGuide() async {
+    // The guide is a list of channels: on VOD there is nothing to open.
+    if (!_isLive) return;
+    debugPrint(
+      'iptvs-guide request native=$_nativePlaybackLaunched '
+      'android=${Platform.isAndroid} channel=${_zap?.playing.channel.id}',
+    );
+    requestPlayerGuide(channelId: _zap?.playing.channel.id);
+    if (Platform.isAndroid && _nativePlaybackLaunched) {
+      // **The Activity owns the screen**, so it must go away before this route
+      // pops: popping first leaves the player visible with no Dart behind its
+      // buttons. The request above is already in hand, so the list opens the
+      // guide once `nativeClosed` pops this route.
+      try {
+        await _nativeHdrPlayer.invokeMethod<void>('close');
+        return;
+      } on MissingPluginException {
+        // Older native build without `close`: fall through to the Dart pop.
+      } catch (_) {
+        // The Activity is still up; popping would strand it. Leave playback be.
+        return;
+      }
+    }
+    await _exitAndPop();
   }
 
   Future<void> _exitAndPop() async {

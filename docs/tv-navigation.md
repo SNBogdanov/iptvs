@@ -103,6 +103,15 @@ navigation code.
   vanishing target. The choice is seeded before the first frame (`main.dart` awaits
   `loadVisibleContentTabs` with the boot group), so the row never flashes and then collapses.
 
+**Settings are one key away, not a scroll away.** The avatar menu lives in the AppBar, and the
+D-pad reaches the AppBar only after walking to the top of the channel list — a long scroll for a
+control used once a session, reported from a television. `ChannelListScreen` therefore binds the
+remote's **MENU** key (`LogicalKeyboardKey.contextMenu`) and **F10** to the same menu, from anywhere
+in the screen and in every section: `_openProfileMenuFromShortcut` calls `showProfileMenu`, which
+builds its entries from the avatar's own list (`_profileMenuItems` in `profile_avatar.dart`), so the
+shortcut cannot drift from the button, and anchors under the avatar's corner. Nothing is claimed
+while a route is pushed (the focus is not in this screen then), and an empty menu is a no-op.
+
 ## The live tab selection model
 
 The live tab is a selection model (`live_focus_coordinator.dart`) — the same pattern the TV guide
@@ -638,6 +647,28 @@ entry on one channel to reproduce. Two things caused it, both now fixed in `_rev
   drawn at the cell's left edge, so an end-aligned pan scrolls it away and leaves a blank stretch
   of fill as the only sign of the cursor. `width >= timelineWidth` therefore takes the same
   leading-edge branch as "it's off the left edge".
+
+**OK watches; the details dialog is a long press.** A short press (or a tap) on a programme playsit: a past programme on an archive-capable channel opens catch-up, everything else plays the channel
+live. A **hold on OK** (or a touch long-press) opens the details dialog instead — and because the
+action now depends on the release, `_onKey` collects the press and resolves it on `KeyUpEvent`,
+swallowing the repeats in between (opening the dialog under a held key would leave the remaining
+repeats to press a button in it). A **channel with no guide data** is a channel too: its row is still
+selectable, its detail strip says `no guide data · OK to watch`, OK plays it, and tapping the
+channel column plays it - that tap is the only target such a row has. Pinned by
+`test/epg_grid_test.dart`.
+
+**It can be opened from the player, on the channel being watched.** A long press on the picture (a
+hold on OK with the chrome down, on every surface) asks for the guide: `PlayerScreen._requestGuide`
+raises `requestPlayerGuide()`, which bumps the global `playerGuideRequests` notifier, and the player
+closes. `ChannelListScreen` **listens** for that event and opens the grid — with
+`initialChannelId` set to the channel that was playing (remembered when the player opened) — as soon
+as it is the current route again. It is deliberately *not* driven by the `Navigator.push` future the
+list is awaiting: closing the native Activity disposes the Dart player route without ever completing
+that future (measured on a device — execution stops right after `nativeClosed`), so the listener plus
+a bounded wait for `ModalRoute.isCurrent` is the only path that works. The handover is a **handover**,
+not an overlay: on a television the player is a native Activity with a SurfaceView, so Flutter cannot
+draw a route over it. The gesture lives on the exposed video area — the overlay's gesture layer sits
+*behind* the bars, so a control press never reaches it.
 
 **Focus restoration after playback is route-scoped.** The main screen's
 `_restoreListFocusAfterPlayback` (channel_list_screen.dart) bails when its route isn't the

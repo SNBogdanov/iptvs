@@ -449,6 +449,13 @@ struct NativeZapHoldState {
 };
 NativeZapHoldState g_native_zap_hold;
 
+// A long OK on the picture, with the chrome down, opens the TV guide: the first
+// press of that gesture used to merely reveal the bar, so the hold is tracked
+// here and resolved on release (a repeat means "held"). Short press keeps the
+// reveal.
+bool g_guide_ok_armed = false;
+bool g_guide_ok_long = false;
+
 // In-player live zapping (docs/player.md "Live zapping").
 //
 // Pushed from Dart on `setZapBanner` — **not** folded into setControlState,
@@ -5571,6 +5578,23 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     }
   }
 
+  // The release half of the OK-on-the-picture gesture: a short press reveals
+  // the chrome (what the first OK always did), a hold asks Dart for the guide.
+  if (message == WM_KEYUP && g_guide_ok_armed &&
+      (wparam == VK_RETURN || wparam == VK_SPACE || wparam == VK_SELECT)) {
+    const bool held = g_guide_ok_long;
+    g_guide_ok_armed = false;
+    g_guide_ok_long = false;
+    if (native_video_surface_ != nullptr) {
+      if (held) {
+        NotifyNativeControlCommand("epg");
+      } else {
+        ShowNativeControls(true);
+      }
+      return 0;
+    }
+  }
+
   if (message == WM_KEYDOWN && native_video_surface_ != nullptr) {
     // In-player live zapping claims its keys before every other branch on
     // this surface — including the Escape/Back one below, because a
@@ -5594,6 +5618,22 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       // first Up would hand the second Up to the control row instead of the
       // next channel, which is the opposite of what the key was pressed for.
       // The banner is what acknowledges the press.
+      return 0;
+    }
+
+    // **A long OK on the picture opens the TV guide**; a short one keeps its
+    // meaning (reveal the bar). Claimed here, before the activation branch,
+    // because acting on the press would reveal the chrome and hand the repeats
+    // to the control ring — the gesture would be gone before it could happen.
+    const bool is_guide_key =
+        wparam == VK_RETURN || wparam == VK_SPACE || wparam == VK_SELECT;
+    if (is_guide_key && !native_controls_visible_) {
+      if (IsKeyRepeat(lparam)) {
+        g_guide_ok_long = true;
+      } else {
+        g_guide_ok_armed = true;
+        g_guide_ok_long = false;
+      }
       return 0;
     }
 
@@ -5648,8 +5688,7 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
       return 0;
     }
 
-    // The pace menu with no pointer: Up/Down step the value itself, and Dart
-    // applies + persists it through the same `zap:dwell:` command a click on a
+    // The pace menu with no pointer: Up/Down step the value itself, and Dart    // applies + persists it through the same `zap:dwell:` command a click on a
     // row sends — the accent moves with the checkmark, so the panel stays the
     // readout of what is in force. OK/Space closes it; Escape is handled above
     // by the ordinary menu rung.

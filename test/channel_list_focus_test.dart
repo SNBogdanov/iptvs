@@ -122,6 +122,8 @@ void main() {
     WidgetTester tester,
     Source source, {
     Size size = const Size(1600, 900),
+    VoidCallback? onSettings,
+    VoidCallback? onChangeProfile,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -131,7 +133,14 @@ void main() {
     final repo = LibraryRepository(source: source, db: db);
     await tester.pumpWidget(
       MaterialApp(
-        home: ChannelListScreen(repo: repo, config: config, store: store),
+        home: ChannelListScreen(
+          repo: repo,
+          config: config,
+          store: store,
+          onSettings: onSettings,
+          onChangeProfile: onChangeProfile,
+          onProfileSettings: onChangeProfile,
+        ),
       ),
     );
     // "Playlists" is the live category pane header — present once loaded.
@@ -141,7 +150,12 @@ void main() {
   Future<void> pumpWideScreen(WidgetTester tester) =>
       pumpWideScreenWith(tester, DemoSource());
 
-  Future<void> pumpNarrowScreenWith(WidgetTester tester, Source source) async {
+  Future<void> pumpNarrowScreenWith(
+    WidgetTester tester,
+    Source source, {
+    VoidCallback? onSettings,
+    VoidCallback? onChangeProfile,
+  }) async {
     tester.view.physicalSize = const Size(400, 800);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
@@ -150,7 +164,14 @@ void main() {
     final repo = LibraryRepository(source: source, db: db);
     await tester.pumpWidget(
       MaterialApp(
-        home: ChannelListScreen(repo: repo, config: config, store: store),
+        home: ChannelListScreen(
+          repo: repo,
+          config: config,
+          store: store,
+          onSettings: onSettings,
+          onChangeProfile: onChangeProfile,
+          onProfileSettings: onChangeProfile,
+        ),
       ),
     );
     await pumpUntil(tester, find.text('1 - Channel 0'));
@@ -603,43 +624,42 @@ void main() {
     },
   );
 
-  focusTestWidgets(
-    'Back from unlabeled focus goes to the exit prompt too',
-    (tester) async {
-      // There is no ladder to climb any more: whatever holds focus (or nothing
-      // at all), Back means "leave". The old recovery rung sent an un-routed
-      // focus back to the tabs, which made the number of presses depend on
-      // where the cursor happened to be.
-      final popMethods = <String>[];
-      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+  focusTestWidgets('Back from unlabeled focus goes to the exit prompt too', (
+    tester,
+  ) async {
+    // There is no ladder to climb any more: whatever holds focus (or nothing
+    // at all), Back means "leave". The old recovery rung sent an un-routed
+    // focus back to the tabs, which made the number of presses depend on
+    // where the cursor happened to be.
+    final popMethods = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      SystemChannels.platform,
+      (call) async {
+        popMethods.add(call.method);
+        return null;
+      },
+    );
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
         SystemChannels.platform,
-        (call) async {
-          popMethods.add(call.method);
-          return null;
-        },
-      );
-      addTearDown(
-        () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
-          SystemChannels.platform,
-          null,
-        ),
-      );
+        null,
+      ),
+    );
 
-      await pumpWideScreen(tester);
-      FocusManager.instance.primaryFocus?.unfocus();
-      await tester.pump();
-      expect(focusLabel(), '');
+    await pumpWideScreen(tester);
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pump();
+    expect(focusLabel(), '');
 
-      await back(tester);
-      expect(find.text('Press Back again to exit'), findsOneWidget);
-      expect(popMethods, isNot(contains('SystemNavigator.pop')));
+    await back(tester);
+    expect(find.text('Press Back again to exit'), findsOneWidget);
+    expect(popMethods, isNot(contains('SystemNavigator.pop')));
 
-      await back(tester);
-      expect(popMethods, contains('SystemNavigator.pop'));
+    await back(tester);
+    expect(popMethods, contains('SystemNavigator.pop'));
 
-      await unmount(tester);
-    },
-  );
+    await unmount(tester);
+  });
 
   // ── The per-row favorite star (intra-row action cursor) ────────────────────
 
@@ -979,6 +999,56 @@ void main() {
     expect(find.text('1 - Big Buck Bunny (H.264)'), findsNothing);
     expect(find.text('Many'), findsOneWidget);
 
+    await unmount(tester);
+  });
+
+  // The MENU key / F10 reach Settings from anywhere in the list: the avatar
+  // lives in the AppBar, and the D-pad only gets there after walking to the top
+  // of the channels.
+  testWidgets('F10 opens the profile menu without leaving the list', (
+    tester,
+  ) async {
+    var settingsOpened = false;
+    var profileOpened = false;
+    await pumpNarrowScreenWith(
+      tester,
+      DemoSource(),
+      onSettings: () => settingsOpened = true,
+      onChangeProfile: () => profileOpened = true,
+    );
+
+    // The channel list owns the D-pad, far below the first row.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await tester.pump();
+    await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Change profile'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(settingsOpened, isTrue);
+    expect(profileOpened, isFalse);
+
+    await unmount(tester);
+  });
+
+  testWidgets('the MENU key opens the same menu', (tester) async {
+    await pumpNarrowScreenWith(
+      tester,
+      DemoSource(),
+      onSettings: () {},
+      onChangeProfile: () {},
+    );
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.contextMenu);
+    await tester.pumpAndSettle();
+    expect(find.text('Settings'), findsOneWidget);
+
+    // Close it so the test ends with no open route.
+    await tester.sendKeyEvent(LogicalKeyboardKey.escape);
+    await tester.pumpAndSettle();
     await unmount(tester);
   });
 }

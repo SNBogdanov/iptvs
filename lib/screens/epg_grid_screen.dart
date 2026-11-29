@@ -25,7 +25,11 @@ import '../widgets/image_utils.dart';
 /// scrolling stays smooth on long, dense guides.
 ///
 /// OK on a *current* programme plays the channel; on a *past* programme of an
-/// archive-capable channel it plays catch-up; anything else shows details.
+/// archive-capable channel it plays catch-up; anything else plays the channel
+/// live too. **A long press** (a hold on OK, or a touch long-press) opens the
+/// details dialog instead — the same dialog a plain tap used to open. A channel
+/// with **no guide data** is still a channel: its row is selectable, tapping its
+/// name or pressing OK watches it (its strip says so).
 class EpgGridScreen extends StatefulWidget {
   final LibraryRepository repo;
 
@@ -38,12 +42,19 @@ class EpgGridScreen extends StatefulWidget {
   /// Plays a past [Programme] via catch-up (caller resolves the archive).
   final void Function(Channel channel, Programme programme) onPlayArchive;
 
+  /// The channel the caller came from (the one being watched): the grid opens
+  /// with its row selected and its *current* programme under the cursor, so a
+  /// guide opened from the player starts where the viewer already is. Null
+  /// opens on the first row, which is what the plain "TV guide" button does.
+  final String? initialChannelId;
+
   const EpgGridScreen({
     super.key,
     required this.repo,
     required this.channels,
     required this.onPlayChannel,
     required this.onPlayArchive,
+    this.initialChannelId,
   });
 
   @override
@@ -136,9 +147,24 @@ class _EpgGridScreenState extends State<EpgGridScreen>
     _guideLanded = widget.repo.db.epgChanged.listen((sourceId) {
       if (sourceId == widget.repo.source.id) _reloadLoadedRows();
     });
-    if (widget.channels.isNotEmpty) _ensureLoaded(widget.channels.first.id);
+    if (widget.channels.isNotEmpty) {
+      // Coming from the player: start on the channel being watched, not on the
+      // top of the list.
+      final initial = widget.initialChannelId == null
+          ? -1
+          : widget.channels.indexWhere(
+              (channel) => channel.id == widget.initialChannelId,
+            );
+      if (initial > 0) {
+        _selectedRow = initial.clamp(0, widget.channels.length - 1);
+      }
+      _ensureLoaded(widget.channels[_selectedRow].id);
+    }
     // Open at "now" minus a little context.
-    WidgetsBinding.instance.addPostFrameCallback((_) => _jumpToNow());
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _jumpToNow();
+      if (_selectedRow > 0) _revealRow(_selectedRow);
+    });
   }
 
   @override
@@ -337,10 +363,46 @@ class _EpgGridScreenState extends State<EpgGridScreen>
   }
 
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final key = event.logicalKey;
+
+    // **OK is resolved on release**, so a hold can mean the details dialog.
+    // Acting on the first down would make the long press impossible on a
+    // remote — and a repeat would fire a play per key echo.
+    if (_isActivateKey(key)) {
+      if (event is KeyUpEvent) {
+        if (!_okHolding) return KeyEventResult.ignored;
+        final long = _okLongFired;
+        _okHolding = false;
+        _okLongFired = false;
+        if (long) {
+          _showSelectedDetails();
+        } else {
+          _activateSelected();
+        }
+        return KeyEventResult.handled;
+      }
+      if (event is KeyDownEvent) {
+        if (!_okHolding) {
+          _okHolding = true;
+          _okLongFired = false;
+        }
+        return KeyEventResult.handled;
+      }
+      // A repeat while held: that is the long press. Swallow it; the action
+      // waits for the release (opening the dialog under a held key would leave
+      // the remaining repeats to activate a button in it).
+      if (_okHolding && !_okLongFired) {
+        _okLongFired = true;
+        // Give the hold a visible acknowledgement: the selected cell is already
+        // highlighted, and the dialog opens on release.
+        return KeyEventResult.handled;
+      }
+      return KeyEventResult.handled;
+    }
+
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) {
       return KeyEventResult.ignored;
     }
-    final key = event.logicalKey;
     if (key == LogicalKeyboardKey.arrowUp) {
       // At the top row, let focus escape upward to the AppBar action instead of
       // being trapped in the grid.
@@ -350,15 +412,14 @@ class _EpgGridScreenState extends State<EpgGridScreen>
     if (key == LogicalKeyboardKey.arrowDown) return _moveRow(1);
     if (key == LogicalKeyboardKey.arrowLeft) return _moveColumn(-1);
     if (key == LogicalKeyboardKey.arrowRight) return _moveColumn(1);
-    if (key == LogicalKeyboardKey.select ||
-        key == LogicalKeyboardKey.enter ||
-        key == LogicalKeyboardKey.numpadEnter ||
-        key == LogicalKeyboardKey.space) {
-      _activateSelected();
-      return KeyEventResult.handled;
-    }
     return KeyEventResult.ignored;
   }
+
+  static bool _isActivateKey(LogicalKeyboardKey key) =>
+      key == LogicalKeyboardKey.select ||
+      key == LogicalKeyboardKey.enter ||
+      key == LogicalKeyboardKey.numpadEnter ||
+      key == LogicalKeyboardKey.space;
 
   /// Move the selection [delta] rows, clamped (no wrap). Keeps [_cursorTime] so
   /// the time column holds; re-derives the selected programme on the new row
@@ -411,14 +472,60 @@ class _EpgGridScreenState extends State<EpgGridScreen>
     return KeyEventResult.handled;
   }
 
+  /// A hold on OK is a long press; the action fires on release.
+  bool _okHolding = false;
+  bool _okLongFired = false;
+
   void _activateSelected() {
+    final selection = _selection;
+    if (selection == null) {
+      // A row whose guide never loaded (or a provider with no EPG at all) is
+      // still a channel: OK watches it. The old code returned here, which is
+      // why such a channel could not be watched from the guide at all.
+      _playRow(_selectedRow);
+      return;
+    }
+    _playProgramme(selection.$1, selection.$2);
+  }
+
+  /// Watch: a past programme on an archive channel is catch-up, everything else
+  /// is the channel live (a future programme has nothing to watch yet, and a
+  /// past one on a channel without an archive is gone — the channel is the
+  /// closest thing to what the cell promised).
+  void _playProgramme(Channel channel, Programme programme) {
+    final isPast = !programme.stop.isAfter(DateTime.now());
+    if (isPast && channel.hasArchive) {
+      widget.onPlayArchive(channel, programme);
+      return;
+    }
+    widget.onPlayChannel(channel);
+  }
+
+  void _playRow(int row) {
+    if (row < 0 || row >= widget.channels.length) return;
+    widget.onPlayChannel(widget.channels[row]);
+  }
+
+  /// The long press: the details dialog for the selected programme, if any.
+  void _showSelectedDetails() {
     final selection = _selection;
     if (selection == null) return;
     _showProgrammeDetails(selection.$1, selection.$2);
   }
 
-  /// Touch: select the tapped cell and open its details.
+  /// Touch: select the tapped cell and **watch it** (short tap); the long press
+  /// is the details dialog.
   void _selectAndActivate(int row, Programme programme) {
+    _selectCell(row, programme);
+    _playProgramme(widget.channels[row], programme);
+  }
+
+  void _selectAndShowDetails(int row, Programme programme) {
+    _selectCell(row, programme);
+    _showProgrammeDetails(widget.channels[row], programme);
+  }
+
+  void _selectCell(int row, Programme programme) {
     final items = _programmes[widget.channels[row].id] ?? const [];
     final index = items.indexOf(programme);
     setState(() {
@@ -427,7 +534,14 @@ class _EpgGridScreenState extends State<EpgGridScreen>
       _cursorTime = _clampStart(programme);
     });
     _gridFocus.requestFocus();
-    _showProgrammeDetails(widget.channels[row], programme);
+  }
+
+  /// Touch: the channel column. Select the row and watch the channel — the only
+  /// way to start a channel that has no guide cells to tap.
+  void _playRowFromTap(int row) {
+    setState(() => _selectedRow = row);
+    _gridFocus.requestFocus();
+    _playRow(row);
   }
 
   @override
@@ -460,6 +574,14 @@ class _EpgGridScreenState extends State<EpgGridScreen>
               focusNode: _gridFocus,
               autofocus: true,
               onKeyEvent: _onKey,
+              // A hold that loses focus (a dialog opened over the grid, the
+              // route covered) must not leave OK armed for the next press.
+              onFocusChange: (hasFocus) {
+                if (!hasFocus) {
+                  _okHolding = false;
+                  _okLongFired = false;
+                }
+              },
               child: GestureDetector(
                 onHorizontalDragUpdate: (details) =>
                     _panTo(_hOffset.value - details.delta.dx),
@@ -498,6 +620,9 @@ class _EpgGridScreenState extends State<EpgGridScreen>
                                   hOffset: _hOffset,
                                   onTapProgramme: (programme) =>
                                       _selectAndActivate(i, programme),
+                                  onLongPressProgramme: (programme) =>
+                                      _selectAndShowDetails(i, programme),
+                                  onTapChannel: () => _playRowFromTap(i),
                                 );
                               },
                             ),
@@ -515,9 +640,32 @@ class _EpgGridScreenState extends State<EpgGridScreen>
 
   /// Detail strip for the selected cell: cells too narrow for their title (a
   /// 15-minute programme is ~60px wide) get their full name/time read here.
+  ///
+  /// A row with **no guide data** shows its channel here instead of an empty
+  /// strip: such a channel used to be unselectable in any meaningful way, and a
+  /// blank bar read as "nothing is selected" rather than "there is nothing to
+  /// say about this channel".
   Widget _focusedDetailBar() {
     final selection = _selection;
-    if (selection == null) return const SizedBox.shrink();
+    if (selection == null) {
+      if (widget.channels.isEmpty) return const SizedBox.shrink();
+      final channel = widget.channels[_selectedRow];
+      return Container(
+        width: double.infinity,
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+        decoration: const BoxDecoration(
+          color: AppColors.panel,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: Text(
+          '${channel.number != null ? '${channel.number} ' : ''}'
+          '${channel.name} · no guide data · OK to watch',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: AppColors.textLo, fontSize: 12),
+        ),
+      );
+    }
     final (channel, programme) = selection;
     final description = programme.description;
     return Container(
@@ -779,6 +927,8 @@ class _ChannelRow extends StatelessWidget {
   final double channelColumnWidth;
   final ValueNotifier<double> hOffset;
   final ValueChanged<Programme> onTapProgramme;
+  final ValueChanged<Programme> onLongPressProgramme;
+  final VoidCallback onTapChannel;
 
   const _ChannelRow({
     required this.channel,
@@ -792,6 +942,8 @@ class _ChannelRow extends StatelessWidget {
     required this.channelColumnWidth,
     required this.hOffset,
     required this.onTapProgramme,
+    required this.onLongPressProgramme,
+    required this.onTapChannel,
   });
 
   double _left(DateTime time) =>
@@ -838,72 +990,78 @@ class _ChannelRow extends StatelessWidget {
         children: [
           SizedBox(
             width: channelColumnWidth,
-            child: Stack(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 4,
-                  ),
-                  child: Row(
-                    children: [
-                      if (channel.logo case final logo? when logo.isNotEmpty)
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(6),
-                          child: CachedNetworkImage(
-                            imageUrl: logo,
-                            // Shared cache + direct-then-proxy fetcher: see
-                            // [artworkCacheManager].
-                            cacheManager: artworkCacheManager,
-                            width: 30,
-                            height: 30,
-                            // Contain, like every other channel-logo surface:
-                            // a square `cover` crops a wide wordmark's ends and
-                            // a tall logo's top, which is not what a logo is.
-                            fit: BoxFit.contain,
-                            memCacheWidth: imageCacheSize(context, 30),
-                            errorWidget: (_, url, error) {
-                              logImageFailure(error, url);
-                              return const SizedBox(width: 30);
-                            },
-                          ),
-                        )
-                      else
-                        const SizedBox(width: 30),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          channel.number != null
-                              ? '${channel.number} ${channel.name}'
-                              : channel.name,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: AppColors.textHi,
-                            fontSize: 12,
-                            fontWeight: isSelectedRow
-                                ? FontWeight.w700
-                                : FontWeight.w400,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              // The channel column is the only target a guide-less channel has:
+              // tapping its name watches the channel.
+              onTap: onTapChannel,
+              child: Stack(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    child: Row(
+                      children: [
+                        if (channel.logo case final logo? when logo.isNotEmpty)
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: CachedNetworkImage(
+                              imageUrl: logo,
+                              // Shared cache + direct-then-proxy fetcher: see
+                              // [artworkCacheManager].
+                              cacheManager: artworkCacheManager,
+                              width: 30,
+                              height: 30,
+                              // Contain, like every other channel-logo surface:
+                              // a square `cover` crops a wide wordmark's ends and
+                              // a tall logo's top, which is not what a logo is.
+                              fit: BoxFit.contain,
+                              memCacheWidth: imageCacheSize(context, 30),
+                              errorWidget: (_, url, error) {
+                                logImageFailure(error, url);
+                                return const SizedBox(width: 30);
+                              },
+                            ),
+                          )
+                        else
+                          const SizedBox(width: 30),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            channel.number != null
+                                ? '${channel.number} ${channel.name}'
+                                : channel.name,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: AppColors.textHi,
+                              fontSize: 12,
+                              fontWeight: isSelectedRow
+                                  ? FontWeight.w700
+                                  : FontWeight.w400,
+                            ),
                           ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (isSelectedRow)
-                  Positioned(
-                    left: 0,
-                    top: 8,
-                    bottom: 8,
-                    child: Container(
-                      width: 3,
-                      decoration: BoxDecoration(
-                        color: AppColors.accent,
-                        borderRadius: BorderRadius.circular(2),
-                      ),
+                      ],
                     ),
                   ),
-              ],
+                  if (isSelectedRow)
+                    Positioned(
+                      left: 0,
+                      top: 8,
+                      bottom: 8,
+                      child: Container(
+                        width: 3,
+                        decoration: BoxDecoration(
+                          color: AppColors.accent,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
             ),
           ),
           Expanded(
@@ -942,6 +1100,7 @@ class _ChannelRow extends StatelessWidget {
                         isCurrent: !p.start.isAfter(now) && p.stop.isAfter(now),
                         isPast: !p.stop.isAfter(now),
                         onTap: () => onTapProgramme(p),
+                        onLongPress: () => onLongPressProgramme(p),
                       ),
                     );
                     if (i == selectedIndex) {
@@ -980,6 +1139,9 @@ class _ProgrammeCell extends StatelessWidget {
   final bool isPast;
   final VoidCallback onTap;
 
+  /// Touch long press: the details dialog (a short tap watches).
+  final VoidCallback onLongPress;
+
   const _ProgrammeCell({
     required this.programme,
     required this.semanticsLabel,
@@ -987,6 +1149,7 @@ class _ProgrammeCell extends StatelessWidget {
     required this.isCurrent,
     required this.isPast,
     required this.onTap,
+    required this.onLongPress,
   });
 
   /// Selected cell fill: a solid accent-tinted lift (not just [AppColors.panelHi]),
@@ -1007,6 +1170,7 @@ class _ProgrammeCell extends StatelessWidget {
       excludeSemantics: true,
       child: GestureDetector(
         onTap: onTap,
+        onLongPress: onLongPress,
         behavior: HitTestBehavior.opaque,
         child: Container(
           decoration: BoxDecoration(

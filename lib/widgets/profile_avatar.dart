@@ -25,7 +25,112 @@ int profileColorIndexFor(String id) {
   return h % kProfileAvatarColors.length;
 }
 
-enum _ProfileMenuAction { changeProfile, profileSettings, settings }
+enum ProfileMenuAction { changeProfile, settings, profileSettings }
+
+/// The avatar menu's entries, in the order the button shows them.
+///
+/// One list for both ways in — the AppBar avatar and the MENU-key / F10
+/// shortcut (see [showProfileMenu]) — so a new entry cannot appear in one and
+/// be missing from the other.
+List<PopupMenuEntry<ProfileMenuAction>> _profileMenuItems({
+  VoidCallback? onChangeProfile,
+  VoidCallback? onProfileSettings,
+  VoidCallback? onSettings,
+}) => [
+  if (onChangeProfile != null)
+    const PopupMenuItem(
+      value: ProfileMenuAction.changeProfile,
+      child: Row(
+        children: [
+          Icon(Icons.switch_account_outlined, size: 18),
+          SizedBox(width: 10),
+          Text('Change profile'),
+        ],
+      ),
+    ),
+  if (onSettings != null)
+    const PopupMenuItem(
+      value: ProfileMenuAction.settings,
+      child: Row(
+        children: [
+          Icon(Icons.settings_outlined, size: 18),
+          SizedBox(width: 10),
+          Text('Settings'),
+        ],
+      ),
+    ),
+  if (onProfileSettings != null)
+    const PopupMenuItem(
+      value: ProfileMenuAction.profileSettings,
+      child: Row(
+        children: [
+          Icon(Icons.cloud_sync_outlined, size: 18),
+          SizedBox(width: 10),
+          Text('Cloud sync'),
+        ],
+      ),
+    ),
+];
+
+void _profileMenuSelected(
+  ProfileMenuAction? action, {
+  VoidCallback? onChangeProfile,
+  VoidCallback? onProfileSettings,
+  VoidCallback? onSettings,
+}) {
+  switch (action) {
+    case ProfileMenuAction.changeProfile:
+      onChangeProfile?.call();
+    case ProfileMenuAction.settings:
+      onSettings?.call();
+    case ProfileMenuAction.profileSettings:
+      onProfileSettings?.call();
+    case null:
+      break;
+  }
+}
+
+/// Opens the same menu the avatar opens, anchored at [anchor] in the nearest
+/// overlay's coordinates.
+///
+/// This is the **remote/keyboard path to Settings**: the avatar lives in the
+/// AppBar, and from the channel list the D-pad reaches it only after walking to
+/// the top of the list — on a television that is a long scroll for a control
+/// used once in a session. The MENU key (many TV remotes) and F10 (keyboards)
+/// open it from anywhere in the screen instead.
+Future<void> showProfileMenu(
+  BuildContext context, {
+  required Offset anchor,
+  VoidCallback? onChangeProfile,
+  VoidCallback? onProfileSettings,
+  VoidCallback? onSettings,
+}) async {
+  final overlay =
+      Navigator.of(context).overlay?.context.findRenderObject() as RenderBox?;
+  if (overlay == null) return;
+  final items = _profileMenuItems(
+    onChangeProfile: onChangeProfile,
+    onProfileSettings: onProfileSettings,
+    onSettings: onSettings,
+  );
+  if (items.isEmpty) return;
+  final action = await showMenu<ProfileMenuAction>(
+    context: context,
+    position: RelativeRect.fromLTRB(
+      anchor.dx,
+      anchor.dy,
+      overlay.size.width - anchor.dx,
+      overlay.size.height - anchor.dy,
+    ),
+    items: items,
+  );
+  _profileMenuSelected(
+    action,
+    onChangeProfile: onChangeProfile,
+    onProfileSettings: onProfileSettings,
+    onSettings: onSettings,
+  );
+}
 
 /// The AppBar avatar: the active profile's initial in its colour, opening a
 /// dropdown with "Change profile", "Settings" (global), and "Cloud sync" (the
@@ -52,54 +157,20 @@ class ProfileAvatarButton extends StatelessWidget {
     final initial = name != null ? name[0].toUpperCase() : null;
     final color = profileAvatarColor(colorIndex);
 
-    return PopupMenuButton<_ProfileMenuAction>(
+    return PopupMenuButton<ProfileMenuAction>(
       tooltip: name ?? 'Profile',
       offset: const Offset(0, 48),
-      onSelected: (action) {
-        switch (action) {
-          case _ProfileMenuAction.changeProfile:
-            onChangeProfile?.call();
-          case _ProfileMenuAction.profileSettings:
-            onProfileSettings?.call();
-          case _ProfileMenuAction.settings:
-            onSettings?.call();
-        }
-      },
-      itemBuilder: (_) => [
-        if (onChangeProfile != null)
-          const PopupMenuItem(
-            value: _ProfileMenuAction.changeProfile,
-            child: Row(
-              children: [
-                Icon(Icons.switch_account_outlined, size: 18),
-                SizedBox(width: 10),
-                Text('Change profile'),
-              ],
-            ),
-          ),
-        if (onSettings != null)
-          const PopupMenuItem(
-            value: _ProfileMenuAction.settings,
-            child: Row(
-              children: [
-                Icon(Icons.settings_outlined, size: 18),
-                SizedBox(width: 10),
-                Text('Settings'),
-              ],
-            ),
-          ),
-        if (onProfileSettings != null)
-          const PopupMenuItem(
-            value: _ProfileMenuAction.profileSettings,
-            child: Row(
-              children: [
-                Icon(Icons.cloud_sync_outlined, size: 18),
-                SizedBox(width: 10),
-                Text('Cloud sync'),
-              ],
-            ),
-          ),
-      ],
+      onSelected: (action) => _profileMenuSelected(
+        action,
+        onChangeProfile: onChangeProfile,
+        onProfileSettings: onProfileSettings,
+        onSettings: onSettings,
+      ),
+      itemBuilder: (_) => _profileMenuItems(
+        onChangeProfile: onChangeProfile,
+        onProfileSettings: onProfileSettings,
+        onSettings: onSettings,
+      ),
       child: Padding(
         padding: const EdgeInsets.all(8),
         child: CircleAvatar(

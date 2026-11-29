@@ -388,6 +388,12 @@ class MainActivity : FlutterActivity() {
                             HdrPlayerActivity.EXTRA_SHOW_CHANNEL_NAME,
                             args["showChannelName"] as? Boolean ?: true,
                         )
+                        // Settings → "TV guide button in the player". Fail open
+                        // like the chrome preferences above.
+                        putExtra(
+                            HdrPlayerActivity.EXTRA_SHOW_GUIDE,
+                            args["showGuide"] as? Boolean ?: true,
+                        )
                         // Which optional controls the chrome draws (Settings →
                         // "Player controls"), as a comma list of wire names.
                         // Absent means "everything shown" — the same fail-open
@@ -526,6 +532,21 @@ class MainActivity : FlutterActivity() {
                             )
                         }
                     }
+                    result.success(true)
+                }
+
+                // Dart asks the player Activity to go away itself. The TV-guide
+                // handover needs this ordering: Dart raises its one-shot request
+                // *here* and only then closes the Activity, so `nativeClosed`
+                // pops the route with the request already in place. Finishing
+                // from the Compose callback instead raced that message, and the
+                // channel list came back without opening the guide.
+                "close" -> {
+                    android.util.Log.i(
+                        "iptvs-guide",
+                        "close -> finish player=${HdrPlayerActivity.instance?.get() != null}",
+                    )
+                    HdrPlayerActivity.instance?.get()?.finish()
                     result.success(true)
                 }
 
@@ -728,6 +749,20 @@ class MainActivity : FlutterActivity() {
     fun requestZap(command: String) {
         if (!::nativeHdrChannel.isInitialized) return
         nativeHdrChannel.invokeMethod("nativeZap", mapOf("command" to command))
+    }
+
+    /**
+     * A long OK on the picture asked for the TV guide.
+     *
+     * Fire-and-forget: Dart raises the one-shot request and pops the player
+     * route; the channel list then opens the guide on the channel that was
+     * playing. The Activity cannot host a Flutter route over its SurfaceView,
+     * which is why this is a handover rather than an overlay.
+     */
+    fun requestGuide() {
+        if (!::nativeHdrChannel.isInitialized) return
+        android.util.Log.i("iptvs-guide", "requestGuide -> nativeGuide")
+        nativeHdrChannel.invokeMethod("nativeGuide", null)
     }
 
     fun logPlaybackDiagnostic(note: String) {

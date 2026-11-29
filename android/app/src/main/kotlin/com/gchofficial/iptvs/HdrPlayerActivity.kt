@@ -528,6 +528,9 @@ class HdrPlayerActivity : ComponentActivity() {
         uiState.showPlaybackTimes = intent.getBooleanExtra(EXTRA_SHOW_TIMES, true)
         uiState.showChannelName =
             intent.getBooleanExtra(EXTRA_SHOW_CHANNEL_NAME, true)
+        // Settings → "TV guide button in the player". Fail open, like the chrome
+        // preferences above: an absent extra keeps the button.
+        uiState.showGuide = intent.getBooleanExtra(EXTRA_SHOW_GUIDE, true)
         // Optional controls (Settings → "Player controls"). Fail open: an empty
         // or absent list shows everything, which is what every install drew
         // before the setting existed.
@@ -1429,6 +1432,15 @@ class HdrPlayerActivity : ComponentActivity() {
         onEnterPip = { enterPip() },
         onToggleOrientation = { toggleOrientationLock() },
         onZapCommand = { sendZap(it) },
+        // A long OK on the picture, or the "TV guide" button: ask Dart for the
+        // guide. Dart raises the one-shot request and then tells this Activity
+        // to `close`, so the flag is set *before* the route pops — finishing
+        // here instead raced the message and the list came back without the
+        // guide.
+        onOpenGuide = {
+            android.util.Log.i("iptvs-guide", "onOpenGuide")
+            MainActivity.instance?.get()?.requestGuide()
+        },
     )
 
     override fun onStart() {
@@ -2128,6 +2140,13 @@ class HdrPlayerActivity : ComponentActivity() {
          * name in the player"). Absent reads as true.
          */
         const val EXTRA_SHOW_CHANNEL_NAME = "show_channel_name"
+
+        /**
+         * Whether the live control row draws the **"TV guide" button** (Settings
+         * → "TV guide button in the player"). Absent reads as true; the long
+         * press on the picture stays as the other way in.
+         */
+        const val EXTRA_SHOW_GUIDE = "show_guide"
 
         /**
          * Comma list of optional controls the chrome must **not** draw (see

@@ -90,12 +90,7 @@ void main() {
     // at its word, it is wider than the whole timeline. That gap is what sent
     // the reveal to the far-right clamp with the selected cell nowhere near it.
     Programme(channelId: 'd', start: at(-30), stop: at(0), title: 'D-first'),
-    Programme(
-      channelId: 'd',
-      start: at(0),
-      stop: at(30 * 60),
-      title: 'D-bad',
-    ),
+    Programme(channelId: 'd', start: at(0), stop: at(30 * 60), title: 'D-bad'),
     // Four hours long, and the row's last entry, so nothing truncates it: at a
     // narrow viewport it is genuinely wider than the timeline, which is the
     // other way the reveal can put the cursor somewhere invisible.
@@ -132,6 +127,10 @@ void main() {
   Future<void> pumpGrid(
     WidgetTester tester, {
     List<Channel> gridChannels = channels,
+    void Function(Channel channel)? onPlayChannel,
+    void Function(Channel channel, Programme programme)? onPlayArchive,
+    String? initialChannelId,
+    Finder? until,
   }) async {
     tester.view.physicalSize = const Size(1200, 800);
     tester.view.devicePixelRatio = 1.0;
@@ -152,14 +151,15 @@ void main() {
         home: EpgGridScreen(
           repo: repo,
           channels: gridChannels,
-          onPlayChannel: (_) {},
-          onPlayArchive: (_, _) {},
+          onPlayChannel: onPlayChannel ?? (_) {},
+          onPlayArchive: onPlayArchive ?? (_, _) {},
+          initialChannelId: initialChannelId,
         ),
       ),
     );
-    // The initial selection resolves once row 0's programmes load — the detail
-    // bar then shows the now-programme's title.
-    await pumpUntil(tester, detailTitle('A-now'));
+    // The initial selection resolves once the selected row's programmes load —
+    // the detail bar then shows that row's now-programme.
+    await pumpUntil(tester, until ?? detailTitle('A-now'));
   }
 
   Future<void> unmount(WidgetTester tester) =>
@@ -376,7 +376,8 @@ void main() {
       expect(
         title.left,
         greaterThan(0),
-        reason: 'the selected cell\'s title must be on screen, not past the '
+        reason:
+            'the selected cell\'s title must be on screen, not past the '
             'left edge',
       );
       expect(title.left, lessThan(700));
@@ -490,11 +491,14 @@ void main() {
   ) async {
     await pumpGrid(tester);
 
-    // A future programme (A-next) → the dialog has no contextual action, so
-    // Close autofocuses.
+    // A future programme (A-next) → **long press** opens the dialog (a short
+    // press watches now), and the dialog has no contextual action, so Close
+    // autofocuses.
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
 
     final closeFinder = find.widgetWithText(TextButton, 'Close');
@@ -631,6 +635,103 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
     await tester.pump();
     expect(detailTitle('A-next'), findsOneWidget);
+
+    await unmount(tester);
+  });
+
+  // The guide's primary action is **watch**, and the details dialog is one
+  // gesture deeper: a short press plays, a hold opens the dialog. Before this,
+  // every press opened the dialog and a channel with no guide data could not be
+  // watched at all.
+  testWidgets('OK watches the selected programme without opening the dialog', (
+    tester,
+  ) async {
+    final played = <String>[];
+    final archived = <String>[];
+    await pumpGrid(
+      tester,
+      onPlayChannel: (channel) => played.add(channel.id),
+      onPlayArchive: (channel, programme) => archived.add(programme.title),
+    );
+
+    // A-now is the initial selection.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(played, ['a']);
+    expect(archived, isEmpty);
+    expect(find.widgetWithText(TextButton, 'Close'), findsNothing);
+
+    await unmount(tester);
+  });
+
+  testWidgets('a hold on OK opens the details dialog', (tester) async {
+    final played = <String>[];
+    await pumpGrid(tester, onPlayChannel: (channel) => played.add(channel.id));
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.enter);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(TextButton, 'Close'), findsOneWidget);
+    expect(
+      played,
+      isEmpty,
+      reason: 'a hold asks for details, it does not play',
+    );
+
+    // Close it so the test ends with no open route.
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+
+    await unmount(tester);
+  });
+
+  testWidgets('a guide opened from the player starts on the playing channel', (
+    tester,
+  ) async {
+    await pumpGrid(tester, initialChannelId: 'c', until: detailTitle('C-1'));
+
+    // Row C's now-programme is the selection, so the detail bar names it and
+    // the cursor is on the row the viewer came from — not on row A.
+    expect(detailTitle('C-1'), findsOneWidget);
+    expect(detailTitle('A-now'), findsNothing);
+    expect(FocusManager.instance.primaryFocus?.debugLabel, 'epg.grid');
+
+    await unmount(tester);
+  });
+
+  testWidgets('a channel with no guide data can still be watched', (
+    tester,
+  ) async {
+    final played = <String>[];
+    await pumpGrid(
+      tester,
+      gridChannels: [
+        ...channels,
+        const Channel(id: 'e', name: 'ChanE', number: 5),
+      ],
+      onPlayChannel: (channel) => played.add(channel.id),
+    );
+
+    // Walk to the guide-less row. Nothing loads for it, so the strip falls back
+    // to the channel itself instead of going blank.
+    for (var i = 0; i < 4; i++) {
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.pump();
+    }
+    expect(find.textContaining('ChanE · no guide data'), findsOneWidget);
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.pumpAndSettle();
+    expect(played, ['e']);
+
+    // And the channel column is a target on its own: tapping the name plays.
+    played.clear();
+    await tester.tap(find.text('5 ChanE'));
+    await tester.pumpAndSettle();
+    expect(played, ['e']);
 
     await unmount(tester);
   });

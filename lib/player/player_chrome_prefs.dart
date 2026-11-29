@@ -37,8 +37,9 @@ final ValueNotifier<bool> showChannelName = ValueNotifier<bool>(true);
 /// drawn from it on the frame the chrome appears. Unlike the toggles it is not a
 /// bool, so [kSeekStepChoices] is the whole vocabulary and [normalizeSeekStep]
 /// guards the read.
-final ValueNotifier<int> seekStepSeconds =
-    ValueNotifier<int>(kDefaultSeekStepSeconds);
+final ValueNotifier<int> seekStepSeconds = ValueNotifier<int>(
+  kDefaultSeekStepSeconds,
+);
 
 /// Which side of the Android player's picture adjusts the **volume** on a
 /// vertical swipe; the other side adjusts the **brightness**.
@@ -60,6 +61,11 @@ final ValueNotifier<bool> volumeSwipeOnLeft = ValueNotifier<bool>(true);
 /// so `lib/data/` keeps no dependency on the player package.
 final ValueNotifier<String?> playerAspectLabel = ValueNotifier<String?>(null);
 
+/// Whether the player's control row draws the "TV guide" button (live only).
+/// The long press on the picture is the same action, so hiding the button is a
+/// way to keep the row short, not to lose the guide.
+final ValueNotifier<bool> showGuideButton = ValueNotifier<bool>(true);
+
 /// Reads the persisted preferences into the notifiers, so the chrome reflects
 /// the saved values from the first frame.
 ///
@@ -74,6 +80,7 @@ Future<void> loadPlayerChromePrefs({AppSettingsStore? store}) async {
   showPlayerClock.value = await settings.showPlayerClock();
   showPlaybackTimes.value = await settings.showPlaybackTimes();
   showChannelName.value = await settings.showChannelName();
+  showGuideButton.value = await settings.showPlayerGuideButton();
   seekStepSeconds.value = await settings.seekStepSeconds();
   volumeSwipeOnLeft.value = await settings.playerVolumeSwipeOnLeft();
   playerAspectLabel.value = await settings.playerAspectMode();

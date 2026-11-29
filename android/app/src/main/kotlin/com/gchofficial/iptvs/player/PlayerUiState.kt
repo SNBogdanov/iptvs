@@ -160,6 +160,14 @@ class PlayerUiState(
     var showChannelName by mutableStateOf(true)
 
     /**
+     * Whether the live control row draws the **"TV guide" button**
+     * (Settings → "TV guide button in the player"), seeded from
+     * `EXTRA_SHOW_GUIDE`. Defaults to true: the button is the discoverable way
+     * into the guide, and the long press on the picture is the same action.
+     */
+    var showGuide by mutableStateOf(true)
+
+    /**
      * Which optional controls the control row draws, seeded from
      * `EXTRA_HIDDEN_CONTROLS` (Settings → "Player controls").
      *
