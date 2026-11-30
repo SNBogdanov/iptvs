@@ -1,7 +1,7 @@
 # TV / remote navigation — full detail
 
-The app targets Android TV (the universal APK) and must be fully D-pad-navigable, not just
-touch/mouse. This doc records the full design, its invariants, and the failure history that
+The app targets Android TV (the same APK as the phone, per-ABI or universal) and must be fully
+D-pad-navigable, not just touch/mouse. This doc records the full design, its invariants, and the failure history that
 produced them. The compact rules live in CLAUDE.md; read this before changing any focus or
 navigation code.
 
@@ -90,18 +90,22 @@ navigation code.
   `FocusTraversalGroup` so D-pad arrows stay within the body instead of jumping sideways into the
   app bar (Flutter's directional traversal is geometry-based).
 
-  **Sections can be hidden in Settings, and the row disappears when one is left.** The three
-  switches live under Settings → "Live section" / "Movies section" / "Series section" and write one
-  `app_visible_content_tabs` preference (device-wide, so it rides the per-device settings backup).
-  At least one section always stays: the settings screen refuses to turn the last one off (with a
-  snackbar), `saveVisibleContentTabs` ignores an empty set, and the store reads an empty or
-  unreadable value back as all three. `ChannelListScreen` listens to the
-  `visibleContentTabs` notifier, opens on the first visible section, and **does not draw
+  **Sections can be hidden per source, and the row disappears when one is left.** The switches live in
+  **Source settings → Sections** and write the source's own `settings['hiddenSections']`, so a
+  provider without films does not force an empty Movies tab on every other source and the choice
+  travels with the profile it belongs to. `SourceConfig.providedSections` limits the list to what the
+  **kind** can offer at all — an M3U playlist gives Live and Movies (our parser never builds a series
+  catalogue from one), Xtream/Stalker/demo give all three — so an M3U source is never offered a Series
+  switch it could not honour. The model guards itself: `visibleSections` reads "all hidden" back as
+  everything the source provides, and the source screen refuses to turn the last one off (with a
+  snackbar). `ChannelListScreen` derives its tabs from `widget.config.visibleSections`, follows a
+  change in `didUpdateWidget` (the choice is edited on a pushed route), and **does not draw
   `ChannelContentTabs` at all when only one is visible** — a single chip would only restate what is
   already on screen. With Live hidden the screen also skips the live catalogue load, the EPG
-  refreshers and the preview pane; `_focusTabs` becomes a no-op so Up at the top of the list has no
-  vanishing target. The choice is seeded before the first frame (`main.dart` awaits
-  `loadVisibleContentTabs` with the boot group), so the row never flashes and then collapses.
+  refreshers and the preview pane; `_focusTabs` then hands Up to the AppBar instead.
+  The retired device-wide key (`app_visible_content_tabs`, until 1.0.6) is deleted at boot and its
+  value is deliberately **not** copied onto the sources: copying it would give every source the same
+  choice, which is exactly what per-source settings exist to avoid.
 
 **Settings are one key away, not a scroll away.** The avatar menu lives in the AppBar, and the
 D-pad reaches the AppBar only after walking to the top of the channel list — a long scroll for a
@@ -269,10 +273,24 @@ tile-width band.
   between the panes, and every arrow is consumed, so Flutter's geometry traversal never runs
   inside the live body. Pinned by `test/live_focus_coordinator_test.dart` (pure index logic) and
   `test/channel_list_focus_test.dart` (real key events).
-- **Category activation.** Up/Down moves only the sidebar cursor; **OK applies that category and
-  enters the first/resumed channel in the filtered list** — where "resumed" means the channel the
-  cursor was already on when the new category also lists it, else the row that category was last
-  left on, else the first row. If a provider exposes an empty category,
+- **Up from the search box has two ceilings, because the tab row is conditional.** With two or
+  three sections the row is drawn and Up lands on the current tab. With **one** section left the row
+  is not drawn at all, so Up goes to the AppBar's action row instead (`_appBarFocusNode`, carried by
+  the Sources action, or Diagnostics when no Sources action is wired) — it used to go nowhere, which
+  read as a dead Up on a box whose other sections are hidden. Down from there returns to the search
+  box, so the AppBar is not a trap; the profile avatar sits in a `PopupMenuButton` (no external
+  focus node) and is reached with MENU/F10 as before.
+- **Category activation: a tap switches, a hold adds.** Up/Down moves only the sidebar cursor; a
+  **quick OK** applies that category **alone** and enters the first/resumed channel in the filtered
+  list — where "resumed" means the channel the cursor was already on when the new category also lists
+  it, else the row that category was last left on, else the first row. **Holding OK** (500 ms) instead
+  adds or removes that category in the multi-select union and **keeps the D-pad in the sidebar**
+  (`onCategoryToggled`), so building a union no longer costs a trip into the channel list and back for
+  every extra category. The press is captured and resolved on release: a hold never also switches,
+  a tap never also toggles, and a timer that outlives the sidebar (a pane change mid-hold) does
+  nothing because it re-checks that the sidebar still owns the focus. The row's checkbox is the
+  union indicator, not a separate focus stop — a remote has nothing to put on a 18 px box.
+  If a provider exposes an empty category,
   focus remains in the sidebar rather than moving to a channel pane with no activation target —
   `focusChannels()` falls back to `focusCategories()` when the visible list is empty, because
   every caller has already consumed the key press and returning silently left the D-pad dead
@@ -283,6 +301,17 @@ tile-width band.
   `_selectCategory` at once, and picking a zero-channel category (common on portals) was
   unrecoverable short of restarting the app.
   Pointer taps and the phone dropdown apply the same filter without forcing D-pad focus.
+- **The phone's category sheet: tap switches, hold adds.** Live supports a union of categories, but
+  a union is the exception, so the sheet's default gesture is the ordinary one: a **tap** applies that
+  category alone and closes (All channels and Favorites are single-tap views); a **long press** adds
+  or removes that category in a union, keeping the sheet open so more can be added, and Apply commits.
+  Rows draw a bare **checkmark** — the old checkbox read as a form and made each tap look like it
+  "joined" the selection, which is what users reported. The **active category is ticked even when it
+  is a single one**: a one-category filter lives in `selectedCategoryId`, not in the union set, and
+  reading only the set left the sheet with no checkmark on the category the list was filtered by.
+  A long press starts from that active category, so `A` + hold `B` is the union of both rather than
+  `B` alone. Pinned by `test/category_picker_test.dart`. The "Only <previous single>" footer went with
+  the old gesture: one tap does that now, and nothing has to be un-done.
 - **Drawing the cursor.** Each list draws its cursor row accented **only while it owns the D-pad**
   (`listFocused`), and subdued (a panel-lift, no accent) when it doesn't — so the accent always
   telegraphs *which pane you are in*, while the resting mark still shows where you'll land on
@@ -653,9 +682,17 @@ live. A **hold on OK** (or a touch long-press) opens the details dialog instead 
 action now depends on the release, `_onKey` collects the press and resolves it on `KeyUpEvent`,
 swallowing the repeats in between (opening the dialog under a held key would leave the remaining
 repeats to press a button in it). A **channel with no guide data** is a channel too: its row is still
-selectable, its detail strip says `no guide data · OK to watch`, OK plays it, and tapping the
-channel column plays it - that tap is the only target such a row has. Pinned by
+selectable, its detail strip says `no guide data · OK to watch`, OK plays it, and tapping anywhere on
+its row plays it. That last part is new: the whole row body is one tap target (`onTapChannel` on the
+timeline `GestureDetector`, with programme cells above it winning their own taps), because a guide-less
+row used to be watchable only through its name cell — every other pixel did nothing. Pinned by
 `test/epg_grid_test.dart`.
+
+**Every channel owns a full-width row band.** The row is filled (`AppColors.panel`, the accent-tinted
+blend for the selected one) from the channel column to the right edge, with a hairline between rows.
+Before this, only the programme cells were painted: the track before the first programme, the gaps
+between two, and the whole stretch after a channel's last entry showed the page background and read
+as a hole in the grid ("пустое поле") — most visible on a channel with no guide data at all.
 
 **It can be opened from the player, on the channel being watched.** A long press on the picture (a
 hold on OK with the chrome down, on every surface) asks for the guide: `PlayerScreen._requestGuide`
@@ -669,6 +706,21 @@ a bounded wait for `ModalRoute.isCurrent` is the only path that works. The hando
 not an overlay: on a television the player is a native Activity with a SurfaceView, so Flutter cannot
 draw a route over it. The gesture lives on the exposed video area — the overlay's gesture layer sits
 *behind* the bars, so a control press never reaches it.
+
+**The handover scrolls to that channel.** `_revealRow(row, settleFromAbove: true)` first lands one
+viewport above the target and then eases the last screenful (420 ms, `easeOutCubic`) — entering the
+guide from a channel *visibly scrolls to it*. Animating the whole distance from row 0 is a sub-second
+blur on a portal with hundreds of channels, and teleporting read as "no effect"; the ordinary row
+reveal (D-pad moves) keeps its 220 ms.
+
+**Watching from the guide leaves the guide.** OK on a channel (or a past programme) in the grid pops
+the grid *before* starting playback, so Back from the player lands on the channel list the viewer came
+from — the player used to be pushed on top of the grid, and Back dropped them back into it
+(`leftViaPlayback` in `_openEpgGrid` also keeps the "exit the guide to the channel you were watching"
+resume from starting that channel a second time). The zap range the grid hands to the player carries
+the grid's **own category** (`_liveRangeIdentity`, `zapCategoryId`/`zapLabel`), so the player's
+channel-list button is captioned with that category and pre-selects it in categories mode instead of
+saying "All channels".
 
 **Focus restoration after playback is route-scoped.** The main screen's
 `_restoreListFocusAfterPlayback` (channel_list_screen.dart) bails when its route isn't the

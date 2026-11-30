@@ -378,6 +378,66 @@ class SourceConfig {
     return list.map((e) => e.toString()).toSet();
   }
 
+  /// Section names this source hides — Live / Movies / Series
+  /// (`settings['hiddenSections']`, a list of `ContentKind.name`). Empty when
+  /// every section is shown, which is the default.
+  ///
+  /// **Per source, not per app.** A provider that carries no films should not
+  /// force an empty Movies tab on every other source in the profile, and a
+  /// profile switch brings its own sources with their own sections.
+  Set<ContentKind> get hiddenSections {
+    final raw = settings['hiddenSections'];
+    if (raw is! List) return const {};
+    return {
+      for (final kind in kContentSections)
+        if (raw.contains(kind.name)) kind,
+    };
+  }
+
+  /// The sections this **kind** can provide at all.
+  ///
+  /// An M3U playlist carries live channels and films — our parser never builds
+  /// a series catalogue from one — so offering it a Series switch would be
+  /// offering a tab that can only ever be empty. Xtream and Stalker answer for
+  /// all three (a portal may still have nothing in one, which is the server's
+  /// business, not the format's).
+  List<ContentKind> get providedSections => switch (kind) {
+    SourceKind.m3u => const [ContentKind.live, ContentKind.movie],
+    SourceKind.stalker ||
+    SourceKind.xtream ||
+    SourceKind.demo => kContentSections,
+  };
+
+  /// The sections this source shows, in tab order: the kinds it can provide,
+  /// minus the ones the user hid. **Never empty**: at least one has to stay or
+  /// the list would have nothing to draw, so a stored "all hidden" (a
+  /// hand-edited config) reads back as everything the source provides.
+  List<ContentKind> get visibleSections {
+    final hidden = hiddenSections;
+    final provided = providedSections;
+    final visible = [
+      for (final kind in provided)
+        if (!hidden.contains(kind)) kind,
+    ];
+    return visible.isEmpty ? provided : visible;
+  }
+
+  /// A copy with the hidden sections replaced by [kinds]. An empty set clears
+  /// the key, so a fully-enabled source serializes back to no `settings`.
+  SourceConfig withHiddenSections(Set<ContentKind> kinds) {
+    final next = <String, dynamic>{...settings};
+    final ordered = [
+      for (final kind in kContentSections)
+        if (kinds.contains(kind)) kind.name,
+    ];
+    if (ordered.isEmpty) {
+      next.remove('hiddenSections');
+    } else {
+      next['hiddenSections'] = ordered;
+    }
+    return copyWith(settings: next);
+  }
+
   /// A copy with [kind]'s hidden-category set replaced by [ids]. An empty set
   /// clears the entry (and the whole map when nothing remains hidden) so a
   /// fully-enabled source serializes back to no `settings`.

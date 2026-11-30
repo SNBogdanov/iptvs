@@ -388,12 +388,6 @@ class MainActivity : FlutterActivity() {
                             HdrPlayerActivity.EXTRA_SHOW_CHANNEL_NAME,
                             args["showChannelName"] as? Boolean ?: true,
                         )
-                        // Settings → "TV guide button in the player". Fail open
-                        // like the chrome preferences above.
-                        putExtra(
-                            HdrPlayerActivity.EXTRA_SHOW_GUIDE,
-                            args["showGuide"] as? Boolean ?: true,
-                        )
                         // Which optional controls the chrome draws (Settings →
                         // "Player controls"), as a comma list of wire names.
                         // Absent means "everything shown" — the same fail-open
@@ -768,6 +762,21 @@ class MainActivity : FlutterActivity() {
     fun logPlaybackDiagnostic(note: String) {
         if (!::nativeHdrChannel.isInitialized) return
         nativeHdrChannel.invokeMethod("nativeDiagnostic", mapOf("note" to note))
+    }
+
+    /**
+     * Asks the Dart route to re-push the live zap state into the player overlay.
+     *
+     * The overlay keeps its own copy of "Random zapping", the auto-switch mode
+     * and the pace ladder; it is seeded once on `open` and only updated when
+     * Dart pushes. A background/foreground cycle can leave the overlay showing
+     * what the intent carried (or what it had before the cycle) while the real
+     * state moved on — reported as "the switch in the player menu is wrong
+     * after returning". Fire-and-forget: no Dart route is a no-op.
+     */
+    fun requestPlayerResync() {
+        if (!::nativeHdrChannel.isInitialized) return
+        nativeHdrChannel.invokeMethod("nativeResync", null)
     }
 
     /**

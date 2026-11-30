@@ -68,7 +68,7 @@ Lints: `package:flutter_lints`. CI ([`.github/workflows/build.yml`](.github/work
 analyze + test + the Lua OSD gate (`luac5.1 -p` and `linux/mpv/overlay_layout_test.lua` — the only
 thing that executes the Linux native overlay outside a Wayland+HDR session) + the panel's
 `npm test` (`pages.yml` is deploy-only and post-merge, so this job is the panel suite's only
-pull-request gate), then Windows and a universal Android APK. The Windows libmpv DLL is fetched at
+pull-request gate), then Windows and an Android APK. The Windows libmpv DLL is fetched at
 configure time by `windows/CMakeLists.txt`; the Android libdovi AAR comes from **Git LFS**
 (`android/app/libs/libmpv-dovi.aar`), so a clone needs LFS to build Android. The Windows runner
 compiles `/utf-8` (non-ASCII literals trip C4066 under `/WX`). A fixed public debug keystore is
@@ -91,25 +91,31 @@ fallback build/link) — native Linux playback runtime-discovers and version-gat
 
 The user's standing rule, triggered by **«сборка release»**.
 
-1. **Bump the version name by one patch.** `version: x.y.z+N` becomes `x.y.(z+1)+(N+1)`; the
-   build number is bookkeeping only. Android's `versionCode` is **derived from the name** in
+1. **The version is already the next patch.** Right after a release the patch is bumped once
+   (`1.0.5+6` → `1.0.6+7`) and every iteration build carries it; «сборка release» publishes **that**
+   version without bumping again (bump only if the current name equals the last published release).
+   The build number is bookkeeping only. Android's `versionCode` is **derived from the name** in
    `android/app/build.gradle.kts` (`versionCodeFromName`: `1.0.2` → `1_000_002`), which is what
    makes a release upgrade every earlier install — a plain `+N` counter once produced 2001 for a
    split arm64 build and 2 for the universal one, so a "new" release could be a downgrade. Flutter's
-   `--build-number` is deliberately ignored, and **nothing installed on a device is built with
-   `--split-per-abi`** (the ABI offset would change the code again). A published version is never
-   reused.
+   `--build-number` is deliberately ignored. `--split-per-abi` **is** used (since 1.0.6 the release
+   ships per-ABI APKs, ~60 MB instead of ~150 MB), but only together with
+   `-Pforce-version-code-ignoring-abi=true`: without that property Flutter prefixes the code with
+   an ABI number (arm64 → `2_000_000 + code`) and the scheme above stops matching what a device
+   sees. A published version is never reused.
 2. **Full gate, then artifacts.** `flutter analyze` plus the complete `flutter test` (the only time
    the full suite runs), then the Windows MSI (`tool/package_windows_msi.ps1`, WiX v4), the Android
-   `githubDirect` APK signed with `secrets/iptvs-release.jks` and checked against the certificate
+   per-ABI `githubDirect` APKs plus the one universal fallback APK, signed with
+   `secrets/iptvs-release.jks` and checked against the certificate
    SHA-256 in `docs/android-signing.md`, and the Linux AppImage
    (`tool/package_linux_appimage.sh`).
 3. **Publish.** Commit, tag `v<version>`, push branch and tag (via `/commit`); `release.yml` then
    builds and publishes the release with `update.json`. Until the `release` environment holds the
    signing secrets, publish the same asset names by hand with `gh release create`, and generate
    `update.json` exactly as the workflow does (`docs/updates.md` "Create update.json").
-4. **Between releases the version is frozen, and every build of it is release-signed.** The phone
-   keeps one installation, exactly as the user asked: `debug` uses the release signing config (see
+4. **After a release the patch is bumped once, and every build of that next version is
+   release-signed.** The phone keeps one installation, exactly as the user asked: `debug` uses the
+   release signing config (see
    `buildTypes.debug` — it falls back to the public debug key only when no keystore is configured,
    so PR CI still works), so `flutter build apk --debug --flavor githubDirect` replaces the release
    build it sits on (`adb install -r`, same package `.direct`, same code for the same version).

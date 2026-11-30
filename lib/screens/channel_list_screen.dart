@@ -4,11 +4,11 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show defaultTargetPlatform;
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart' show LogicalKeyboardKey, SystemNavigator;
+import 'package:flutter/services.dart'
+    show KeyUpEvent, LogicalKeyboardKey, SystemNavigator;
 import 'package:media_kit/media_kit.dart';
 
 import '../data/app_settings_store.dart';
-import '../data/content_tabs_visibility.dart';
 import '../data/device_class.dart';
 import '../data/diagnostics_log.dart';
 import '../data/last_channel_store.dart';
@@ -474,10 +474,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
 
   ContentKind _tab = ContentKind.live;
 
-  /// The sections this device shows, in tab order. Never empty (see
-  /// [visibleContentTabs]); a hidden section is skipped entirely — its tab, its
-  /// catalogue and, for Live, its preview pane and EPG refresher.
-  List<ContentKind> get _visibleTabs => visibleContentTabList();
+  /// The sections **this source** shows, in tab order. Never empty (see
+  /// [SourceConfig.visibleSections]); a hidden section is skipped entirely — its
+  /// tab, its catalogue and, for Live, its preview pane and EPG refresher.
+  ///
+  /// Per source, not per app: the choice travels with the profile's source, so a
+  /// provider without films does not force an empty Movies tab on the others.
+  List<ContentKind> get _visibleTabs => widget.config.visibleSections;
 
   // Live channel/category/EPG data + load lifecycle live in a controller; the
   // screen keeps the live focus/D-pad state and preview player (see below).
@@ -509,11 +512,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// "All channels" row clears it. Live only: the media tabs keep one category,
   /// because their cache and paging are keyed per category.
   final Set<String> _liveFilterIds = <String>{};
-
-  /// The last *one-category* choice (never All/Favorites), offered by both
-  /// controls as `Only <name>`: the one-press way back from a union, including
-  /// on a D-pad where a long-press does not exist.
-  String? _liveSingleCategoryId;
 
   /// `multi:` + ids joined by NUL, the encoding a >=2 selection is remembered
   /// with. A single selection stores the plain id, so every older record still
@@ -561,6 +559,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     ContentKind.movie: RoutedFocusNode('content.tab.movie'),
     ContentKind.series: RoutedFocusNode('content.tab.series'),
   };
+
+  /// The AppBar action row's focus target. The AppBar sits outside the body's
+  /// traversal group, so "up" from the toolbar cannot walk to it — the screen
+  /// names this node instead (see [_focusTabs]).
+  late final FocusNode _appBarFocusNode = RoutedFocusNode(
+    'content.appbar.action',
+  );
   String? _lastPlayedLiveChannelId;
   // The channel played before the current one — the zap ("last channel")
   // target. Only meaningful within this screen's lifetime.
@@ -967,10 +972,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // without this a shape change left "Next page" revealing the old number of
     // rows until some unrelated rebuild came along.
     vodCardOrientation.addListener(_onVodCardShapeChanged);
-    // The section choice is made on a Settings route pushed *over* this screen,
-    // so nothing here rebuilds when it pops. The notifier also carries a change
-    // made on another screen instance.
-    visibleContentTabs.addListener(_onVisibleTabsChanged);
     // The player asks for the guide by bumping this counter (it closes before
     // the list can open anything); see [_openGuideWhenCurrent].
     playerGuideRequests.addListener(_onGuideRequested);
@@ -1000,7 +1001,11 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       isWide: _isWide,
       isMounted: () => mounted,
       onChannelSelectionChanged: _onChannelSelectionChanged,
-      onCategoryActivated: _toggleLiveCategory,
+      // **OK switches, a held OK adds.** The row used to toggle into the union
+      // on a single press, so "watch Sports" turned into "All + Sports" and the
+      // checkmark appeared for a filter the viewer never asked for.
+      onCategoryActivated: (id) => _selectCategory(id),
+      onCategoryToggled: _toggleLiveCategory,
       onPlayChannel: _play,
       onToggleFavorite: (channel) =>
           unawaited(_toggleFavorite(ContentKind.live, channel.id)),
@@ -1035,21 +1040,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _loadMediaTab(_tab);
       unawaited(_maybeAutoRefresh());
     }
-  }
-
-  /// The section choice changed: follow it.
-  ///
-  /// Stays on the current tab while it is still visible; otherwise moves to the
-  /// first one that is (and `_selectTab` does the housekeeping — stopping the
-  /// preview when leaving Live, clearing the search).
-  void _onVisibleTabsChanged() {
-    if (!mounted) return;
-    final tabs = _visibleTabs;
-    if (tabs.contains(_tab)) {
-      setState(() {});
-      return;
-    }
-    _selectTab(tabs.first);
   }
 
   void _createRepositoryControllers() {
@@ -1235,6 +1225,28 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// cross-source favorite's own.
   SourceConfig _configForChannel(Channel channel) =>
       _crossSourceFavoriteFor(channel)?.config ?? widget.config;
+
+  /// Stops a preview whose channel the **current profile no longer offers**.
+  ///
+  /// A profile switch (or a source-settings reload) hands this screen a new
+  /// config while the preview keeps the stream it was started on — the
+  /// catalogue path never re-evaluates it, so a channel whose category was just
+  /// disabled stayed visible in the pane, and because a deliberate Android
+  /// preview carries audio, its sound stayed too. Played again by the next OK;
+  /// dropping it is the honest state, not a silent lie about the filter.
+  ///
+  /// Names the owning source's config, not the active one: a cross-source
+  /// favourite previews under its **own** hidden-category list.
+  void _dropPreviewIfFiltered() {
+    final previewed = _preview.channelId;
+    if (previewed == null) return;
+    final channel = _findChannelById(previewed);
+    final hidden = channel == null
+        ? const <String>{}
+        : _configForChannel(channel).hiddenCategoryIds(ContentKind.live);
+    if (channel != null && !hidden.contains(channel.categoryId)) return;
+    unawaited(_preview.stop(clearSelection: true));
+  }
 
   /// The buffering preset of the source that *owns* [channel].
   ///
@@ -1476,6 +1488,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // object after a reload). If the category currently selected was just
     // disabled, fall back to "All" so we don't show an empty, unselectable view.
     if (!identical(old.config, widget.config)) {
+      // **Sections are per source.** They are edited on a pushed route (Source
+      // settings), so this screen only learns about a newly hidden section when
+      // the rebuild that follows the pop arrives — and the tab the viewer is on
+      // may be exactly the one that just went away.
+      if (!_visibleTabs.contains(_tab)) {
+        _selectTab(_visibleTabs.first);
+      }
       if (_hiddenCategories(ContentKind.live).contains(_categoryId)) {
         _categoryId = null;
         unawaited(_rememberLiveCategory(null));
@@ -1485,6 +1504,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           _loadMediaTab(kind, category: null, switchCategory: true);
         }
       }
+      // The catalogue reloads around a filter change; the preview does not, so
+      // a channel the new profile hides would keep playing in the pane.
+      _dropPreviewIfFiltered();
     }
   }
 
@@ -1665,7 +1687,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   @override
   void dispose() {
     vodCardOrientation.removeListener(_onVodCardShapeChanged);
-    visibleContentTabs.removeListener(_onVisibleTabsChanged);
     playerGuideRequests.removeListener(_onGuideRequested);
     alwaysOnTopEnabled.removeListener(_syncAlwaysOnTop);
     resumeRequest.removeListener(_onResumeRequested);
@@ -1675,6 +1696,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     _searchTimer?.cancel();
     _previewTimer?.cancel();
     _focus.dispose();
+    _appBarFocusNode.dispose();
     for (final node in _tabFocusNodes.values) {
       node.dispose();
     }
@@ -2453,7 +2475,12 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// [explicit] overrides all of it — the EPG grid hands over the list it is
   /// showing, which is what its Up/Down already walks.
   ({List<ZapEntry> entries, int index, String categoryId, String label})
-  _zapRangeFor(Channel channel, {List<Channel>? explicit}) {
+  _zapRangeFor(
+    Channel channel, {
+    List<Channel>? explicit,
+    String? explicitCategoryId,
+    String? explicitLabel,
+  }) {
     if (explicit == null && _categoryId == kAllSourcesFavoritesCategoryId) {
       final items = _globalFavorites.items;
       var index = items.indexWhere((item) => identical(item.channel, channel));
@@ -2500,22 +2527,28 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       );
     }
     // The quick list's channels-mode heading, and the category its own
-    // categories mode opens pre-selected on. A search fallback and the EPG
-    // grid's explicit list are both "everything" as far as re-ranging goes —
-    // neither is a category the provider knows about, and both are ranges the
-    // user can only have reached deliberately.
+    // categories mode opens pre-selected on. A search fallback is "everything"
+    // as far as re-ranging goes — it is not a category the provider knows
+    // about. An **explicit** range (the EPG grid) carries the list's own
+    // category back with it: the grid is filtered by the same category, so the
+    // quick list opening on "All channels" there was simply wrong.
     final ranged = explicit == null && _query.trim().isEmpty;
-    // A union carries its own id rather than "no category": `''` is the mode's
-    // "everything" row, and the quick list's categories rung highlights what
-    // this id names — with `''` a union highlighted **All channels**, and there
-    // was no row for the several categories the session was actually walking.
-    final union = _liveFilterIds.length >= 2;
-    final categoryId = ranged
-        ? (union ? multiLiveCategoryId(_liveFilterIds) : (_categoryId ?? ''))
-        : '';
-    final label = ranged && union
-        ? _multiCategoryTitle()
-        : _categoryTitleFor(categoryId);
+    final String categoryId;
+    final String label;
+    if (explicit != null) {
+      categoryId = explicitCategoryId ?? '';
+      label = explicitLabel ?? _categoryTitleFor(categoryId);
+    } else if (ranged) {
+      // A union carries its own id rather than "no category": `''` is the
+      // mode's "everything" row, and the quick list's categories rung
+      // highlights what this id names —
+      final identity = _liveRangeIdentity;
+      categoryId = identity.id;
+      label = identity.label;
+    } else {
+      categoryId = '';
+      label = _categoryTitleFor(categoryId);
+    }
     return (
       entries: zapEntriesOf(
         channels,
@@ -2525,6 +2558,26 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       index: index,
       categoryId: categoryId,
       label: label,
+    );
+  }
+
+  /// The live view's own range id and heading: what the player's quick list
+  /// prints in its channels mode and pre-selects in its categories mode.
+  ///
+  /// One source of truth for the list, the zap controller and the EPG handover.
+  /// A union gets its own `multi:` id — `''` would highlight **All channels**
+  /// and leave no row for the categories the session is walking.
+  ({String id, String label}) get _liveRangeIdentity {
+    if (_categoryId == kAllSourcesFavoritesCategoryId) {
+      return (id: '', label: 'Favorites · All sources');
+    }
+    final union = _liveFilterIds.length >= 2;
+    final id = union
+        ? multiLiveCategoryId(_liveFilterIds)
+        : (_categoryId ?? '');
+    return (
+      id: id,
+      label: union ? _multiCategoryTitle() : _categoryTitleFor(id),
     );
   }
 
@@ -2597,8 +2650,15 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   Future<LiveZapController> _zapControllerFor(
     Channel channel, {
     List<Channel>? explicit,
+    String? explicitCategoryId,
+    String? explicitLabel,
   }) async {
-    final range = _zapRangeFor(channel, explicit: explicit);
+    final range = _zapRangeFor(
+      channel,
+      explicit: explicit,
+      explicitCategoryId: explicitCategoryId,
+      explicitLabel: explicitLabel,
+    );
     final random = await const AppSettingsStore().randomZapping();
     // A handset scrolls the in-player channel list with a finger, so it gets
     // the whole range; a TV/desktop surface walks the cursor and keeps the
@@ -2850,6 +2910,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     bool resumePreviewOnReturn = true,
     LibraryRepository? repo,
     List<Channel>? zapChannels,
+    String? zapCategoryId,
+    String? zapLabel,
   }) async {
     // The owning source: the active one for an ordinary channel, another
     // provider's for a cross-source favorite. Everything the route needs from
@@ -2875,7 +2937,12 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // reads through it while it is up, and the return leg below reads where
     // the session *ended* — which is not where it started as soon as the user
     // zaps.
-    final zap = await _zapControllerFor(channel, explicit: zapChannels);
+    final zap = await _zapControllerFor(
+      channel,
+      explicit: zapChannels,
+      explicitCategoryId: zapCategoryId,
+      explicitLabel: zapLabel,
+    );
     ({ZapEntry entry, Programme programme})? pendingCatchup;
     var opened = false;
     try {
@@ -3246,6 +3313,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   Future<void> _playChannelFullscreen(
     Channel channel, {
     List<Channel>? zapChannels,
+    String? zapCategoryId,
+    String? zapLabel,
   }) async {
     if (_resolving) return;
     // Set before the resolve (not just before the push): _openLivePlayer's
@@ -3265,6 +3334,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         stream,
         reusePreview: false,
         zapChannels: zapChannels,
+        zapCategoryId: zapCategoryId,
+        zapLabel: zapLabel,
       );
     } catch (e) {
       messenger.showSnackBar(
@@ -3385,26 +3456,41 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         }
       }
     }
-    // A play started *from* the guide returns to the grid when its player
-    // closes (the player is pushed on top of it), and the viewer is then
-    // watching that channel — resuming it on exit is "go back to what I was
-    // watching", not a second start.
+    // A play started *from* the guide leaves the guide: the player is pushed
+    // over the list, so closing the grid first is what makes Back from the
+    // player land on the channel list instead of the grid the viewer picked
+    // from (reported). `leftViaPlayback` keeps the resume-on-exit below from
+    // starting the same channel a second time.
     String? playedFromGuide;
-    await Navigator.of(context).push<void>(
+    var leftViaPlayback = false;
+    final navigator = Navigator.of(context);
+    final guideRange = _liveRangeIdentity;
+    await navigator.push<void>(
       MaterialPageRoute(
         builder: (_) => EpgGridScreen(
           repo: widget.repo,
           channels: channels,
           onPlayChannel: (channel) {
             playedFromGuide = channel.id;
+            leftViaPlayback = true;
+            navigator.pop();
             unawaited(
               // The grid's Up/Down already walks this list; the player's should
-              // walk the same one.
-              _playChannelFullscreen(channel, zapChannels: channels),
+              // walk the same one — and name it. The grid is filtered by the
+              // same category, so its quick list opens captioned with that
+              // category, not "All channels".
+              _playChannelFullscreen(
+                channel,
+                zapChannels: channels,
+                zapCategoryId: guideRange.id,
+                zapLabel: guideRange.label,
+              ),
             );
           },
           onPlayArchive: (channel, programme) {
             playedFromGuide = channel.id;
+            leftViaPlayback = true;
+            navigator.pop();
             unawaited(_playCatchup(channel, programme));
           },
           initialChannelId: initialChannelId,
@@ -3416,7 +3502,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // puts the viewer back on what they were watching — or on the last channel
     // they started from it. Without this the player had been closed to make
     // room for the guide and the viewer landed on the channel list.
-    if (!mounted || resumeChannelId == null) return;
+    if (!mounted || leftViaPlayback || resumeChannelId == null) return;
     final resumeId = playedFromGuide ?? resumeChannelId;
     Channel? target;
     for (final channel in all) {
@@ -4290,8 +4376,19 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// The content tabs - the top of the Back ladder and the D-pad's ceiling.
   void _focusTabs() {
     // With a single section the row is not drawn at all, so there is nothing to
-    // hand focus to and Up at the top of the list stays put.
-    if (_visibleTabs.length < 2) return;
+    // hand focus to; the ceiling above the toolbar is then the AppBar's action
+    // row. Doing nothing (the old behaviour) read as "Up is broken" on a box
+    // whose other sections are hidden.
+    if (_visibleTabs.length < 2) {
+      if (_appBarFocusNode.context != null) {
+        _appBarFocusNode.requestFocus();
+        return;
+      }
+      // No action row to name (a build without sources/wiring): let the
+      // traversal policy try, rather than swallowing the key.
+      FocusScope.of(context).focusInDirection(TraversalDirection.up);
+      return;
+    }
     _tabFocusNodes[_tab]?.requestFocus();
   }
 
@@ -4314,7 +4411,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// which is also the "only this" gesture in both category controls.
   void _selectCategory(String? categoryId, {bool scrollToTop = true}) {
     _liveFilterIds.clear();
-    _rememberSingleCategory(categoryId);
     _applyLiveFilter(categoryId: categoryId, scrollToTop: scrollToTop);
   }
 
@@ -4347,26 +4443,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     _liveFilterIds
       ..clear()
       ..addAll(clean);
-    // `Only <previous single>` offers the last *one-category* choice, so a
-    // union must not overwrite it — otherwise the escape hatch points at
-    // something the user just widened away from.
-    if (clean.length == 1) _rememberSingleCategory(clean.single);
     _applyLiveFilter(
       categoryId: clean.length == 1 ? clean.single : null,
       scrollToTop: scrollToTop,
     );
-  }
-
-  /// Tracks the last real category (not All/Favorites) for the one-press
-  /// "only this" escape from a multi-select.
-  void _rememberSingleCategory(String? categoryId) {
-    if (categoryId == null ||
-        categoryId.isEmpty ||
-        categoryId == kFavoritesCategoryId ||
-        categoryId == kAllSourcesFavoritesCategoryId) {
-      return;
-    }
-    _liveSingleCategoryId = categoryId;
   }
 
   void _applyLiveFilter({
@@ -4419,7 +4499,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // nothing and made the multi-select offer "Only All categories".
     final cached = (raw == null || raw.isEmpty) ? null : raw;
     _liveFilterIds.clear();
-    _liveSingleCategoryId = null;
     if (cached != null && cached.startsWith(_kMultiLiveCategoryPrefix)) {
       final hidden = _hiddenCategories(ContentKind.live);
       final ids = cached
@@ -4431,11 +4510,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       // One survivor is just the ordinary single filter, so all the existing
       // single-category checks keep working.
       _categoryId = ids.length == 1 ? ids.single : null;
-      if (_categoryId != null) _liveSingleCategoryId = _categoryId;
       return;
     }
     _categoryId = cached;
-    _rememberSingleCategory(cached);
   }
 
   /// Persists the live category for this source, and mirrors it into the
@@ -4484,7 +4561,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       final collapsed = _liveFilterIds.length == 1
           ? _liveFilterIds.single
           : null;
-      if (collapsed != null) _rememberSingleCategory(collapsed);
       setState(() => _categoryId = collapsed);
       if (collapsed != null) {
         _focus.syncCategorySelection(collapsed);
@@ -4625,80 +4701,105 @@ class _ChannelListScreenState extends State<ChannelListScreen>
               // Group the actions so D-pad traversal treats them as one cluster (reached
               // by going up to the bar), rather than the toolbar's "right" jumping
               // straight to the rightmost icon.
+              //
+              // The wrapper also gives the cluster a **way back down**: the body is
+              // its own traversal group, so a Down pressed here would otherwise find
+              // nothing below and leave the remote stuck on the AppBar.
               actions: [
-                FocusTraversalGroup(
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      if (_tab == ContentKind.live &&
-                          _previousPlayedLiveChannelId != null)
-                        AppBarAction(
-                          label: 'Last channel',
-                          icon: Icons.swap_horiz_rounded,
-                          onPressed: _zapToPreviousChannel,
-                        ),
-                      if (widget.onManageSources != null)
-                        AppBarAction(
-                          label: 'Sources',
-                          icon: Icons.dns_outlined,
-                          onPressed: () => unawaited(
-                            _withPreviewPaused(
-                              () async => widget.onManageSources?.call(),
+                Focus(
+                  canRequestFocus: false,
+                  skipTraversal: true,
+                  onKeyEvent: (node, event) {
+                    final key = event.logicalKey;
+                    if (key != LogicalKeyboardKey.arrowDown) {
+                      return KeyEventResult.ignored;
+                    }
+                    if (event is KeyUpEvent) return KeyEventResult.handled;
+                    _focus.focusSearch();
+                    return KeyEventResult.handled;
+                  },
+                  child: FocusTraversalGroup(
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (_tab == ContentKind.live &&
+                            _previousPlayedLiveChannelId != null)
+                          AppBarAction(
+                            label: 'Last channel',
+                            icon: Icons.swap_horiz_rounded,
+                            onPressed: _zapToPreviousChannel,
+                          ),
+                        if (widget.onManageSources != null)
+                          AppBarAction(
+                            label: 'Sources',
+                            icon: Icons.dns_outlined,
+                            focusNode: _appBarFocusNode,
+                            onPressed: () => unawaited(
+                              _withPreviewPaused(
+                                () async => widget.onManageSources?.call(),
+                              ),
                             ),
                           ),
-                        ),
-                      AppBarAction(
-                        label: 'Diagnostics',
-                        icon: Icons.bug_report_outlined,
-                        onPressed: () => unawaited(
-                          _withPreviewPaused(() async {
-                            if (!context.mounted) return;
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => DiagnosticsScreen(
-                                  database: widget.repo.db,
-                                  sourceId: widget.repo.source.id,
-                                  onReingest: () =>
-                                      _loadLive(forceRefresh: true),
+                        AppBarAction(
+                          label: 'Diagnostics',
+                          icon: Icons.bug_report_outlined,
+                          // Without a wired Sources action this is the first
+                          // button of the row, so it is what "up to the AppBar"
+                          // means there (the profile avatar is inside a
+                          // PopupMenuButton, which takes no external node).
+                          focusNode: widget.onManageSources == null
+                              ? _appBarFocusNode
+                              : null,
+                          onPressed: () => unawaited(
+                            _withPreviewPaused(() async {
+                              if (!context.mounted) return;
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => DiagnosticsScreen(
+                                    database: widget.repo.db,
+                                    sourceId: widget.repo.source.id,
+                                    onReingest: () =>
+                                        _loadLive(forceRefresh: true),
+                                  ),
                                 ),
-                              ),
-                            );
-                          }),
+                              );
+                            }),
+                          ),
                         ),
-                      ),
-                      AppBarAction(
-                        label: 'Help',
-                        tooltip: 'Help & about',
-                        icon: Icons.help_outline,
-                        onPressed: () => unawaited(
-                          _withPreviewPaused(() async {
-                            if (!context.mounted) return;
-                            await Navigator.of(context).push(
-                              MaterialPageRoute(
-                                builder: (_) => const LegalScreen(),
-                              ),
-                            );
-                          }),
+                        AppBarAction(
+                          label: 'Help',
+                          tooltip: 'Help & about',
+                          icon: Icons.help_outline,
+                          onPressed: () => unawaited(
+                            _withPreviewPaused(() async {
+                              if (!context.mounted) return;
+                              await Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const LegalScreen(),
+                                ),
+                              );
+                            }),
+                          ),
                         ),
-                      ),
-                      ListenableBuilder(
-                        listenable: _dataListenable,
-                        builder: (context, _) => AppBarAction(
-                          label: 'Refresh',
-                          tooltip: 'Refresh from source',
-                          icon: Icons.refresh,
-                          onPressed:
-                              _live.loading ||
-                                  (_tab != ContentKind.live &&
-                                      _media(_tab).loading)
-                              ? null
-                              : () => _tab == ContentKind.live
-                                    ? _loadLive(forceRefresh: true)
-                                    : _loadMediaTab(_tab, forceRefresh: true),
+                        ListenableBuilder(
+                          listenable: _dataListenable,
+                          builder: (context, _) => AppBarAction(
+                            label: 'Refresh',
+                            tooltip: 'Refresh from source',
+                            icon: Icons.refresh,
+                            onPressed:
+                                _live.loading ||
+                                    (_tab != ContentKind.live &&
+                                        _media(_tab).loading)
+                                ? null
+                                : () => _tab == ContentKind.live
+                                      ? _loadLive(forceRefresh: true)
+                                      : _loadMediaTab(_tab, forceRefresh: true),
+                          ),
                         ),
-                      ),
-                      const SizedBox(width: 4),
-                    ],
+                        const SizedBox(width: 4),
+                      ],
+                    ),
                   ),
                 ),
               ],
@@ -4828,7 +4929,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                         selectedCategoryId: _categoryId,
                         selectedCategoryIds: _liveFilterIds,
                         favoritesCategoryId: kFavoritesCategoryId,
-                        previousSingleCategoryId: _liveSingleCategoryId,
                         onApply: (ids, {exclusive}) {
                           if (exclusive != null) {
                             _selectCategory(exclusive);

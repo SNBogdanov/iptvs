@@ -160,14 +160,6 @@ class PlayerUiState(
     var showChannelName by mutableStateOf(true)
 
     /**
-     * Whether the live control row draws the **"TV guide" button**
-     * (Settings → "TV guide button in the player"), seeded from
-     * `EXTRA_SHOW_GUIDE`. Defaults to true: the button is the discoverable way
-     * into the guide, and the long press on the picture is the same action.
-     */
-    var showGuide by mutableStateOf(true)
-
-    /**
      * Which optional controls the control row draws, seeded from
      * `EXTRA_HIDDEN_CONTROLS` (Settings → "Player controls").
      *
@@ -181,6 +173,15 @@ class PlayerUiState(
     var showsMute by mutableStateOf(true)
     var showsVolume by mutableStateOf(true)
     var showsQuickList by mutableStateOf(true)
+
+    /**
+     * The **"TV guide" button** in a live session. One of the optional controls
+     * above, unlike the 1.0.5 build that had a switch of its own — that switch
+     * hid the button only here, and the button is now listed with the rest of
+     * the row's buttons because that is where a user looks for it.
+     */
+    var showsGuide by mutableStateOf(true)
+
     var showsFavorite by mutableStateOf(true)
     var showsSubtitles by mutableStateOf(true)
     var showsAspect by mutableStateOf(true)

@@ -3,7 +3,8 @@ name: Release
 # Cut a release by pushing a tag like `v1.2.3`, or run manually (workflow_dispatch)
 # with a version — a manual run creates the tag itself (see "Ensure the release
 # tag exists"), because the publish step verifies it. Builds Windows (MSI) and
-# Android (APK) and publishes a GitHub Release with the artifacts attached, an
+# Android (APK, per-ABI splits plus one universal fallback) and publishes a
+# GitHub Release with the artifacts attached, an
 # `update.json` the app's updater reads, and auto-generated notes.
 #
 # There is deliberately **no Linux job**: this fork ships and supports only
@@ -109,26 +110,84 @@ jobs:
             exit 1
           fi
           printf '%s' "$ANDROID_RELEASE_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/iptvs-release.jks"
-      - name: Build release APK
+      - name: Build release APKs (per ABI)
+        # **Per-ABI splits**: a phone or TV downloads ~60 MB instead of the
+        # ~150 MB universal file. `--split-per-abi` normally prefixes each APK's
+        # versionCode with an ABI number (arm64 → 2_000_000 + code); the
+        # `force-version-code-ignoring-abi` project property turns that off, so
+        # every split keeps `versionCodeFromName(version)` from
+        # `android/app/build.gradle.kts` — the split still outranks the universal
+        # install it replaces, and universal ↔ split stays a same-code move.
         # No `SUPABASE_*` defines: the endpoint is configured on the device.
         env:
           IPTVS_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/iptvs-release.jks
           IPTVS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
           IPTVS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
           IPTVS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
-        run: flutter build apk --release --flavor githubDirect --build-name ${{ needs.version.outputs.version }} --dart-define=DISTRIBUTION_CHANNEL=githubDirect
+        run: |
+          set -euo pipefail
+          flutter build apk --release --flavor githubDirect \
+            --build-name ${{ needs.version.outputs.version }} \
+            --dart-define=DISTRIBUTION_CHANNEL=githubDirect \
+            --split-per-abi \
+            -Pforce-version-code-ignoring-abi=true
+      - name: Name split artifacts
+        # Copied out of `build/` immediately: the universal build below writes to
+        # the same output directory.
+        run: |
+          set -euo pipefail
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            src="build/app/outputs/flutter-apk/app-$abi-githubdirect-release.apk"
+            if [ ! -f "$src" ]; then
+              echo "::error::Missing split APK for $abi: $src"
+              exit 1
+            fi
+            cp "$src" "iptvs-${{ needs.version.outputs.version }}-android-$abi.apk"
+          done
+      # **Transition fallback, one release.** A client older than the ABI-aware
+      # updater reads only the flat `android` key, so a release that shipped
+      # splits alone would look like "nothing to install" to it
+      # (`lib/data/update_manifest.dart`). Drop this build — and the `android`
+      # entry in update.json — once every install understands the split keys.
+      - name: Build universal fallback APK
+        env:
+          IPTVS_ANDROID_KEYSTORE_PATH: ${{ runner.temp }}/iptvs-release.jks
+          IPTVS_ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEYSTORE_PASSWORD }}
+          IPTVS_ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_RELEASE_KEY_ALIAS }}
+          IPTVS_ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_RELEASE_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          flutter build apk --release --flavor githubDirect \
+            --build-name ${{ needs.version.outputs.version }} \
+            --dart-define=DISTRIBUTION_CHANNEL=githubDirect
+          cp build/app/outputs/flutter-apk/app-githubdirect-release.apk \
+            "iptvs-${{ needs.version.outputs.version }}-android.apk"
       - name: Verify Android signing certificate
         env:
           EXPECTED_CERT_SHA256: ${{ vars.ANDROID_RELEASE_CERT_SHA256 }}
-        run: ./tool/verify_android_apk_certificate.sh build/app/outputs/flutter-apk/app-githubdirect-release.apk "$EXPECTED_CERT_SHA256"
-      - name: Name artifact
-        run: cp build/app/outputs/flutter-apk/app-githubdirect-release.apk iptvs-${{ needs.version.outputs.version }}-android.apk
+        run: |
+          set -euo pipefail
+          for apk in \
+            "iptvs-${{ needs.version.outputs.version }}-android.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-arm64-v8a.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-armeabi-v7a.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-x86_64.apk"; do
+            ./tool/verify_android_apk_certificate.sh "$apk" "$EXPECTED_CERT_SHA256"
+          done
       - name: Verify GitHub-direct updater manifest capability
-        run: ./tool/verify_android_distribution_manifest.sh iptvs-${{ needs.version.outputs.version }}-android.apk githubDirect
+        run: |
+          set -euo pipefail
+          for apk in \
+            "iptvs-${{ needs.version.outputs.version }}-android.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-arm64-v8a.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-armeabi-v7a.apk" \
+            "iptvs-${{ needs.version.outputs.version }}-android-x86_64.apk"; do
+            ./tool/verify_android_distribution_manifest.sh "$apk" githubDirect
+          done
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
         with:
           name: android
-          path: iptvs-${{ needs.version.outputs.version }}-android.apk
+          path: iptvs-${{ needs.version.outputs.version }}-android*.apk
           if-no-files-found: error
 
   build-windows:
@@ -224,8 +283,16 @@ jobs:
           set -euo pipefail
           base="https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG"
           android="dist/iptvs-$VERSION-android.apk"
+          android_arm64_v8a="dist/iptvs-$VERSION-android-arm64-v8a.apk"
+          android_armeabi_v7a="dist/iptvs-$VERSION-android-armeabi-v7a.apk"
+          android_x86_64="dist/iptvs-$VERSION-android-x86_64.apk"
           windows="dist/iptvs-$VERSION.msi"
-          for artifact in "$android" "$windows"; do
+          for artifact in \
+            "$android" \
+            "$android_arm64_v8a" \
+            "$android_armeabi_v7a" \
+            "$android_x86_64" \
+            "$windows"; do
             if [ ! -f "$artifact" ]; then
               echo "::error::Missing release artifact: $artifact"
               exit 1
@@ -243,12 +310,24 @@ jobs:
 
           windows_entry=$(entry "$(basename "$windows")" "$windows")
 
+          # `android` is the universal fallback: clients older than the ABI-aware
+          # updater read only that key, and this client falls back to it for an
+          # ABI the release has no split for. Each `android_*` key is one split,
+          # chosen by `Abi.current()` (lib/data/update_service.dart).
           jq -n \
             --arg version "$VERSION" \
             --arg minimum "$MINIMUM_UPDATE_VERSION" \
             --argjson android "$(entry "$(basename "$android")" "$android")" \
+            --argjson android_arm64_v8a "$(entry "$(basename "$android_arm64_v8a")" "$android_arm64_v8a")" \
+            --argjson android_armeabi_v7a "$(entry "$(basename "$android_armeabi_v7a")" "$android_armeabi_v7a")" \
+            --argjson android_x86_64 "$(entry "$(basename "$android_x86_64")" "$android_x86_64")" \
             --argjson windows "$windows_entry" \
-            '{version: $version, minimum_version: $minimum, android: $android, windows: $windows}' \
+            '{version: $version, minimum_version: $minimum,
+              android: $android,
+              android_arm64_v8a: $android_arm64_v8a,
+              android_armeabi_v7a: $android_armeabi_v7a,
+              android_x86_64: $android_x86_64,
+              windows: $windows}' \
             > dist/update.json
           cat dist/update.json
       # A short human-readable changelog generated by Gemini from the commit

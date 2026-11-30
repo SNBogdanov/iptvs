@@ -57,11 +57,11 @@
       Description="IPTVS Player — IPTV player for live TV, movies and series"
       Manufacturer="SNBogdanov" />
 
-    <!-- No `AllowSameVersionUpgrades`: that attribute widens the detection row to
-         "any version >= this one", so an OLDER package would happily remove a
-         newer install and downgrade. Without it, a newer version is detected by
-         the downgrade row and refused; re-running the very same MSI is still a
-         maintenance install (same ProductCode).
+    <!-- The upgrade rules are laid out in one place: `AllowSameVersionUpgrades`
+         is on (see the `MajorUpgrade` element below for why), and the downgrade
+         row still refuses an OLDER package with its own message — the two are
+         separate rows, so widening the "same or older" detection does not also
+         let an old package replace a newer install.
 
          `Schedule="afterInstallExecute"`: the default (afterInstallValidate)
          removes the old product **before** the new one is installed, so every
@@ -74,8 +74,17 @@
          components get **path-derived GUIDs** from `package_windows_msi.ps1`
          for the same reason: a random `Guid="*"` per build would let the old
          product's removal delete the files the new product had just installed. -->
+    <!-- `AllowSameVersionUpgrades` is what makes an **iteration build** installable:
+         every MSI of one version carries a fresh ProductCode (WiX generates one
+         per build unless pinned), so without this a same-version package is read
+         as a downgrade and refused with "A newer version of IPTVS Player is
+         already installed" — reported from a machine whose registry said 1.0.6
+         while its files were 1.0.5, and from the build box re-running the same
+         MSI. The rule stays strict for genuinely older packages, which is what
+         the message below is for. -->
     <MajorUpgrade
       Schedule="afterInstallExecute"
+      AllowSameVersionUpgrades="yes"
       DowngradeErrorMessage="A newer version of IPTVS Player is already installed. Setup will now exit." />
 
     <MediaTemplate EmbedCab="yes" />
@@ -88,16 +97,35 @@
          waits (`Timeout`, in seconds) and then terminates whatever is left,
          with `TerminateProcess` as the exit code that termination reports.
          `RebootPrompt` must stay off — CloseApplication rejects the two
-         together. The in-app updater never hits this: it exits the process
-         itself before starting `msiexec`. -->
+         together.
+         **`CloseMessage` must stay `no`.** With `yes` the extension shows a
+         modal message box from a custom action, which fails with MSI error
+         **2803** (a dialog that cannot be shown) whenever the installer runs
+         elevated or silently — exactly the two cases here: the in-app updater
+         starts `msiexec /qn`, and a manual run elevates. That failure is what
+         made "update downloads, the app closes, nothing installs". The in-app
+         updater still exits the process itself before starting `msiexec`, so
+         the action is a no-op on that path. -->
     <util:CloseApplication
       Id="CloseIptvs"
       Target="iptvs.exe"
-      CloseMessage="yes"
+      CloseMessage="no"
       RebootPrompt="no"
       PromptToContinue="no"
       TerminateProcess="0"
       Timeout="3" />
+
+    <!-- **Restart Manager off: it is the 2803.** With the player running,
+         `InstallValidate` opens Restart Manager, sees `iptvs.exe` in use and
+         tries to show the system `MsiRMFilesInUse` dialog — which this package
+         deliberately does not carry (it would ask by hand what `CloseApplication`
+         answers itself). A dialog that is not in the package fails with **error
+         2803 "Dialog View did not find a record for the dialog"**, and the
+         installer then sits there until it is killed. Disabling Restart Manager
+         removes that step entirely: the close action below runs before
+         `InstallFiles`, and a file still locked afterwards is handled by the
+         installer's own reboot scheduling instead of a prompt. -->
+    <Property Id="MSIRESTARTMANAGERCONTROL" Value="Disable" />
 
     <Icon Id="AppIcon" SourceFile="@ICON_PATH@" />
     <Property Id="ARPPRODUCTICON" Value="AppIcon" />
@@ -283,8 +311,8 @@
     <UI Id="IptvsDialogs">
       <Dialog Id="IptvsInstallDirDlg" Width="370" Height="270" Title="IPTVS Player Setup" NoMinimize="yes">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
-        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
-        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="366" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="366" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="330" Height="15"
                  Transparent="yes" NoPrefix="yes"
                  Text="{\WixUI_Font_Title}Install IPTVS Player" />
@@ -313,8 +341,8 @@
 
       <Dialog Id="IptvsUpgradeDlg" Width="370" Height="270" Title="IPTVS Player Setup" NoMinimize="yes">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
-        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
-        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="366" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="366" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="330" Height="15"
                  Transparent="yes" NoPrefix="yes"
                  Text="{\WixUI_Font_Title}Upgrade IPTVS Player" />
@@ -334,8 +362,8 @@
 
       <Dialog Id="IptvsMaintenanceTypeDlg" Width="370" Height="270" Title="IPTVS Player Setup" NoMinimize="yes">
         <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44" TabSkip="no" Text="WixUI_Bmp_Banner" />
-        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="373" Height="0" />
-        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="373" Height="0" />
+        <Control Id="BannerLine" Type="Line" X="0" Y="44" Width="366" Height="0" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="366" Height="0" />
         <Control Id="Title" Type="Text" X="15" Y="6" Width="330" Height="15"
                  Transparent="yes" NoPrefix="yes"
                  Text="{\WixUI_Font_Title}Repair or remove IPTVS Player" />

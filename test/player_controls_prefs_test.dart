@@ -83,10 +83,13 @@ void main() {
       final tv = playerControlsForDevice(
         television: true,
         pictureInPicture: true,
+        android: true,
       );
       expect(tv, isNot(contains(PlayerControl.pip)));
-      // Everything else still applies: the TV player draws the same chrome.
+      // Everything else still applies: the TV player draws the same chrome,
+      // guide button included.
       expect(tv, contains(PlayerControl.quickList));
+      expect(tv, contains(PlayerControl.guide));
       expect(tv.length, PlayerControl.values.length - 1);
       // And the hidden set is untouched by the filtering, so a phone choice
       // of "PiP off" is still there if the same account returns to a phone.
@@ -101,16 +104,47 @@ void main() {
     test('only the surfaces that draw PiP offer the row', () {
       // Windows' mini-player and Android's PiP window.
       expect(
-        playerControlsForDevice(television: false, pictureInPicture: true),
+        playerControlsForDevice(
+          television: false,
+          pictureInPicture: true,
+          android: true,
+        ),
         PlayerControl.values,
       );
       // Linux, iOS — no mini-player, so the toggle would be dead.
       final noPip = playerControlsForDevice(
         television: false,
         pictureInPicture: false,
+        android: true,
       );
       expect(noPip, isNot(contains(PlayerControl.pip)));
       expect(noPip.length, PlayerControl.values.length - 1);
+    });
+
+    test('only the Android overlay offers the TV-guide row', () {
+      // The guide button lives in `PlayerControls.kt`; the Flutter chrome
+      // (Windows/Linux) opens the guide by holding the picture instead, so a
+      // switch there would do nothing.
+      final desktop = playerControlsForDevice(
+        television: false,
+        pictureInPicture: true,
+        android: false,
+      );
+      expect(desktop, isNot(contains(PlayerControl.guide)));
+      expect(desktop.length, PlayerControl.values.length - 1);
+    });
+
+    test('the seek row prints the configured step, not a fixed 10 s', () {
+      // The player moves by the stored step (Settings → "VOD seek step"), so a
+      // hardcoded label contradicted both the setting and the real buttons.
+      expect(
+        playerControlTitle(PlayerControl.seek10, 30),
+        'Back / forward 30 s',
+      );
+      expect(
+        playerControlTitle(PlayerControl.mute, 30),
+        PlayerControl.mute.label,
+      );
     });
   });
 
@@ -141,6 +175,29 @@ void main() {
         PlayerControl.mute,
         PlayerControl.volume,
       });
+    });
+
+    test('folds a 1.0.5 "guide off" choice into the control set', () async {
+      // 1.0.5 stored this one button under its own key; the upgrade must not
+      // bring the button back, and must not leave the two keys disagreeing.
+      FlutterSecureStorage.setMockInitialValues({
+        'app_show_player_guide': 'false',
+      });
+      await loadPlayerControlsPrefs(store: store);
+
+      expect(playerControlsPrefs.value.shows(PlayerControl.guide), isFalse);
+      expect(await store.rawHiddenPlayerControls(), 'guide');
+      expect(
+        await const FlutterSecureStorage().read(key: 'app_show_player_guide'),
+        isNull,
+      );
+      // Everything else still shows: only the retired switch was off.
+      expect(playerControlsPrefs.value.shows(PlayerControl.quickList), isTrue);
+    });
+
+    test('an untouched install leaves every control visible', () async {
+      await loadPlayerControlsPrefs(store: store);
+      expect(playerControlsPrefs.value.hidden, isEmpty);
     });
   });
 }

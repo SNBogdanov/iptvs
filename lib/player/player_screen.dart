@@ -2305,7 +2305,6 @@ class _PlayerScreenState extends State<PlayerScreen>
             'showClock': showPlayerClock.value,
             'showPlaybackTimes': showPlaybackTimes.value,
             'showChannelName': showChannelName.value,
-            'showGuide': showGuideButton.value,
             'seekStepSeconds': seekStepSeconds.value,
             // Which optional controls to draw, as the comma list of wire names
             // `PlayerControl.storageName` defines. Read once at launch, like the
@@ -2369,6 +2368,12 @@ class _PlayerScreenState extends State<PlayerScreen>
       _windowsNativeSurface = handle;
       if (mounted) setState(() => _nativePlaybackLaunched = true);
       await _syncNativeControlState();
+      // **The GDI overlay's live toggles and pace ladder come from this push.**
+      // The Android/Linux open path seeds them right after its own open, but the
+      // Windows surface is created here instead — so the hold on the auto-switch
+      // button found an empty ladder and did nothing (reported as "choosing the
+      // zapping pace by a long press does not work on Windows").
+      unawaited(_pushZapModes());
       _logPlayback('native hdr surface created platform=windows hwnd=$handle');
       return handle;
     } on TimeoutException {
@@ -2582,6 +2587,9 @@ class _PlayerScreenState extends State<PlayerScreen>
     try {
       final entering = !_isNativeMiniPlayer;
       final placement = entering ? await _savedMiniPlacement() : null;
+      // The compact window takes the picture's shape; the runner falls back to
+      // 16:9 when this is null.
+      final pictureAspect = entering ? await _videoDisplayAspect() : null;
       if (entering) {
         // Remember where this PiP returns to, so its restore button can draw
         // the destination rather than a generic (and misleading) arrow.
@@ -2590,14 +2598,34 @@ class _PlayerScreenState extends State<PlayerScreen>
       final mini = await _nativeHdrPlayer.invokeMethod<bool>('setMiniPlayer', {
         'mini': entering,
         ...?placement,
-      });
-      if (!mounted) return;
+        'aspect': ?pictureAspect,
+      });      if (!mounted) return;
       setState(() => _isNativeMiniPlayer = mini ?? !_isNativeMiniPlayer);
       _logPlayback('native mini-player=$_isNativeMiniPlayer');
       await _syncNativeControlState();
     } catch (error) {
       _logPlayback('native mini-player failed: $error');
     }
+  }
+
+  /// The picture's **display** aspect, straight from mpv.
+  ///
+  /// `video-params/aspect` already accounts for non-square pixels; the stream's
+  /// coded `width/height` does not (720x576 anamorphic is 1.25 there and 1.78 on
+  /// screen), which is why deriving the PiP window from the coded frame left
+  /// letterbox bars above and below a 16:9 channel. Null when the player is not
+  /// an mpv surface or the property is not up yet — the runner then uses 16:9.
+  Future<double?> _videoDisplayAspect() async {
+    final platform = _player.platform;
+    if (platform is! NativePlayer) return null;
+    try {
+      final raw = await platform.getProperty('video-params/aspect');
+      final value = double.tryParse(raw.trim());
+      if (value != null && value >= 1.0 && value <= 3.0) return value;
+    } catch (error) {
+      _logPlayback('display aspect unavailable: ${_redactPlayback('$error')}');
+    }
+    return null;
   }
 
   /// The embedded PiP bar's Close: native close path, so the close-to-tray
@@ -2654,6 +2682,14 @@ class _PlayerScreenState extends State<PlayerScreen>
       final raw = args is Map ? args['command']?.toString() : null;
       final command = parseZapCommand(raw);
       if (command != null) _handleZapCommand(command);
+    } else if (call.method == 'nativeResync') {
+      // The overlay asks for its state again after a background cycle: the copy
+      // of random zapping / auto-switch / pace it holds was seeded from the
+      // open Intent and updated only by pushes, so it can be stale (reported as
+      // "the switch in the player menu is wrong after returning"). Idempotent
+      // and cheap — the same pushes a mode change sends.
+      unawaited(_pushZapModes());
+      if (_isLive) unawaited(_pushZapBanner());
     } else if (call.method == 'nativeGuide') {
       // A hold on OK with the chrome down in the native player: leave playback
       // and open the guide on this channel (see [_requestGuide]).
@@ -3969,7 +4005,6 @@ class _PlayerScreenState extends State<PlayerScreen>
     // pill from this, exactly as the shared Flutter overlay's `_persistentHud`
     // gates it. Android/iOS ignore it (they have no such HUD element).
     'showChannelName': showChannelName.value,
-    'showGuide': showGuideButton.value,
     // Rides with them for the same reason: the Windows GDI overlay labels its
     // `-N`/`+N` transport buttons (and steps them) from this, and it has no
     // open-time payload to read. Sent on `open` too, so a surface seeded once
@@ -4466,7 +4501,12 @@ class _PlayerScreenState extends State<PlayerScreen>
       quickList: _quickListState(),
       zapEnabled: _zapEnabled,
       onOpenQuickList: _zapEnabled ? _toggleQuickList : null,
-      onOpenGuide: _zapEnabled ? _requestGuide : null,
+      // **No guide handover from the mini-player.** There the picture is the
+      // window's drag handle, so a hold on it means "pick the window up" — and
+      // handing the session over to the guide mid-drag closed the player and
+      // left the drag broken (reported). The mini bar has no guide button
+      // either, so nothing is lost: restore the player to get the guide back.
+      onOpenGuide: _zapEnabled && !_isNativeMiniPlayer ? _requestGuide : null,
       onZapRandom: _zapEnabled ? () => _zap?.toggleRandom() : null,
       onZapAuto: _zapEnabled
           ? () => _handleZapInput(const ZapCommand(ZapCommandKind.autoSwitch))

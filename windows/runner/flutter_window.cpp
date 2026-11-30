@@ -93,7 +93,13 @@ constexpr UINT kNativeControlCommandMessage = WM_APP + 0x4E;
 constexpr UINT kNativeControlsLayoutMessage = WM_APP + 0x4F;
 // Asks the root window to begin a captured mini-player drag (posted by the
 // native video surface; the embedded surface calls `beginWindowDrag`).
-constexpr UINT kMiniDragStartMessage = WM_APP + 0x50;
+//
+// **A distinct id from the tray callback**: both used `WM_APP + 0x50`, and the
+// tray branch is handled before the message switch, so every native-surface
+// drag request was swallowed by the tray handler and the mini window could not
+// be dragged by its picture at all. That is the "PiP does not drag" report.
+constexpr UINT kMiniDragStartMessage = WM_APP + 0x51;
+
 constexpr UINT_PTR kNativeControlsHideTimer = 0x5031;
 constexpr UINT_PTR kNativeVideoResyncTimer = 0x5032;
 constexpr UINT_PTR kNativeZapBannerTimer = 0x5033;
@@ -5625,9 +5631,14 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
     // meaning (reveal the bar). Claimed here, before the activation branch,
     // because acting on the press would reveal the chrome and hand the repeats
     // to the control ring — the gesture would be gone before it could happen.
+    //
+    // **Not in the mini-player.** There the picture is the window's drag handle,
+    // so a hold belongs to the window; handing the session to the guide closed
+    // the player and left the drag broken. The mini bar has no guide button
+    // either, so the gesture is simply unavailable until the player is restored.
     const bool is_guide_key =
         wparam == VK_RETURN || wparam == VK_SPACE || wparam == VK_SELECT;
-    if (is_guide_key && !native_controls_visible_) {
+    if (is_guide_key && !native_controls_visible_ && !g_native_window_mini) {
       if (IsKeyRepeat(lparam)) {
         g_guide_ok_long = true;
       } else {
@@ -7223,6 +7234,17 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
   if (!hwnd || native_window_mini_ == mini) {
     return;
   }
+  // A drag still armed from the previous mode would eat the next press: the
+  // capture lives on this window, and while `mini_dragging_` is set
+  // `StartMiniPlayerDrag` refuses to start another one (reported as "dragging
+  // stopped working" after the player was closed mid-gesture, e.g. by the guide
+  // handover). Leaving or entering the mode always ends any drag.
+  if (mini_dragging_) {
+    mini_dragging_ = false;
+    if (GetCapture() == hwnd) {
+      ReleaseCapture();
+    }
+  }
   if (mini) {
     // Capture the mode before leaving fullscreen: that call clears the flag.
     // Derived from the window style rather than the cached flag, for the same
@@ -7264,16 +7286,56 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
     GetMonitorInfo(monitor, &monitor_info);
     const RECT &work = monitor_info.rcWork;
 
-    // 16:9 video sized to a quarter of the work-area width, clamped sane.
+    // **The shape of what is being shown**, in this order:
+    //  1. a **fixed** aspect — the setting (or a per-channel pin) is `16:9` or
+    //     `4:3`, which states the shape the user asked for, so the window is
+    //     that shape whatever the stream reports;
+    //  2. the picture's **display** aspect, sent by Dart on `setMiniPlayer`
+    //     (mpv's `video-params/aspect`, which already accounts for non-square
+    //     pixels — the coded frame does not: 720x576 anamorphic is 1.25 there
+    //     and 1.78 on screen);
+    //  3. otherwise **16:9**, the broadcast norm. The window used to inherit the
+    //     *window* ratio at entry, so opening PiP from a fullscreen window on an
+    //     ultrawide display pillarboxed a 16:9 channel (`Fit`/`Fill`/`Stretch`
+    //     fit the picture to the window, and `WM_SIZING` then preserved the
+    //     wrong ratio through every resize).
+    // `WM_SIZING` keeps the result while the user drags.
+    {
+      const std::wstring &mode = g_native_control_state.aspect_label;
+      bool shape_known = false;
+      if (mode == L"16:9") {
+        mini_aspect_ = 16.0 / 9.0;
+        shape_known = true;
+      } else if (mode == L"4:3") {
+        mini_aspect_ = 4.0 / 3.0;
+        shape_known = true;
+      }
+      if (!shape_known) {
+        if (mini_aspect_from_dart_) {
+          shape_known = true;
+        } else {
+          mini_aspect_ = 16.0 / 9.0;
+        }
+      }
+      mini_aspect_from_dart_ = false;
+    }
+
+    // A quarter of the work-area width, at the picture's shape. The numbers are
+    // **client** sizes: `WS_THICKFRAME`'s invisible border is not part of the
+    // picture, so the window rect is grown by the non-client delta below — a
+    // window sized with the client numbers left the video a few pixels wider
+    // than the target ratio, i.e. permanent thin side bars.
     int width = (work.right - work.left) / 4;
     if (width < 384) width = 384;
     if (width > 640) width = 640;
-    int height = width * 9 / 16;
+    int height = static_cast<int>(std::lround(width / mini_aspect_));
     const int margin = 16;
     int left = work.right - width - margin;
     int top = work.bottom - height - margin;
     // Re-entering PiP returns to the frame the user left it at (Dart keeps it
-    // in the keychain and passes it on `setMiniPlayer`).
+    // in the keychain and passes it on `setMiniPlayer`). The **width** is the
+    // one we keep; the height is reshaped to the video, otherwise a frame saved
+    // while the window-ratio lock was in force carried its pillarbox forever.
     if (mini_has_pending_frame_) {
       RECT target = mini_pending_frame_;
       mini_has_pending_frame_ = false;
@@ -7285,8 +7347,12 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
         const RECT &saved_work = saved_info.rcWork;
         width = std::min(static_cast<int>(target.right - target.left),
                          static_cast<int>(saved_work.right - saved_work.left));
-        height = std::min(static_cast<int>(target.bottom - target.top),
-                          static_cast<int>(saved_work.bottom - saved_work.top));
+        height = static_cast<int>(std::lround(width / mini_aspect_));
+        const int max_height = saved_work.bottom - saved_work.top;
+        if (height > max_height) {
+          height = max_height;
+          width = static_cast<int>(std::lround(height * mini_aspect_));
+        }
         left = std::clamp<int>(target.left, saved_work.left,
                                saved_work.right - width);
         top = std::clamp<int>(target.top, saved_work.top,
@@ -7317,6 +7383,26 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
     DWMNCRENDERINGPOLICY nc_policy = DWMNCRP_DISABLED;
     DwmSetWindowAttribute(hwnd, DWMWA_NCRENDERING_POLICY, &nc_policy,
                           sizeof(nc_policy));
+    // **Client numbers → window rect.** `width`/`height` above describe the
+    // picture; `WS_THICKFRAME`'s resize border is not part of it. Handing the
+    // client size to `SetWindowPos` made the window a few pixels wider than the
+    // target ratio, so the picture sat inside it with thin bars on two sides —
+    // and because `EnforceMiniAspect` then preserves that (wrong) shape, the bars
+    // survived every resize. `AdjustWindowRectEx` is what turns one into the
+    // other; it also shifts the origin, so the visible frame lands where the
+    // dock maths meant it to.
+    {
+      RECT adjusted{0, 0, width, height};
+      const DWORD style = static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_STYLE));
+      const DWORD ex_style =
+          static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_EXSTYLE));
+      if (AdjustWindowRectEx(&adjusted, style, FALSE, ex_style)) {
+        left -= adjusted.left;
+        top -= adjusted.top;
+        width = adjusted.right - adjusted.left;
+        height = adjusted.bottom - adjusted.top;
+      }
+    }
     SetWindowPos(hwnd, HWND_TOPMOST, left, top, width, height,
                  SWP_NOOWNERZORDER | SWP_FRAMECHANGED);
     GetWindowRect(hwnd, &mini_applied_frame_);
@@ -7328,14 +7414,6 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
     mini_snap_right_ = false;
     mini_snap_top_ = false;
     mini_snap_bottom_ = false;
-    // The aspect the user is looking at: WM_SIZING keeps this ratio while the
-    // compact window is resized.
-    RECT client{};
-    if (GetClientRect(hwnd, &client) && client.right > 0 &&
-        client.bottom > 0) {
-      mini_aspect_ =
-          static_cast<double>(client.right) / static_cast<double>(client.bottom);
-    }
     NotifyMiniPlacement();
     // PiP stays clean: the compact bar auto-hides under the usual timer and
     // comes back on mouse movement over the video. Paused playback keeps it
@@ -7578,6 +7656,17 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
 
         if (call.method_name() == "destroySurface") {
           ResetZapBanner();
+          // A drag can outlive the route when the player closes mid-gesture (the
+          // guide handover does exactly that): the capture is on this window and
+          // `mini_dragging_` would make every later press a no-op — the
+          // "dragging stopped working" report. The route is going away, so the
+          // gesture goes with it.
+          if (mini_dragging_) {
+            mini_dragging_ = false;
+            if (GetCapture() == GetHandle()) {
+              ReleaseCapture();
+            }
+          }
           // Nothing of this route may outlive it: a hidden overlay window that
           // keeps its state shows the old film's chrome the moment any later
           // push repaints it.
@@ -7753,6 +7842,29 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
           } else if (args &&
                      std::holds_alternative<flutter::EncodableMap>(*args)) {
             mini = EncodableBoolArg(args, "mini", mini);
+            // The picture's display aspect, computed by Dart from mpv (already
+            // PAR-corrected). Used for the compact window's shape unless a fixed
+            // 16:9 / 4:3 mode says otherwise — see SetNativeWindowMiniPlayer.
+            if (mini) {
+              const auto aspect_it =
+                  std::get<flutter::EncodableMap>(*args).find(
+                      flutter::EncodableValue("aspect"));
+              if (aspect_it != std::get<flutter::EncodableMap>(*args).end()) {
+                double aspect = 0.0;
+                if (std::holds_alternative<double>(aspect_it->second)) {
+                  aspect = std::get<double>(aspect_it->second);
+                } else if (std::holds_alternative<int32_t>(aspect_it->second)) {
+                  aspect = std::get<int32_t>(aspect_it->second);
+                } else if (std::holds_alternative<int64_t>(aspect_it->second)) {
+                  aspect = static_cast<double>(
+                      std::get<int64_t>(aspect_it->second));
+                }
+                if (aspect >= 1.0 && aspect <= 3.0) {
+                  mini_aspect_ = aspect;
+                  mini_aspect_from_dart_ = true;
+                }
+              }
+            }
             // Optional remembered PiP frame from Dart (`x,y,width,height`).
             if (mini && EncodableHasKey(args, "width") &&
                 EncodableHasKey(args, "height")) {

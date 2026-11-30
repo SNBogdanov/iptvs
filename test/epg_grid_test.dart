@@ -733,6 +733,15 @@ void main() {
     await tester.pumpAndSettle();
     expect(played, ['e']);
 
+    // **The rest of the row is a target too.** A guide-less row used to be dead
+    // space beyond its name cell, which is also why the empty track looked like
+    // a hole in the grid; tapping the bare timeline now watches the channel.
+    played.clear();
+    final rowRect = tester.getRect(find.text('5 ChanE'));
+    await tester.tapAt(Offset(rowRect.right + 240, rowRect.center.dy));
+    await tester.pumpAndSettle();
+    expect(played, ['e']);
+
     await unmount(tester);
   });
 }

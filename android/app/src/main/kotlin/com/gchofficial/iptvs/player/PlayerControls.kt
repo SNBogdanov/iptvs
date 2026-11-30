@@ -1340,7 +1340,7 @@ private fun RightCluster(
     // being discovered: a remote may have no MENU key, and a finger has no key
     // repeat for the hold path. One press, and the same handover follows — Dart
     // closes the player and the channel list opens the guide on this channel.
-    if (state.isLive && state.showGuide) {
+    if (state.isLive && state.showsGuide) {
         IconControlButton(
             icon = Icons.Filled.DateRange,
             contentDescription = "TV guide",

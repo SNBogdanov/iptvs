@@ -8,11 +8,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/app_settings_store.dart';
-import 'package:iptvs/data/content_tabs_visibility.dart';
 import 'package:iptvs/player/next_video_policy.dart';
 import 'package:iptvs/screens/settings_screen.dart';
-import 'package:iptvs/sources/source.dart'
-    show ContentKind, kContentSections;
 import 'package:iptvs/widgets/focusable_card.dart';
 
 void main() {
@@ -82,36 +79,5 @@ void main() {
     await tester.pumpAndSettle();
     expect(await store.seekStepSeconds(), 15);
     expect(find.text('15 s'), findsOneWidget);
-  });
-
-  // The section switches: a section can be hidden, the last one cannot.
-  testWidgets('a section hides, and the last visible one refuses to', (
-    tester,
-  ) async {
-    visibleContentTabs.value = {...kContentSections};
-    addTearDown(() => visibleContentTabs.value = {...kContentSections});
-    await pump(tester);
-
-    expect(tile('settings.Live section'), findsOneWidget);
-    expect(tile('settings.Movies section'), findsOneWidget);
-    expect(tile('settings.Series section'), findsOneWidget);
-
-    await tester.tap(tile('settings.Series section'));
-    await tester.pumpAndSettle();
-    expect(visibleContentTabs.value, isNot(contains(ContentKind.series)));
-    expect(await store.visibleContentTabs(), isNot(contains('series')));
-
-    await tester.tap(tile('settings.Live section'));
-    await tester.pumpAndSettle();
-    expect(visibleContentTabs.value, {ContentKind.movie});
-
-    // The only one left: refused, with a message, and still on.
-    await tester.tap(tile('settings.Movies section'));
-    await tester.pumpAndSettle();
-    expect(visibleContentTabs.value, {ContentKind.movie});
-    expect(
-      find.text('At least one section has to stay visible'),
-      findsOneWidget,
-    );
   });
 }

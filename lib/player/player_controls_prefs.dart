@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../data/app_settings_store.dart';
@@ -12,10 +14,11 @@ import '../data/device_class.dart';
 /// overlay's initial focus.
 enum PlayerControl {
   previousNext('previous_next', 'Previous / Next'),
-  seek10('seek10', 'Back / forward 10 s'),
+  seek10('seek10', 'Back / forward'),
   mute('mute', 'Mute'),
   volume('volume', 'Volume bar'),
   quickList('quick_list', 'Channel list'),
+  guide('guide', 'TV guide'),
   favorite('favorite', 'Favorite'),
   subtitles('subtitles', 'Subtitles'),
   aspect('aspect', 'Aspect ratio'),
@@ -44,20 +47,39 @@ enum PlayerControl {
 /// the system PiP window, while Android TV reports no PiP support at all and
 /// Linux/iOS have no mini-player to open ([hasPictureInPicture]).
 ///
-/// [television] and [pictureInPicture] are injectable so the rule can be tested
-/// without a TV (and without depending on the host's `Platform`).
+/// The **TV guide** button exists only in the native Android overlay
+/// (`PlayerControls.kt`); the Flutter chrome on Windows/Linux opens the guide
+/// by holding the picture, so the row would be dead there.
+///
+/// [television], [pictureInPicture] and [android] are injectable so the rules
+/// can be tested without a TV, a phone (and without depending on the host's
+/// `Platform`).
 List<PlayerControl> playerControlsForDevice({
   bool? television,
   bool? pictureInPicture,
+  bool? android,
 }) {
   final tv = television ?? isTelevision;
   final pip = !tv && (pictureInPicture ?? hasPictureInPicture);
-  if (pip) return PlayerControl.values;
+  final nativeAndroidOverlay = android ?? Platform.isAndroid;
   return [
     for (final control in PlayerControl.values)
-      if (control != PlayerControl.pip) control,
+      if (control != PlayerControl.pip || pip)
+        if (control != PlayerControl.guide || nativeAndroidOverlay) control,
   ];
 }
+
+/// The row title Settings → **Player controls** prints for [control].
+///
+/// Only the seek row varies: its number is the **configured** step (Settings →
+/// "VOD seek step"), not a fixed 10 s. The player really does move by 30 s when
+/// that is what the user chose, and the hardcoded "Back / forward 10 s" label
+/// contradicted both the setting and the buttons themselves.
+String playerControlTitle(PlayerControl control, int seekStepSeconds) =>
+    switch (control) {
+      PlayerControl.seek10 => 'Back / forward $seekStepSeconds s',
+      _ => control.label,
+    };
 
 /// Which of [PlayerControl] the user has switched off.
 ///
@@ -115,10 +137,25 @@ final ValueNotifier<PlayerControlsPrefs> playerControlsPrefs = ValueNotifier(
 );
 
 /// Reads the stored choice into [playerControlsPrefs]. Called once at boot.
+///
+/// **Folds the retired `app_show_player_guide` key in.** 1.0.5 shipped the guide
+/// button as a switch of its own; from this build it is one of the
+/// [PlayerControl] entries, so a "hidden" choice made there is turned into
+/// `guide` in the hidden set and the old key is deleted — otherwise the button
+/// would quietly come back after the upgrade.
 Future<void> loadPlayerControlsPrefs({AppSettingsStore? store}) async {
-  final raw = await (store ?? const AppSettingsStore())
-      .rawHiddenPlayerControls();
-  playerControlsPrefs.value = PlayerControlsPrefs.decode(raw);
+  final settings = store ?? const AppSettingsStore();
+  var prefs = PlayerControlsPrefs.decode(
+    await settings.rawHiddenPlayerControls(),
+  );
+  if (!await settings.showPlayerGuideButton()) {
+    prefs = prefs.withVisible(PlayerControl.guide, false);
+    await settings.setRawHiddenPlayerControls(
+      prefs.hidden.isEmpty ? null : prefs.wireValue,
+    );
+  }
+  await settings.clearShowPlayerGuideButton();
+  playerControlsPrefs.value = prefs;
 }
 
 /// Sets one control's visibility and persists the whole set.

@@ -1,3 +1,4 @@
+import 'dart:ffi';
 import 'dart:io';
 
 import 'package:package_info_plus/package_info_plus.dart';
@@ -19,6 +20,21 @@ const String kGithubRepo = 'iptvs';
 /// pubspec version (`1.0.0`).
 Future<String> appVersion() async => (await PackageInfo.fromPlatform()).version;
 
+/// The `update.json` platform key a release publishes this device's APK under,
+/// or null when [abi] is not an Android ABI (desktop test/CI VMs included).
+///
+/// Mirrors `ABI_VERSION` in Flutter's Gradle plugin. `Abi.current()` is the ABI
+/// the **running** process was built for, which is exactly what has to be
+/// installed: a 64-bit phone reports `androidArm64` and gets the `arm64-v8a`
+/// split, while a 32-bit TV box reports `androidArm` and would refuse an arm64
+/// APK at install time.
+String? androidPlatformForAbi(Abi abi) {
+  if (abi == Abi.androidArm64) return 'android-arm64-v8a';
+  if (abi == Abi.androidArm) return 'android-armeabi-v7a';
+  if (abi == Abi.androidX64) return 'android-x86_64';
+  return null;
+}
+
 /// A published GitHub release, reduced to what the updater needs. Kept free of
 /// any `Source`/UI coupling so [fromJson] is a pure, unit-testable parser.
 class ReleaseInfo {
@@ -37,7 +53,9 @@ class ReleaseInfo {
   /// The release page — the cross-platform browser fallback.
   final Uri htmlUrl;
 
-  /// Direct download of the universal APK (`iptvs-<ver>-android.apk`).
+  /// Direct download of the APK for the running ABI — the per-ABI split when the
+  /// release ships one (`iptvs-<ver>-android-<abi>.apk`), else the universal
+  /// `iptvs-<ver>-android.apk` fallback.
   final Uri? androidAsset;
   final ReleaseArtifact? androidArtifact;
 
@@ -144,7 +162,11 @@ class UpdateService {
       throw StateError('GitHub HTTP ${response.statusCode}');
     }
     final manifest = ReleaseManifest.parse(await operation.readBytes(response));
-    final android = manifest.artifacts['android'];
+    final android = manifest.androidArtifact(
+      abiPlatform: Platform.isAndroid
+          ? androidPlatformForAbi(Abi.current())
+          : null,
+    );
     final windows = manifest.artifacts['windows-x64'];
     final linux = manifest.artifacts['linux-x86_64'];
     final info = ReleaseInfo(

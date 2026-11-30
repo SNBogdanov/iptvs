@@ -36,12 +36,12 @@ class AppSettingsStore {
   static const _kShowPlayerClock = 'app_show_player_clock';
   static const _kShowPlaybackTimes = 'app_show_playback_times';
   static const _kShowChannelName = 'app_show_channel_name';
-  // Whether the player's control row draws the "TV guide" button.
+  // The **retired** 1.0.5 guide-button key. From 1.0.6 the guide is one of the
+  // `PlayerControl` entries (`app_hidden_player_controls`); this key is read once
+  // at boot, folded into that set and deleted (see `loadPlayerControlsPrefs`).
   static const _kShowPlayerGuide = 'app_show_player_guide';
-  // The channel list's sections. Stored as a comma-separated list of the
-  // `ContentKind` names this device wants; absent means all three.
+  // The **retired** device-wide section key (until 1.0.6). Only deleted now.
   static const _kVisibleContentTabs = 'app_visible_content_tabs';
-  static const _kContentTabNames = ['live', 'movie', 'series'];
   static const _kAutoPlayNext = 'app_auto_play_next';
   static const _kNextVideoBehavior = 'app_next_video_behavior';
   static const _kSeekStepSeconds = 'app_seek_step_seconds';
@@ -396,47 +396,25 @@ class AppSettingsStore {
   /// only). Defaults to true — it is the discoverable way into the guide, and
   /// the long press on the picture is the same action for anyone who wants the
   /// row shorter. Only an explicit `false` is written.
+  ///
+  /// **Retired by the "Player controls" screen**: the guide is now one of the
+  /// `PlayerControl` entries (`guide`), so it is stored in
+  /// `app_hidden_player_controls` with every other button instead of under a key
+  /// of its own. The reader is kept only so a 1.0.5 choice is not silently lost —
+  /// [hiddenPlayerControls] folds an explicit `false` into the hidden set once.
   Future<bool> showPlayerGuideButton() async =>
       (await _storage.read(key: _kShowPlayerGuide)) != 'false';
 
-  Future<void> setShowPlayerGuideButton(bool value) async {
-    if (value) {
-      await _delete(key: _kShowPlayerGuide);
-    } else {
-      await _write(key: _kShowPlayerGuide, value: 'false');
-    }
-  }
+  /// Deletes the retired guide-button key after it has been folded into the
+  /// Player-controls set, so the migration runs exactly once.
+  Future<void> clearShowPlayerGuideButton() => _delete(key: _kShowPlayerGuide);
 
-  /// The channel-list sections this device shows, as `ContentKind.name`s.
-  ///
-  /// Absent means **all three** — the default, and what an untouched install
-  /// draws. Never empty: an unreadable or empty value is read back as all
-  /// three, because a preference that removed every section would leave the
-  /// app with nothing to show. A name this build does not know (a newer
-  /// version's section) is ignored rather than kept, so it cannot resurrect a
-  /// tab here.
-  Future<Set<String>> visibleContentTabs() async {
-    final raw = await _storage.read(key: _kVisibleContentTabs);
-    if (raw == null) return _kContentTabNames.toSet();
-    final names = {
-      for (final value in raw.split(','))
-        if (_kContentTabNames.contains(value.trim())) value.trim(),
-    };
-    return names.isEmpty ? _kContentTabNames.toSet() : names;
-  }
-
-  Future<void> setVisibleContentTabs(Set<String> names) async {
-    final known = {
-      for (final name in _kContentTabNames)
-        if (names.contains(name)) name,
-    };
-    // All three (or nothing) is the default, stored as absence.
-    if (known.isEmpty || known.length == _kContentTabNames.length) {
-      await _delete(key: _kVisibleContentTabs);
-    } else {
-      await _write(key: _kVisibleContentTabs, value: known.join(','));
-    }
-  }
+  /// The **retired** device-wide section choice (until 1.0.6). Sections are a
+  /// per-source setting now (`SourceConfig.visibleSections`), so the key is only
+  /// deleted at boot — its value is deliberately *not* copied onto the sources:
+  /// each one starts from what it can provide, and the user sets them apart.
+  Future<void> clearRetiredVisibleContentTabs() =>
+      _delete(key: _kVisibleContentTabs);
 
   /// Whether a film or episode moves on to its sibling when it plays to the
   /// end (VOD/series only; live never completes). Defaults to false, so only an

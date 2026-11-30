@@ -677,7 +677,39 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
         ),
       ),
     );
+    if (!mounted) return;
+    // **The catalogue belongs to the profile, not to this screen.** The picker
+    // rewrites the store with the chosen profile's sources; reusing the loaded
+    // repository (and its source) would keep drawing the previous profile's
+    // channels until the app was restarted — reported exactly that way. Dropping
+    // them forces `_loadActive` down its rebuild path, which reads the store
+    // again and hands the list a fresh repository.
+    _forgetLoadedProfile();
     await _loadActive();
+  }
+
+  /// Drops the in-memory catalogue so the next load is a real reload.
+  ///
+  /// Only for a profile hand-over: the sources, the active source and the
+  /// metadata providers all belong to the profile that was just left. They are
+  /// dropped **and closed here** — `_loadActive`'s own teardown only sees what
+  /// is still referenced, so a field cleared without disposing would leave the
+  /// old provider client open.
+  void _forgetLoadedProfile() {
+    final source = _source;
+    final providers = _metadataProviders;
+    setState(() {
+      _repo = null;
+      _source = null;
+      _config = null;
+      _metadataConfig = null;
+      _metadataProviders = const [];
+      _loading = true;
+    });
+    if (source != null) unawaited(source.dispose());
+    for (final provider in providers) {
+      provider.close();
+    }
   }
 
   Future<void> _profileSettings() async {

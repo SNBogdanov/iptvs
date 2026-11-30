@@ -32,7 +32,8 @@ verification pending**.
 
 Known distribution:
 
-- GitHub Releases publishes a directly installable universal APK.
+- GitHub Releases publishes a directly installable universal APK plus, since
+  1.0.6, per-ABI APK splits (the smaller download on every current device).
 - Existing GitHub APKs use application ID `com.gchofficial.iptvs`.
 - Google Play internal testing now has an enrolled Play App Signing population.
 
@@ -189,8 +190,15 @@ paths producing different codes for the same version is what made in-place
 upgrades unreliable: a `--split-per-abi` arm64 build of `+1` got code 2001 while
 the universal release got 1, so the "new" APK could be a downgrade. With the
 derived code, every build of a version shares one code and every release is
-higher than all earlier ones — so **never install a `--split-per-abi` APK on a
-device**, because the ABI offset changes the code again.
+higher than all earlier ones.
+
+`--split-per-abi` would undo that on its own — Flutter prefixes the code with an
+ABI number (arm64 → `2_000_000 + code`) unless the project is built with
+`-Pforce-version-code-ignoring-abi=true`. **Any split that is installed on a
+device must pass that property**: with it a split and the universal APK of the
+same version share one code, so a split upgrades the universal install it
+replaces (and a switch back is not a downgrade). The release pipeline does this;
+see `docs/updates.md` for the asset names.
 
 #### Debug builds carry the release signature
 

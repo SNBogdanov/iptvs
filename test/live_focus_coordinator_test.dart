@@ -39,6 +39,7 @@ void main() {
     LiveFocusCoordinator focus,
     List<String> played,
     List<String> toggled,
+    List<String?> toggledCategories,
     List<String> committed,
     List<String?> activated,
     int Function() tabsFocused,
@@ -59,6 +60,7 @@ void main() {
   }) {
     final played = <String>[];
     final toggled = <String>[];
+    final toggledCategories = <String?>[];
     final committed = <String>[];
     final activated = <String?>[];
     var currentVisible = visible;
@@ -84,6 +86,7 @@ void main() {
         activated.add(id);
         if (visibleForCategory != null) currentVisible = visibleForCategory(id);
       },
+      onCategoryToggled: (id) => toggledCategories.add(id),
       onPlayChannel: (c) => played.add(c.id),
       onToggleFavorite: (c) => toggled.add(c.id),
       onNumberCommitted: (c) => committed.add(c.id),
@@ -93,6 +96,7 @@ void main() {
       focus: focus,
       played: played,
       toggled: toggled,
+      toggledCategories: toggledCategories,
       committed: committed,
       activated: activated,
       tabsFocused: () => tabs,
@@ -107,6 +111,28 @@ void main() {
     logicalKey: key,
     timeStamp: Duration.zero,
   );
+
+  KeyEvent keyUp(LogicalKeyboardKey key) => KeyUpEvent(
+    physicalKey: PhysicalKeyboardKey.keyA,
+    logicalKey: key,
+    timeStamp: Duration.zero,
+  );
+
+  /// OK on the category sidebar: press **and release**.
+  ///
+  /// Activation resolves on the release now — a *held* OK toggles the category
+  /// into the multi-select union instead of switching to it (see
+  /// `onCategoryToggled`), so a press alone would only arm the timer.
+  void tapActivate(LiveFocusCoordinator focus) {
+    focus.handleCategoriesKey(
+      focus.categoriesFocusNode,
+      keyDown(LogicalKeyboardKey.enter),
+    );
+    focus.handleCategoriesKey(
+      focus.categoriesFocusNode,
+      keyUp(LogicalKeyboardKey.enter),
+    );
+  }
 
   KeyEvent keyRepeat(LogicalKeyboardKey key) => KeyRepeatEvent(
     physicalKey: PhysicalKeyboardKey.keyA,
@@ -553,14 +579,48 @@ void main() {
       h.focus.selectCategory(1);
       await tester.pump();
 
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
       expect(h.activated, ['news']);
       expect(h.focus.region, LiveFocusRegion.channels);
     });
+
+    testWidgets(
+      'a held OK adds the category to the union and stays in the sidebar',
+      (tester) async {
+        final h = make(
+          visible: channels(['a']),
+          categories: [null, 'news', 'kids'],
+        );
+        addTearDown(h.focus.dispose);
+        await host(tester, h.focus);
+        h.focus.focusCategories();
+        h.focus.selectCategory(1);
+        await tester.pump();
+
+        h.focus.handleCategoriesKey(
+          h.focus.categoriesFocusNode,
+          keyDown(LogicalKeyboardKey.enter),
+        );
+        // Past the hold threshold: the toggle fires while the key is still down,
+        // and the sidebar keeps the D-pad — no "return to the categories" trip.
+        await tester.pump(const Duration(milliseconds: 600));
+        expect(h.toggledCategories, ['news']);
+        expect(h.activated, isEmpty, reason: 'a hold is not a switch');
+        expect(h.focus.region, LiveFocusRegion.categories);
+
+        h.focus.handleCategoriesKey(
+          h.focus.categoriesFocusNode,
+          keyUp(LogicalKeyboardKey.enter),
+        );
+        await tester.pump();
+        expect(
+          h.activated,
+          isEmpty,
+          reason: 'the release must not switch after a hold',
+        );
+      },
+    );
 
     testWidgets('a switch keeps the channel the new category also lists', (
       tester,
@@ -583,10 +643,7 @@ void main() {
       h.focus.selectCategory(1);
       await tester.pump();
 
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
 
       expect(h.activated, ['news']);
@@ -610,20 +667,14 @@ void main() {
 
       h.focus.focusCategories();
       h.focus.selectCategory(1);
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
       h.focus.selectChannel(1);
       expect(h.focus.selectedChannelId, 'n2');
 
       // Back to "All", move elsewhere, then return to "news".
       h.focus.selectCategory(0);
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
       h.focus.focusChannels();
       h.focus.selectChannel(1);
@@ -631,10 +682,7 @@ void main() {
 
       h.focus.focusCategories();
       h.focus.selectCategory(1);
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
 
       expect(h.focus.selectedChannelId, 'n2');
@@ -656,10 +704,7 @@ void main() {
 
       h.focus.focusCategories();
       h.focus.selectCategory(1);
-      h.focus.handleCategoriesKey(
-        h.focus.categoriesFocusNode,
-        keyDown(LogicalKeyboardKey.enter),
-      );
+      tapActivate(h.focus);
       await tester.pump();
 
       expect(h.focus.selectedChannelId, 'n1');

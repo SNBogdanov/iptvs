@@ -155,6 +155,9 @@ private:
   // window coordinates).
   bool mini_dragging_ = false;
   POINT mini_drag_offset_ = {};
+  // True when `mini_aspect_` came from Dart's `setMiniPlayer` (the picture's
+  // display aspect) rather than from the window or a fixed mode.
+  bool mini_aspect_from_dart_ = false;
   // Main-window frame/show state captured on entry; re-applied explicitly on
   // exit (SetWindowPlacement alone left a "maximized" window at PiP size).
   RECT mini_restore_frame_ = {};

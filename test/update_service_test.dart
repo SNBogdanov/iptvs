@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:ffi';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/update_manifest.dart';
@@ -123,6 +124,22 @@ void main() {
         ),
       );
       expect(manifest.artifacts, isEmpty);
+    });
+  });
+
+  group('per-ABI Android asset selection', () {
+    test('maps each Android ABI to the manifest key its split lives under', () {
+      expect(androidPlatformForAbi(Abi.androidArm64), 'android-arm64-v8a');
+      expect(androidPlatformForAbi(Abi.androidArm), 'android-armeabi-v7a');
+      expect(androidPlatformForAbi(Abi.androidX64), 'android-x86_64');
+    });
+
+    test('a non-Android ABI selects no split', () {
+      // The desktop builds have no Android asset to install; the flat
+      // `android` fallback still resolves for them (see update_manifest_test).
+      expect(androidPlatformForAbi(Abi.windowsX64), isNull);
+      expect(androidPlatformForAbi(Abi.linuxX64), isNull);
+      expect(androidPlatformForAbi(Abi.current()), isNull);
     });
   });
 

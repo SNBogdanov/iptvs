@@ -21,6 +21,7 @@ class AppBarAction extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.tooltip,
+    this.focusNode,
   });
 
   final IconData icon;
@@ -34,10 +35,16 @@ class AppBarAction extends StatelessWidget {
 
   final VoidCallback? onPressed;
 
+  /// Where the screen can send focus (and read it back). The AppBar is outside
+  /// the body's traversal group, so a D-pad "up" from the toolbar cannot reach
+  /// it by walking the tree — the screen names one action instead.
+  final FocusNode? focusNode;
+
   @override
   Widget build(BuildContext context) {
     if (!isWideLayout(MediaQuery.sizeOf(context))) {
       return IconButton(
+        focusNode: focusNode,
         tooltip: tooltip ?? label,
         icon: Icon(icon),
         onPressed: onPressed,
@@ -46,6 +53,7 @@ class AppBarAction extends StatelessWidget {
     final button = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 2),
       child: TextButton.icon(
+        focusNode: focusNode,
         onPressed: onPressed,
         icon: Icon(icon, size: 20),
         label: Text(label, maxLines: 1, softWrap: false),

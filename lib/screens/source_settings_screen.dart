@@ -203,6 +203,29 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     await _save(_config.withHiddenCategories(kind, hidden));
   }
 
+  /// Shows or hides one **section** (Live / Movies / Series) for this source.
+  ///
+  /// The last visible section cannot be turned off: the list would have nothing
+  /// to draw and the tab row (the only way back) would be gone with it. Refusing
+  /// here keeps the switch honest — the user sees "On" and a message.
+  Future<void> _toggleSection(ContentKind kind) async {
+    final hidden = _config.hiddenSections.toSet();
+    if (hidden.contains(kind)) {
+      hidden.remove(kind);
+    } else {
+      if (_config.visibleSections.length <= 1) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('At least one section has to stay visible'),
+          ),
+        );
+        return;
+      }
+      hidden.add(kind);
+    }
+    await _save(_config.withHiddenSections(hidden));
+  }
+
   /// Show/Hide every currently-visible (filtered) category of [kind]. Off-screen
   /// categories keep their state (the helper merges rather than replaces).
   Future<void> _bulkSection(ContentKind kind, {required bool hide}) async {
@@ -592,6 +615,44 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                   ],
                                 ),
                               ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                              child: Text(
+                                'Sections',
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                              child: Text(
+                                'Which sections this source offers. A hidden '
+                                'section is skipped entirely — its tab, its '
+                                'catalogue and, for Live, its preview pane. At '
+                                'least one has to stay.',
+                                style: TextStyle(
+                                  color: AppColors.textLo,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                            _SectionToggleTile(
+                              kind: ContentKind.live,
+                              visible: _config.visibleSections.contains(
+                                ContentKind.live,
+                              ),
+                              onTap: () => _toggleSection(ContentKind.live),
+                            ),
+                            for (final kind in _config.providedSections)
+                              if (kind != ContentKind.live) ...[
+                                const SizedBox(height: 8),
+                                _SectionToggleTile(
+                                  kind: kind,
+                                  visible: _config.visibleSections.contains(
+                                    kind,
+                                  ),
+                                  onTap: () => _toggleSection(kind),
+                                ),
+                              ],
                             const Padding(
                               padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
@@ -1085,6 +1146,77 @@ class _UpgradeToXtreamTile extends StatelessWidget {
 /// `LoadControl` is a build-time argument, and mpv's cache options are applied
 /// when the player is configured. The hint says so rather than leaving the user
 /// to wonder why the current stream did not change.
+/// One section's on/off row (Live / Movies / Series) for **this source**.
+class _SectionToggleTile extends StatelessWidget {
+  final ContentKind kind;
+  final bool visible;
+  final VoidCallback onTap;
+
+  const _SectionToggleTile({
+    required this.kind,
+    required this.visible,
+    required this.onTap,
+  });
+
+  static const _hints = {
+    ContentKind.live: 'Live channels, their categories and the preview pane.',
+    ContentKind.movie: 'The Movies tab and its catalogue.',
+    ContentKind.series: 'The Series tab and its catalogue.',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (kind) {
+      ContentKind.live => 'Live section',
+      ContentKind.movie => 'Movies section',
+      _ => 'Series section',
+    };
+    final hint = _hints[kind]!;
+    return FocusableCard(
+      onTap: onTap,
+      semanticsLabel:
+          '$label: ${visible ? 'on' : 'off'}. $hint Activate to turn it '
+          '${visible ? 'off' : 'on'}.',
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+        child: Row(
+          children: [
+            Icon(
+              switch (kind) {
+                ContentKind.live => Icons.live_tv_rounded,
+                ContentKind.movie => Icons.movie_outlined,
+                _ => Icons.tv_outlined,
+              },
+              size: 20,
+              color: visible ? null : AppColors.textLo,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$label: ${visible ? 'On' : 'Off'}',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    hint,
+                    style: const TextStyle(
+                      color: AppColors.textLo,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class _ResumeOnLaunchTile extends StatelessWidget {
   final bool enabled;
   final VoidCallback onTap;

@@ -163,7 +163,12 @@ class _EpgGridScreenState extends State<EpgGridScreen>
     // Open at "now" minus a little context.
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _jumpToNow();
-      if (_selectedRow > 0) _revealRow(_selectedRow);
+      // Coming from the player the channel may be anywhere in the list: slide
+      // to it (see [_revealRow]) instead of teleporting there.
+      _revealRow(
+        _selectedRow,
+        settleFromAbove: widget.initialChannelId != null && _selectedRow > 0,
+      );
     });
   }
 
@@ -310,16 +315,30 @@ class _EpgGridScreenState extends State<EpgGridScreen>
 
   /// Scroll the vertical list so channel [row] sits centered in the viewport —
   /// a row that hugged the bottom edge would be covered by the detail bar.
-  void _revealRow(int row) {
+  ///
+  /// [settleFromAbove] is the **"opened from playback"** variant: the list lands
+  /// one viewport above the target and then eases the rest, so entering the
+  /// guide from a channel visibly *scrolls to* that channel. Animating the whole
+  /// distance from the top is a sub-second blur on a playlist of hundreds of
+  /// rows, and teleporting (or doing nothing) read as "the guide ignored the
+  /// channel I was watching".
+  void _revealRow(int row, {bool settleFromAbove = false}) {
     if (!_vController.hasClients) return;
     final position = _vController.position;
     final target =
         (row * _rowHeight - (position.viewportDimension - _rowHeight) / 2)
             .clamp(0.0, position.maxScrollExtent);
+    if (settleFromAbove) {
+      final lead = (target - position.viewportDimension).clamp(
+        0.0,
+        position.maxScrollExtent,
+      );
+      if ((lead - position.pixels).abs() > 0.5) _vController.jumpTo(lead);
+    }
     if ((target - position.pixels).abs() < 0.5) return;
     _vController.animateTo(
       target,
-      duration: const Duration(milliseconds: 220),
+      duration: Duration(milliseconds: settleFromAbove ? 420 : 220),
       curve: Curves.easeOutCubic,
     );
   }
@@ -912,6 +931,13 @@ class _ChannelRow extends StatelessWidget {
   /// ink; the cells keep their own fills on top).
   static final Color _rowTint = AppColors.panelHi.withValues(alpha: 0.45);
 
+  /// The row's own fill: every channel owns a **full-width band**, whether or
+  /// not its guide data covers the visible window. The page background showing
+  /// between cells read as a hole in the grid ("пустое поле") rather than as
+  /// part of the channel's row.
+  static final Color _rowFill = AppColors.panel;
+  static final Color _selectedRowFill = Color.alphaBlend(_rowTint, _rowFill);
+
   final Channel channel;
   final List<Programme> programmes;
   final bool isSelectedRow;
@@ -985,7 +1011,7 @@ class _ChannelRow extends StatelessWidget {
     // even when the selected cell sits far along the timeline. A ColoredBox (no
     // border/inset) keeps every row's timeline aligned with the hour ruler.
     return ColoredBox(
-      color: isSelectedRow ? _rowTint : Colors.transparent,
+      color: isSelectedRow ? _selectedRowFill : _rowFill,
       child: Row(
         children: [
           SizedBox(
@@ -1065,53 +1091,73 @@ class _ChannelRow extends StatelessWidget {
             ),
           ),
           Expanded(
-            child: ClipRect(
-              child: ValueListenableBuilder<double>(
-                valueListenable: hOffset,
-                builder: (context, offset, _) {
-                  // Horizontal virtualization: build only the cells whose span
-                  // intersects the visible window (+ a buffer). Safe now that
-                  // cells aren't focus targets — nothing to strand.
-                  const buffer = 240.0;
-                  final from = offset - buffer;
-                  final to = offset + timelineWidth + buffer;
-                  // One clock read per row per frame instead of one per cell —
-                  // and it makes currentness consistent across the whole row.
-                  final now = DateTime.now();
-                  final cells = <Widget>[];
-                  // The selected cell is appended last so it paints above any
-                  // residual overlap (e.g. the 24px minimum width).
-                  Widget? selectedCell;
-                  for (var i = 0; i < layouts.length; i++) {
-                    final layout = layouts[i];
-                    final left = layout.left;
-                    final width = layout.width;
-                    if (left + width < from || left > to) continue;
-                    final p = layout.programme;
-                    final cell = Positioned(
-                      left: left - offset,
-                      width: width,
-                      top: 2,
-                      bottom: 2,
-                      child: _ProgrammeCell(
-                        programme: p,
-                        semanticsLabel: layout.semanticsLabel,
-                        selected: i == selectedIndex,
-                        isCurrent: !p.start.isAfter(now) && p.stop.isAfter(now),
-                        isPast: !p.stop.isAfter(now),
-                        onTap: () => onTapProgramme(p),
-                        onLongPress: () => onLongPressProgramme(p),
-                      ),
-                    );
-                    if (i == selectedIndex) {
-                      selectedCell = cell;
-                    } else {
-                      cells.add(cell);
-                    }
-                  }
-                  if (selectedCell != null) cells.add(selectedCell);
-                  return Stack(clipBehavior: Clip.hardEdge, children: cells);
-                },
+            // **The whole row body is the channel's tap target.** A channel
+            // without guide data used to be watchable only by tapping its name
+            // cell: every other pixel of its 52 px row did nothing, which is
+            // also why the empty stretch read as a broken grid. Taps on a
+            // programme cell still win — they sit above this detector — so the
+            // bare track (before the first programme, between two, after the
+            // last) is what "watch this channel" now covers.
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: onTapChannel,
+              child: DecoratedBox(
+                decoration: const BoxDecoration(
+                  border: Border(bottom: BorderSide(color: AppColors.line)),
+                ),
+                child: ClipRect(
+                  child: ValueListenableBuilder<double>(
+                    valueListenable: hOffset,
+                    builder: (context, offset, _) {
+                      // Horizontal virtualization: build only the cells whose span
+                      // intersects the visible window (+ a buffer). Safe now that
+                      // cells aren't focus targets — nothing to strand.
+                      const buffer = 240.0;
+                      final from = offset - buffer;
+                      final to = offset + timelineWidth + buffer;
+                      // One clock read per row per frame instead of one per cell —
+                      // and it makes currentness consistent across the whole row.
+                      final now = DateTime.now();
+                      final cells = <Widget>[];
+                      // The selected cell is appended last so it paints above any
+                      // residual overlap (e.g. the 24px minimum width).
+                      Widget? selectedCell;
+                      for (var i = 0; i < layouts.length; i++) {
+                        final layout = layouts[i];
+                        final left = layout.left;
+                        final width = layout.width;
+                        if (left + width < from || left > to) continue;
+                        final p = layout.programme;
+                        final cell = Positioned(
+                          left: left - offset,
+                          width: width,
+                          top: 2,
+                          bottom: 2,
+                          child: _ProgrammeCell(
+                            programme: p,
+                            semanticsLabel: layout.semanticsLabel,
+                            selected: i == selectedIndex,
+                            isCurrent:
+                                !p.start.isAfter(now) && p.stop.isAfter(now),
+                            isPast: !p.stop.isAfter(now),
+                            onTap: () => onTapProgramme(p),
+                            onLongPress: () => onLongPressProgramme(p),
+                          ),
+                        );
+                        if (i == selectedIndex) {
+                          selectedCell = cell;
+                        } else {
+                          cells.add(cell);
+                        }
+                      }
+                      if (selectedCell != null) cells.add(selectedCell);
+                      return Stack(
+                        clipBehavior: Clip.hardEdge,
+                        children: cells,
+                      );
+                    },
+                  ),
+                ),
               ),
             ),
           ),

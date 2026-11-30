@@ -411,14 +411,19 @@ class ChannelCategoryDropdown extends StatelessWidget {
   }
 }
 
-/// The phone/tablet **live** category control: a summary that opens a
-/// checkbox sheet, because live supports a multi-select union (the media tabs
-/// keep the single-category dropdown — their cache is keyed per category).
+/// The phone/tablet **live** category control: a summary that opens a category
+/// sheet. Live supports a union of categories (the media tabs keep the
+/// single-category dropdown — their cache is keyed per category), but a union is
+/// the exception, not the default:
 ///
-/// Tapping a row toggles it; "All channels" clears; Favorites stays exclusive
-/// (it is a view, not a filter). A **long-press** on a row is "only this", and
-/// the footer carries `Only <previous single>` — the one-press way back from a
-/// union on a D-pad, where a long-press does not exist.
+/// - **tap = switch to this category** (one press, closes the sheet);
+/// - **long press = add/remove it in a union** (the sheet stays open, a checkmark
+///   builds up, Apply commits);
+/// - "All channels" and Favorites are single-tap views.
+///
+/// The rows draw a **checkmark**, not a checkbox: the old box read as "this is a
+/// form to fill in", and tapping a row silently toggled it, so the next rows the
+/// user tapped "joined the selection immediately" — reported from a phone.
 class ChannelCategoryMultiPicker extends StatelessWidget {
   final List<Category> categories;
   final String? selectedCategoryId;
@@ -427,9 +432,6 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
   /// The synthetic Favorites id, passed in so this file needs no dependency on
   /// the controller's constants.
   final String favoritesCategoryId;
-
-  /// The last single category (or null), offered as the one-tap "Only …".
-  final String? previousSingleCategoryId;
 
   /// `(ids, exclusive)` — `exclusive` is a Favorites-style view id, or null for
   /// an ordinary union/single selection.
@@ -441,7 +443,6 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
     required this.selectedCategoryId,
     required this.selectedCategoryIds,
     required this.favoritesCategoryId,
-    required this.previousSingleCategoryId,
     required this.onApply,
   });
 
@@ -496,8 +497,8 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
 
   Future<void> _open(BuildContext context) async {
     // State lives **outside** the `StatefulBuilder` closure: the builder re-runs
-    // on every tap, so a set created inside it would forget the toggle and
-    // rebuild the checkmarks from the original selection.
+    // on every interaction, so a set created inside it would forget the toggle
+    // and rebuild the checkmarks from the original selection.
     final picked = Set<String>.of(selectedCategoryIds);
     String? exclusive = selectedCategoryId;
 
@@ -505,42 +506,51 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setState) {
-          void toggle(String? id) {
-            setState(() {
-              if (id == null) {
-                picked.clear();
-                exclusive = null;
-              } else if (id == favoritesCategoryId) {
-                picked.clear();
-                exclusive = id;
-              } else {
-                exclusive = null;
-                if (!picked.remove(id)) picked.add(id);
-              }
-            });
-          }
-
-          void only(String id) {
+          /// Tap: **this one category**, or a view ("All channels"/Favorites).
+          void choose(String? id) {
             Navigator.pop(
               context,
-              id == favoritesCategoryId
+              id == null
+                  ? (<String>{}, null)
+                  : id == favoritesCategoryId
                   ? (<String>{}, id)
                   : (<String>{id}, null),
             );
           }
 
+          /// Long press: build a union. Stays open so more can be added; the
+          /// second long press on a row takes it back out.
+          void toggle(String id) {
+            setState(() {
+              // The single selection the sheet opened with is part of the set
+              // the user is widening — long-pressing `B` while `A` was the
+              // choice must give `A + B`, not replace it.
+              if (exclusive != null && exclusive != favoritesCategoryId) {
+                picked.add(exclusive!);
+              }
+              exclusive = null;
+              if (!picked.remove(id)) picked.add(id);
+            });
+          }
+
           Widget row(String? id, String label) {
             final favorites = id != null && id == favoritesCategoryId;
+            // A single category arrives as `selectedCategoryId` (that is how the
+            // list stores one), a union as `selectedCategoryIds` — so a checked
+            // row has to answer for **both**. Reading only the set left the
+            // sheet with no checkmark at all whenever one category was active
+            // (reported: "категория выбрана, а галочки нет").
             final checked = favorites
                 ? exclusive == id
                 : id == null
                 ? picked.isEmpty && exclusive == null
-                : picked.contains(id);
+                : picked.contains(id) || exclusive == id;
             return InkWell(
               borderRadius: BorderRadius.circular(AppRadius.tile),
-              onTap: () => toggle(id),
-              // Touch/mouse shortcut that mirrors the sidebar's long press.
-              onLongPress: id == null ? null : () => only(id),
+              onTap: () => choose(id),
+              // Touch only (this picker is the phone/tablet control): the
+              // D-pad's path to a union is the sidebar, not this sheet.
+              onLongPress: id == null ? null : () => toggle(id),
               child: Padding(
                 padding: const EdgeInsets.symmetric(
                   horizontal: 4,
@@ -561,15 +571,17 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
                         ),
                       ),
                     ),
-                    Icon(
-                      // Square, like every other multi-select in the app: the
-                      // round `check_circle`/`circle_outlined` pair read as a
-                      // radio group, i.e. as "exactly one".
-                      checked
-                          ? Icons.check_box_rounded
-                          : Icons.check_box_outline_blank_rounded,
-                      size: 22,
-                      color: checked ? AppColors.accent : AppColors.textLo,
+                    // A bare checkmark, not a checkbox: this is a picker with a
+                    // "selected" indicator, not a form to fill in.
+                    SizedBox(
+                      width: 22,
+                      child: checked
+                          ? const Icon(
+                              Icons.check_rounded,
+                              size: 22,
+                              color: AppColors.accent,
+                            )
+                          : null,
                     ),
                   ],
                 ),
@@ -577,10 +589,6 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
             );
           }
 
-          final previous = previousSingleCategoryId;
-          final onlyButton = previous == null || previous.isEmpty
-              ? null
-              : previous;
           return AlertDialog(
             backgroundColor: AppColors.panelHi,
             title: const Text('Categories'),
@@ -589,6 +597,7 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
               child: SingleChildScrollView(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     row(null, 'All channels'),
                     if (categories.any((c) => c.id == favoritesCategoryId))
@@ -596,27 +605,24 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
                     for (final category in categories)
                       if (category.id != favoritesCategoryId)
                         row(category.id, category.title),
+                    const Padding(
+                      padding: EdgeInsets.only(top: 10),
+                      child: Text(
+                        'Tap to switch. Hold a category to add several.',
+                        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                      ),
+                    ),
                   ],
                 ),
               ),
             ),
             actions: [
-              // One press back to a single category — the D-pad path to what a
-              // long press does on touch. Hidden when it would change nothing.
-              if (onlyButton != null && onlyButton != selectedCategoryId)
-                TextButton(
-                  onPressed: () =>
-                      Navigator.pop(context, (<String>{onlyButton}, null)),
-                  child: Text(
-                    'Only ${_titleFor(onlyButton)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
               TextButton(
                 onPressed: () => Navigator.pop(context),
                 child: const Text('Cancel'),
               ),
+              // Only meaningful after a long press built a union; a tap has
+              // already applied and closed the sheet.
               FilledButton(
                 onPressed: () => Navigator.pop(context, (picked, exclusive)),
                 child: const Text('Apply'),

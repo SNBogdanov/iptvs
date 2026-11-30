@@ -139,60 +139,75 @@ void main() {
       );
     });
 
-    test('hidden categories and catch-up overrides do not change the catalog',
-        () {
-      final hidden = base.withHiddenCategories(ContentKind.live, {'sport'});
-      expect(base.hasSameCatalogInputs(hidden), isTrue);
-      expect(
-        base.hasSameCatalogInputs(
-          hidden.copyWith(settings: {
-            'catchupTimezone': 'Europe/Berlin',
-            'catchupOffsetMinutes': 120,
-            'catchupMaxDays': 7,
-          }),
-        ),
-        isTrue,
-      );
-      expect(
-        base.hasSameCatalogInputs(
-          base.copyWith(settings: {'aspectMode': '16:9', 'bufferPreset': 'high'}),
-        ),
-        isTrue,
-      );
-      expect(
-        base.hasSameCatalogInputs(
-          base.copyWith(settings: {'useDirectUrl': true, 'streamExtension': 'm3u8'}),
-        ),
-        isTrue,
-        reason: 'both are resolved per channel at play time, not while ingesting',
-      );
-    });
+    test(
+      'hidden categories and catch-up overrides do not change the catalog',
+      () {
+        final hidden = base.withHiddenCategories(ContentKind.live, {'sport'});
+        expect(base.hasSameCatalogInputs(hidden), isTrue);
+        expect(
+          base.hasSameCatalogInputs(
+            hidden.copyWith(
+              settings: {
+                'catchupTimezone': 'Europe/Berlin',
+                'catchupOffsetMinutes': 120,
+                'catchupMaxDays': 7,
+              },
+            ),
+          ),
+          isTrue,
+        );
+        expect(
+          base.hasSameCatalogInputs(
+            base.copyWith(
+              settings: {'aspectMode': '16:9', 'bufferPreset': 'high'},
+            ),
+          ),
+          isTrue,
+        );
+        expect(
+          base.hasSameCatalogInputs(
+            base.copyWith(
+              settings: {'useDirectUrl': true, 'streamExtension': 'm3u8'},
+            ),
+          ),
+          isTrue,
+          reason:
+              'both are resolved per channel at play time, not while ingesting',
+        );
+      },
+    );
 
     test('credentials, playlist URL and EPG guides do change the catalog', () {
       expect(
         base.hasSameCatalogInputs(
-          base.copyWith(fields: const {
-            'host': 'http://h:80',
-            'username': 'u',
-            'password': 'rotated',
-          }),
+          base.copyWith(
+            fields: const {
+              'host': 'http://h:80',
+              'username': 'u',
+              'password': 'rotated',
+            },
+          ),
         ),
         isFalse,
       );
       expect(
         base.hasSameCatalogInputs(
-          base.copyWith(fields: const {
-            'host': 'http://h:80',
-            'username': 'u',
-            'password': 'p',
-            'epgUrls': 'https://guide.invalid/a.xml',
-          }),
+          base.copyWith(
+            fields: const {
+              'host': 'http://h:80',
+              'username': 'u',
+              'password': 'p',
+              'epgUrls': 'https://guide.invalid/a.xml',
+            },
+          ),
         ),
         isFalse,
         reason: 'guide URLs are part of what the cached guide was built from',
       );
       expect(
-        base.hasSameCatalogInputs(base.copyWith(fields: const {'host': 'http://h:80'})),
+        base.hasSameCatalogInputs(
+          base.copyWith(fields: const {'host': 'http://h:80'}),
+        ),
         isFalse,
         reason: 'a dropped credential key is a change, not a subset match',
       );
@@ -262,14 +277,100 @@ void main() {
     test('a credential change rebuilds the source too', () {
       expect(
         base.sameSourceInputs(
-          base.copyWith(fields: const {
-            'host': 'http://h:80',
-            'username': 'u',
-            'password': 'rotated',
-          }),
+          base.copyWith(
+            fields: const {
+              'host': 'http://h:80',
+              'username': 'u',
+              'password': 'rotated',
+            },
+          ),
         ),
         isFalse,
       );
+    });
+  });
+
+  group('section visibility is per source', () {
+    test('every section is offered by default', () {
+      expect(base.hiddenSections, isEmpty);
+      expect(base.visibleSections, kContentSections);
+    });
+
+    test('a hidden section is skipped and the rest keep tab order', () {
+      final hidden = base.withHiddenSections({ContentKind.series});
+      expect(hidden.hiddenSections, {ContentKind.series});
+      expect(hidden.visibleSections, [ContentKind.live, ContentKind.movie]);
+      // Stored as names in the source's own `settings`, so it rides the profile
+      // with the source rather than the device.
+      expect(hidden.settings['hiddenSections'], ['series']);
+    });
+
+    test('hiding everything reads back as everything', () {
+      // A hand-edited or corrupted config must not leave a list with no
+      // sections at all: the tab row would be gone with them.
+      final all = base.withHiddenSections({
+        ContentKind.live,
+        ContentKind.movie,
+        ContentKind.series,
+      });
+      expect(all.visibleSections, kContentSections);
+    });
+
+    test('showing them again clears the key', () {
+      final restored = base
+          .withHiddenSections({ContentKind.movie})
+          .withHiddenSections({});
+      expect(restored.settings.containsKey('hiddenSections'), isFalse);
+      expect(restored.visibleSections, kContentSections);
+    });
+
+    test('the choice survives the JSON round trip', () {
+      final restored = SourceConfig.fromJson(
+        base.withHiddenSections({ContentKind.live}).toJson(),
+      );
+      expect(restored.hiddenSections, {ContentKind.live});
+      expect(restored.visibleSections, [ContentKind.movie, ContentKind.series]);
+    });
+
+    test('an M3U playlist offers Live and Movies only', () {
+      // Our M3U parser never builds a series catalogue from a playlist, so a
+      // Series switch there would offer a tab that can only ever be empty.
+      const playlist = SourceConfig(
+        id: 'm3u',
+        kind: SourceKind.m3u,
+        label: 'Playlist',
+        fields: {},
+      );
+      expect(playlist.providedSections, [ContentKind.live, ContentKind.movie]);
+      expect(playlist.visibleSections, playlist.providedSections);
+      // A stale "series hidden" from another version is harmless: it is not a
+      // section this source has.
+      expect(
+        playlist.withHiddenSections({ContentKind.series}).visibleSections,
+        playlist.providedSections,
+      );
+      // Hiding both of its sections falls back to both, not to an empty list.
+      expect(
+        playlist.withHiddenSections({
+          ContentKind.live,
+          ContentKind.movie,
+        }).visibleSections,
+        playlist.providedSections,
+      );
+    });
+
+    test('Xtream, Stalker and the demo source provide all three', () {
+      for (final kind in [
+        SourceKind.xtream,
+        SourceKind.stalker,
+        SourceKind.demo,
+      ]) {
+        expect(
+          base.copyWith(kind: kind).providedSections,
+          kContentSections,
+          reason: '$kind keeps the full tab set',
+        );
+      }
     });
   });
 }

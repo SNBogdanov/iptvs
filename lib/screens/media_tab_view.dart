@@ -816,7 +816,7 @@ class MediaTabView extends StatelessWidget {
         child: Text(
           filtered
               ? 'No $label match'
-              : 'This source has no $label �?" try Reload from the toolbar '
+              : 'This source has no $label — try Reload from the toolbar '
                     'or check the source.',
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.textLo),

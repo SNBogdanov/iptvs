@@ -848,6 +848,12 @@ the key rather than storing it.
   the channel's logo. If the pushed screen rebuilt the repository (catalog inputs changed), the
   preview was disposed with it and the return leg restarts the same channel, re-resolved against the
   current catalog.
+  **A profile switch drops the preview when the new profile hides its category.**
+  `ChannelListScreen.didUpdateWidget` gets a new config while the preview keeps the stream it was
+  started on — nothing in the catalogue path re-evaluates it — so a channel whose category was just
+  disabled stayed in the pane (and, on Android, went on playing sound: a deliberate preview carries
+  audio). `_dropPreviewIfFiltered()` stops it (keeping the selection dropped), naming the *owning*
+  source's hidden list so a cross-source favourite is judged by its own config.
 - **A cross-source favorite uses its *owning* source's preset**
   (`_bufferPresetForChannel`), the same rule its repository, EPG and reconnect already follow —
   reading the active source's would apply one provider's setting to another provider's stream.
@@ -1336,6 +1342,24 @@ always-on-top window docked bottom-right - draggable via the video area by its o
 drag (`StartMiniPlayerDrag`; deliberately **not** a system `HTCAPTION` move loop, whose Aero Snap
 resized the frameless window at screen edges), resizable via `WS_THICKFRAME`,
 mutually exclusive with fullscreen, restoring the saved placement on exit/`prepareExit`. The
+**hold-to-open-the-guide gesture is disabled in this mode**: the picture is the window's drag handle,
+so a hold there means "pick the window up"; handing the session over to the guide mid-drag closed the
+player and left the drag broken (reported). `onOpenGuide` is `null` for the Flutter overlay while
+`_isNativeMiniPlayer` is set, and the native surface's long-OK branch is gated on
+`!g_native_window_mini`. The mini bar has no guide button either - the gesture is simply unavailable
+until the player is restored. **The compact window takes the shape of what is shown**: a *fixed*
+aspect (`16:9` / `4:3`, the setting or a per-channel pin) sets the window ratio outright, and
+everything else is **16:9**, the broadcast norm. It used to inherit the *window* ratio at entry, so
+opening PiP from a fullscreen window on an ultrawide display pillarboxed a 16:9 channel — and because
+`WM_SIZING` preserves the ratio, the bars survived every resize. Taking the stream's *coded* size
+instead was the next wrong answer: providers report frames like 720×576 or 704×576 (1.22–1.25) for
+16:9 pictures, which produced letterbox bars above and below. A PiP frame saved by an older build is
+reshaped to the current ratio on the way in. **The native drag request has its own message id.** It used to share
+`WM_APP + 0x50` with the tray-icon callback, and the tray branch is handled before the message
+switch — so the video surface's `kMiniDragStartMessage` was swallowed by the tray handler and the
+window could not be dragged by its picture on the native surface at all (the "PiP does not drag"
+report). `kMiniDragStartMessage` is now `WM_APP + 0x51`; the embedded surface never used it (it
+calls `beginWindowDrag` directly). The
 mini bar replaces the full chrome: no top bar/badges, one compact row with play/pause,
 previous/next (when the route has step targets), mute, **restore** and **close**. Restore is the
 same `miniPlayer` toggle and returns to the mode the user came from (windowed, or fullscreen
@@ -2080,11 +2104,23 @@ Pinned by `test/player_overlay_test.dart` and `test/player_chrome_prefs_test.dar
 
 ### Player controls: which buttons the chrome draws
 
-**Settings → "Player controls"** opens a route of ten toggles — the user's own
+**Settings → "Player controls"** opens a route of eleven toggles — the user's own
 list, because a full overlay on a phone was reported as *too cluttered*:
-**Previous / Next**, **Back / forward 10 s**, **Mute**, **Volume bar**,
-**Channel list**, **Favorite**, **Subtitles**, **Aspect ratio**, **Picture in
-picture**, **Stream info** (`lib/player/player_controls_prefs.dart`).
+**Previous / Next**, **Back / forward N s**, **Mute**, **Volume bar**,
+**Channel list**, **TV guide**, **Favorite**, **Subtitles**, **Aspect ratio**,
+**Picture in picture**, **Stream info** (`lib/player/player_controls_prefs.dart`).
+
+**Every button's visibility lives on this one page.** The TV-guide button started
+in 1.0.5 with a switch of its own in the general Settings list, which meant the
+same row could be hidden in two different places; it is now `PlayerControl.guide`
+and, like the rest, only exists where the surface draws it — Android's native
+overlay. The 1.0.5 key (`app_show_player_guide`) is folded into the set on boot
+and deleted, so a choice made there survives the upgrade instead of the button
+quietly returning ([loadPlayerControlsPrefs]).
+
+The **seek row prints the configured step** (`playerControlTitle`), not a fixed
+"10 s": the buttons move by Settings → "VOD seek step" (5/10/15/30/60 s), and the
+label said 10 s whatever that was set to.
 
 The value is a set of **hidden** controls stored as a comma list of wire names
 (`PlayerControl.storageName`) under one key, and **absence means everything is
@@ -2098,11 +2134,11 @@ It reaches the surfaces the way the chrome preferences above do: the shared
 Flutter overlay reads the notifier at build time (Settings is unreachable from a
 player route), and Android receives one `hiddenControls` string on the `open`
 Intent (`EXTRA_HIDDEN_CONTROLS`), parsed in `HdrPlayerActivity.onCreate` into
-`PlayerUiState.showsPreviousNext` … `showsInfo`, which gate the corresponding
-composables in `PlayerControls.kt`. Empty is the fail-open default, so an older
-Dart build that sends nothing keeps today's chrome. A row whose controls are all
-hidden is dropped with them — the portrait volume lane disappears rather than
-leaving an empty strip.
+`PlayerUiState.showsPreviousNext` … `showsGuide`/`showsInfo`, which gate the
+corresponding composables in `PlayerControls.kt`. Empty is the fail-open default,
+so an older Dart build that sends nothing keeps today's chrome. A row whose
+controls are all hidden is dropped with them — the portrait volume lane
+disappears rather than leaving an empty strip.
 
 Pinned by `test/player_controls_prefs_test.dart` (encoding, unknown names,
 publish-then-persist, the key cleared when everything is shown again).
@@ -2149,14 +2185,23 @@ opens the grid with `initialChannelId` set to the channel that was playing.
 
 **The Android overlay also draws a "TV guide" button** (right cluster, live only, calendar glyph) —
 a gesture nobody discovers is not an entry point, and a phone has neither a MENU key nor key repeats.
-It calls the same `onOpenGuide` handover. Settings → **"TV guide button in the player"** hides it
-(`showGuide` on `setControlState`, `EXTRA_SHOW_GUIDE` into the open Intent, `app_show_player_guide`);
-the long press stays, so the guide is never lost by shortening the row.
+It calls the same `onOpenGuide` handover. It is one of the **Player controls** toggles (Settings →
+"Player controls" → **TV guide**, wire name `guide`, `PlayerUiState.showsGuide`), so every button's
+visibility is set in the same place; the long press stays, so the guide is never lost by shortening
+the row.
 
 **Leaving the guide returns to the channel.** The guide is opened *from* playback by closing the
 player, so backing out of the grid re-opens the channel the viewer was on — or the last channel they
 started from the grid (`playedFromGuide ?? resumeChannelId` in `_openEpgGrid`). Without that they
 landed on the channel list with the player gone.
+
+**Picking a channel in the guide closes the guide.** The player used to be pushed on top of the grid,
+so Back from the player dropped the viewer into the guide again instead of the channel list they came
+from (reported). `onPlayChannel`/`onPlayArchive` pop the grid first and then start playback;
+`leftViaPlayback` keeps the resume-on-exit above from starting the same channel twice. The zap range
+handed to the player now carries the **guide's own category** (`_liveRangeIdentity`), so its quick
+list is captioned with that category — and pre-selects it in categories mode — instead of saying
+"All channels", which is what the player's channel-list button used to show after a guide handover.
 
 **The handover closes the Activity first, then the Dart route.** `onOpenGuide` only tells Dart; Dart
 raises the one-shot request and then asks the native side to `close`, which finishes the Activity —

@@ -11,6 +11,155 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.6] - 2026-11-30
+
+### Fixed
+
+- **Re-installing the same version works ("A newer version … already installed" is gone).** Every
+  build carries a fresh `ProductCode`, so a same-version MSI was read as a downgrade and refused —
+  which is exactly what an iteration build does over and over, and what a machine with 1.0.6 in its
+  registry but 1.0.5 files hit. `AllowSameVersionUpgrades="yes"` lets a same-version package replace
+  the installed one; older packages are still refused with that message.
+
+- **The mini-player matches the picture's shape, not the window's.** The compact window inherited the
+  *window* ratio on entry, so opening PiP from a fullscreen window on an ultrawide display pillarboxed a
+  16:9 channel — and since resizing preserves that ratio, the bars stayed. It now takes a **fixed**
+  aspect when the setting (or a per-channel pin) is `16:9` or `4:3`, else the stream's own shape, and
+  only falls back to the window ratio when neither is known; a PiP frame saved by an older build is
+  reshaped on the way in.
+
+- **The mini-player can be dragged again, and a hold on its picture no longer opens the guide.** In
+  the Windows picture-in-picture window the video *is* the window's drag handle, so the long press
+  that opens the TV guide fought the drag and, mid-gesture, handed the session to the guide and closed
+  the player. The gesture is now disabled while the mini-player is active (both the Flutter overlay's
+  `onLongPress` and the native surface's long-OK branch); the mini bar has no guide button, so
+  restoring the player is the way back to it. The native drag request also had a **colliding window
+  message id** — it shared `WM_APP + 0x50` with the tray-icon callback, which is handled first, so
+  every drag started from the picture on the native surface was swallowed; it has its own id now.
+
+- **Windows updates actually install now, and a manual MSI no longer fails with error 2803.** Two
+  separate causes, both in the installer package: `CloseApplication` was configured with
+  `CloseMessage="yes"`, which tries to show a modal box from a custom action that cannot be displayed
+  when the install is elevated or silent (the in-app updater runs `msiexec /qn`, a manual run
+  elevates); and with the player running, `InstallValidate` started Restart Manager and asked for the
+  system `MsiRMFilesInUse` dialog, which this package does not carry — a dialog the engine names but
+  the package lacks aborts with the same 2803 and the installer hangs until it is killed. The close
+  action is now silent, `MSIRESTARTMANAGERCONTROL=Disable` skips the Restart Manager step, and the
+  running player is closed by the package itself before files are copied.
+
+- **A profile switch now reloads the catalogue instead of keeping the old profile's sources.** The
+  picker rewrote the store correctly, but the running shell kept the repository it already had — so
+  the channels (and the source label) stayed on the previous profile until the app was restarted.
+  `_changeProfile` now drops the loaded source, repository and metadata providers before reloading,
+  and closes them so nothing leaks.
+
+- **The player overlay re-reads its zap state after the app returns from the background.** "Random
+  zapping", the auto-switch mode and the pace ladder are seeded once from the open Intent and were
+  never refreshed, so the switch could show a value the session no longer had. The Activity now asks
+  Dart for them on resume (`nativeResync` → the same pushes a mode change sends), and a zap command
+  that cannot reach Dart any more is logged instead of vanishing.
+
+- **The category sheet now ticks the category that is actually active.** A single selected category is
+  stored in `selectedCategoryId` while the sheet read its ticks only from the union set
+  (`selectedCategoryIds`), so opening it with one category filtered showed **no checkmark at all**.
+  It also means a long press now *adds* to the active category instead of silently replacing it.
+
+- **The empty Movies/Series page printed garbage instead of a dash.** Its message carried a
+  corrupted character (`This source has no movies �?" try Reload…`); the string is clean UTF-8 now.
+  A source really having no films is normal — hide the section in Source settings → Sections, or
+  reload from the toolbar if the provider does have them.
+
+- **Watching a channel from the TV guide now leaves the guide.** Choosing a channel pushed the player
+  on top of the grid, so Back from the player returned to the guide instead of the channel list; the
+  grid now closes on the way in, and the resume-on-exit rule no longer starts the same channel a
+  second time.
+
+- **The player's channel-list button names the guide's category, not "All channels".** A channel
+  opened from the guide carried a range with no category, so the quick list's heading defaulted to
+  "All channels" even though the guide — and the list — were filtered to a category. The range now
+  carries the guide's own category id and title (union included), which also fixes the categories
+  mode's pre-selection.
+
+- **Up from "Search channels" reaches the AppBar when only one section is visible.** The tab row is
+  not drawn at all in that case, and Up from the search box did nothing at all — reported as a dead
+  key on a box whose other sections are hidden. It now moves to the AppBar's action row, and Down
+  comes back to the search box so the row is not a trap.
+
+- **A profile switch no longer leaves a filtered channel playing in the preview.** The preview keeps
+  the stream it was started on while the catalogue reloads for the new profile, so a channel whose
+  category the new profile hides stayed visible (and audible — a deliberate Android preview carries
+  sound). It is stopped when the new config no longer offers it; the next OK starts it again.
+
+- **Back from the native Android player silences the channel immediately.** A session that owns its
+  engine was released only in `onDestroy`, which a finishing Activity defers until the next one is
+  idle — seconds on a busy TV box, with the channel's audio still playing over the channel list.
+  `finish()` now pauses that engine; an engine adopted by the preview is handed back untouched and
+  keeps its own (silent) state.
+
+### Changed
+
+- **On TV, OK on a category switches to it; holding OK adds it to a multi-category filter.** The
+  sidebar used to toggle the category into the union on a single press, so "watch Sports" became
+  "All + Sports", and building a union threw the D-pad into the channel list after every pick. Now a
+  tap switches (exclusive, and enters the list as before), a held OK (½ s) toggles the category in
+  the union and keeps the focus in the sidebar, and the row's checkbox stays the indicator rather
+  than a separate focus stop. The phone's sheet keeps tap/hold with the same meanings.
+
+- **Live / Movies / Series visibility is a per-source setting now** (Source settings → Sections),
+  not a device-wide one. A provider that carries no films no longer forces an empty Movies tab on
+  every other source, and a profile switch brings its own sections with its own sources — the three
+  sources of one profile are configured independently. The list offered is what the source *can*
+  provide: an **M3U playlist gets Live and Movies** (our parser never builds a series catalogue from
+  one), while Xtream and Stalker get all three. The old device-wide tiles are gone from the global
+  Settings screen, and the retired `app_visible_content_tabs` key is deleted at boot without being
+  copied onto the sources (copying would have put the same choice on all of them).
+
+- **Iteration builds now carry the next patch version (`1.0.6`), so they no longer offer a return to
+  the `1.0.5` release they replace.** Right after a release the patch is bumped once and every
+  side-loaded build uses it; the release is cut at that same version later. A build that is ahead of
+  the published release has nothing to "return" to, which is what the boot prompt used to suggest.
+
+- **Entering the TV guide from playback scrolls to the channel you were watching.** The grid used to
+  jump (or, on a long list, appear to ignore the handover). It now lands one viewport above the
+  playing channel and eases the last screenful in, so the hand-over is a visible scroll; the ordinary
+  D-pad row reveal keeps its short animation.
+
+- **The TV guide draws every channel as a full-width row, and a guide-less row is tappable all the
+  way across.** Only the programme cells used to be painted, so the track before the first
+  programme, the gaps between them and the whole stretch after a channel's last entry showed the page
+  background — a hole in the grid, worst on channels with no guide data. Each row now has its own
+  band (accent-tinted when it is the selected row) with a hairline between rows, and tapping anywhere
+  on a row whose channel has no guide data tunes to it, not just its name cell.
+
+- **Choosing a live category on a phone is one tap again; combining several is a long press.** The
+  category sheet used to toggle a checkbox on every tap, so the rows tapped after the first looked
+  like they "joined the selection immediately" and the list only changed after Apply. Now a tap
+  switches to that category straight away, a long press adds it to (or removes it from) a union and
+  keeps the sheet open, and the rows draw a checkmark instead of a checkbox. The multi-select union
+  is still there — please try it before the release.
+
+- **Every player button's visibility is now set in one place: Settings → "Player controls".** The
+  TV-guide button, added in 1.0.5 with a switch of its own, is now one of the rows there (next to
+  "Channel list"), so the player's buttons are no longer split across two settings screens. A
+  choice made with the 1.0.5 switch is carried over — the old key is folded into the control set on
+  first launch and deleted, so the button does not quietly come back.
+
+- **Android downloads are one third the size: the release now ships per-ABI APKs.** `release.yml`
+  builds `flutter build apk --split-per-abi` (arm64-v8a, armeabi-v7a, x86_64 — ~55–60 MB each) and
+  `update.json` gains `android_arm64_v8a` / `android_armeabi_v7a` / `android_x86_64` entries; the
+  updater picks the one matching `Abi.current()` (`ReleaseManifest.androidArtifact`) and verifies its
+  size and SHA-256 exactly as before. The flat `android` entry still names a universal APK for one
+  release, so installs that predate this change keep getting offered updates; a device whose ABI the
+  release does not cover also falls back to it. Every split is built with
+  `-Pforce-version-code-ignoring-abi=true`, so all artifacts of a version share one `versionCode`
+  (`1_000_00X`) and a split upgrades the universal install it replaces — the ABI offset Flutter adds
+  by default would have broken that chain.
+
+- **The "Back / forward N s" row prints the step you actually configured.** It always said "10 s", even
+  with the VOD seek step set to 30 s — the player's own buttons and the setting both said 30 s, and
+  only this label disagreed. The number now follows Settings → "VOD seek step" (and updates as soon as
+  it changes).
+
 ## [1.0.5] - 2026-11-29
 
 ### Added
@@ -586,7 +735,8 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.5...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.6...main
+[1.0.6]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.6
 [1.0.5]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.5
 [1.0.4]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.4
 [1.0.3]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.3

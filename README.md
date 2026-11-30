@@ -28,12 +28,14 @@ element can't.
   `libdovi`-enabled libmpv. Dynamic range is read from the decoder, so the badge
   matches what your TV actually receives.
 - **Android TV / D-pad** — fully navigable with a remote (Leanback launcher, focus
-  rings, "OK to edit" fields and sliders). One universal APK serves phone + TV.
+  rings, "OK to edit" fields and sliders). One app serves phone + TV; the download is
+  a ~60 MB APK for your device's ABI.
 - **EPG & metadata** — XMLTV EPG with now/next and a live progress strip; posters,
   overviews, and ratings pulled from TMDB / TVDB / MDBList.
 - **Favorites & per-source settings** — star live channels, movies, and series into a
-  **Favorites** row at the top of each list; disable categories you don't care about on
-  a per-source settings screen so they vanish from browsing.
+  **Favorites** row at the top of each list; on a per-source settings screen hide the categories
+  you don't care about and switch off the Live / Movies / Series sections that source does not
+  carry.
 - **Resilient live playback** — auto-reconnect with backoff when a live stream
   stalls or drops, plus a "Go to live" control.
 - **Player overlays** — Windows (D3D11), Android (Compose), and Linux (Flutter/libmpv)
@@ -61,14 +63,16 @@ element can't.
 | Platform | Status |
 |----------|--------|
 | Windows (x64) | Supported — native D3D11 HDR path |
-| Android phone / **Android TV** | Supported — single universal APK |
+| Android phone / **Android TV** | Supported — per-ABI APK (~60 MB) and a universal fallback |
 | Linux x86-64 | **Not supported** — builds from source (libmpv), untested, not published |
 | macOS / iOS | Builds via Flutter; not a focus / untested |
 
 ## Download
 
 Every artifact comes from this fork's [**Releases**](https://github.com/SNBogdanov/iptvs/releases)
-page: the universal Android APK (phones and Android TV) and the MSI installer for Windows.
+page: the Android APK for your device — `arm64-v8a` for essentially every phone and TV box,
+`armeabi-v7a` for 32-bit ones; the release also keeps a universal APK for older installs that
+update in place — and the MSI installer for Windows.
 There is **no store listing** — Google Play and the Microsoft Store are not used,
 so an APK from a store (or from upstream) is a different app that cannot be updated by this one.
 There is also **no Linux release asset**: that target is unmaintained here, so no AppImage is

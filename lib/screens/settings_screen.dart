@@ -4,7 +4,6 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../data/app_settings_store.dart';
-import '../data/content_tabs_visibility.dart';
 import '../data/device_class.dart';
 import '../data/local_profile_store.dart';
 import '../data/proxy_config.dart';
@@ -17,7 +16,6 @@ import '../player/player_controls_prefs.dart';
 import '../player/seek_step.dart';
 import '../player/tray.dart';
 import '../player/window_placement.dart';
-import '../sources/source.dart' show ContentKind, kContentSections;
 import '../theme.dart';
 import '../widgets/focusable_card.dart';
 
@@ -43,11 +41,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool? _showClock;
   bool? _showPlaybackTimes;
   bool? _showChannelName;
-  bool? _showGuide;
 
-  /// Which channel-list sections are visible; null until [_load] reads the
-  /// notifier `main` seeded.
-  Set<ContentKind>? _sections;
   VodCardOrientation? _cards;
   bool? _autoPlayNext;
   bool? _movieQuickPlay;
@@ -76,8 +70,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final showClock = await widget.store.showPlayerClock();
     final showPlaybackTimes = await widget.store.showPlaybackTimes();
     final showChannelName = await widget.store.showChannelName();
-    final showGuide = await widget.store.showPlayerGuideButton();
-    final sections = {...visibleContentTabs.value};
     final cards = VodCardOrientation.parse(
       await widget.store.rawVodCardOrientation(),
     );
@@ -103,8 +95,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
         _showClock = showClock;
         _showPlaybackTimes = showPlaybackTimes;
         _showChannelName = showChannelName;
-        _showGuide = showGuide;
-        _sections = sections;
         _cards = cards;
         _autoPlayNext = autoPlayNext;
         _movieQuickPlay = movieQuickPlay;
@@ -217,41 +207,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     showChannelName.value = next;
     await widget.store.setShowChannelName(next);
   }
-
-  Future<void> _toggleShowGuideButton() async {
-    final next = !(_showGuide ?? true);
-    setState(() => _showGuide = next);
-    showGuideButton.value = next;
-    await widget.store.setShowPlayerGuideButton(next);
-  }
-
-  /// Shows or hides one content section in the channel list.
-  ///
-  /// The **last** visible section cannot be turned off: the list would have no
-  /// content at all, and the tab row (which is the only way back) would be gone
-  /// with it. Refusing here rather than silently re-enabling later keeps the
-  /// switch honest — the user sees "On" and a message.
-  Future<void> _toggleSection(ContentKind kind) async {
-    final current = {...?_sections};
-    if (current.contains(kind)) {
-      if (current.length == 1) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('At least one section has to stay visible'),
-          ),
-        );
-        return;
-      }
-      current.remove(kind);
-    } else {
-      current.add(kind);
-    }
-    setState(() => _sections = current);
-    await saveVisibleContentTabs(current);
-  }
-
-  String _sectionTrailing(ContentKind kind) =>
-      (_sections ?? {...kContentSections}).contains(kind) ? 'On' : 'Off';
 
   Future<void> _toggleAutoPlayNext() async {
     final next = !(_autoPlayNext ?? false);
@@ -370,35 +325,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _toggleRememberPlacement,
               ),
             _SettingTile(
-              icon: Icons.live_tv_rounded,
-              title: 'Live section',
-              subtitle:
-                  'Show Live in the channel list. Hidden, its channels, '
-                  'categories and preview pane are skipped entirely. At least '
-                  'one section has to stay visible; with only one left the tab '
-                  'row is not drawn and the list opens straight into it.',
-              trailing: _sectionTrailing(ContentKind.live),
-              onTap: () => _toggleSection(ContentKind.live),
-            ),
-            _SettingTile(
-              icon: Icons.movie_outlined,
-              title: 'Movies section',
-              subtitle:
-                  'Show Movies in the channel list. Hidden, the tab and its '
-                  'catalogue are skipped entirely.',
-              trailing: _sectionTrailing(ContentKind.movie),
-              onTap: () => _toggleSection(ContentKind.movie),
-            ),
-            _SettingTile(
-              icon: Icons.tv_outlined,
-              title: 'Series section',
-              subtitle:
-                  'Show Series in the channel list. Hidden, the tab and its '
-                  'catalogue are skipped entirely.',
-              trailing: _sectionTrailing(ContentKind.series),
-              onTap: () => _toggleSection(ContentKind.series),
-            ),
-            _SettingTile(
               icon: Icons.grid_view_outlined,
               title: 'VOD and series card shape',
               subtitle:
@@ -483,17 +409,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onTap: _toggleShowChannelName,
             ),
             _SettingTile(
-              icon: Icons.calendar_view_day_rounded,
-              title: 'TV guide button in the player',
-              subtitle:
-                  'Show the calendar button in a live channel\'s control row. '
-                  'It opens the TV guide on the channel you are watching. '
-                  'Holding a finger on the picture does the same thing, so the '
-                  'button can be hidden without losing the guide.',
-              trailing: (_showGuide ?? true) ? 'On' : 'Off',
-              onTap: _toggleShowGuideButton,
-            ),
-            _SettingTile(
               icon: Icons.vpn_lock_outlined,
               title: 'Proxy',
               subtitle:
@@ -548,8 +463,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.tune,
               title: 'Player controls',
               subtitle:
-                  'Choose which buttons the player shows over the picture. '
-                  'Play/pause always stays.',
+                  'Choose which buttons the player shows over the picture — '
+                  'including the TV guide. Play/pause always stays.',
               trailing: _playerControlsTrailing(),
               onTap: _openPlayerControls,
             ),
@@ -816,16 +731,19 @@ class PlayerControlsScreen extends StatelessWidget {
       body: SafeArea(
         top: false,
         child: ListenableBuilder(
-          listenable: playerControlsPrefs,
+          // The seek row's label prints the configured step, so this screen
+          // rebuilds when it changes too — the same notifier the player reads.
+          listenable: Listenable.merge([playerControlsPrefs, seekStepSeconds]),
           builder: (context, _) {
             final prefs = playerControlsPrefs.value;
+            final step = seekStepSeconds.value;
             // A television offers no picture-in-picture, so its row is not
             // drawn at all — see [playerControlsForDevice].
             final available = playerControlsForDevice().toSet();
             Widget tile(PlayerControl control) => _SettingTile(
               icon: _iconFor(control),
-              title: control.label,
-              subtitle: _subtitleFor(control),
+              title: _titleFor(control, step),
+              subtitle: _subtitleFor(control, step),
               trailing: prefs.shows(control) ? 'On' : 'Off',
               onTap: () => unawaited(
                 setPlayerControlVisible(control, !prefs.shows(control)),
@@ -845,6 +763,7 @@ class PlayerControlsScreen extends StatelessWidget {
                 const _GroupLabel('Buttons'),
                 for (final control in const [
                   PlayerControl.quickList,
+                  PlayerControl.guide,
                   PlayerControl.favorite,
                   PlayerControl.subtitles,
                   PlayerControl.aspect,
@@ -874,6 +793,7 @@ class PlayerControlsScreen extends StatelessWidget {
     PlayerControl.mute => Icons.volume_off_outlined,
     PlayerControl.volume => Icons.linear_scale,
     PlayerControl.quickList => Icons.format_list_bulleted,
+    PlayerControl.guide => Icons.calendar_view_day_rounded,
     PlayerControl.favorite => Icons.star_outline_rounded,
     PlayerControl.subtitles => Icons.closed_caption_outlined,
     PlayerControl.aspect => Icons.aspect_ratio,
@@ -881,18 +801,30 @@ class PlayerControlsScreen extends StatelessWidget {
     PlayerControl.info => Icons.info_outline,
   };
 
-  static String _subtitleFor(PlayerControl control) => switch (control) {
+  /// The row's title. Only the seek row varies: its number is the
+  /// **configured** step — see [playerControlTitle].
+  static String _titleFor(PlayerControl control, int step) =>
+      playerControlTitle(control, step);
+
+  static String _subtitleFor(
+    PlayerControl control,
+    int step,
+  ) => switch (control) {
     PlayerControl.previousNext =>
       'Step to the previous or next channel (or film) from the player.',
     PlayerControl.seek10 =>
-      'The -10 s and +10 s buttons. Films and episodes only — live has no '
-          'position to seek.',
+      'The -$step s and +$step s buttons. Films and episodes only — live has '
+          'no position to seek. Change the step under "VOD seek step".',
     PlayerControl.mute => 'The mute button.',
     PlayerControl.volume =>
       'The volume slider beside mute. The phone\'s own volume keys keep '
           'working either way.',
     PlayerControl.quickList =>
       'The channel-list button for a live session, where a controller exists.',
+    PlayerControl.guide =>
+      'The calendar button in a live session. It opens the TV guide on the '
+          'channel you are watching; holding a finger on the picture does the '
+          'same thing, so the button can be hidden without losing the guide.',
     PlayerControl.favorite => 'The favorite star on a live channel.',
     PlayerControl.subtitles =>
       'The subtitle menu, when the stream carries a subtitle track.',

@@ -20,9 +20,11 @@ plugins {
  * one, and Android never sees a downgrade. Flutter's own `versionCode`
  * (`--build-number`/`+N`) is deliberately ignored, because two build paths
  * producing different codes for the same version is exactly what broke in-place
- * updates (`--split-per-abi` adds an ABI offset, CI's `run_number` is unrelated
- * to the version). Patch and minor are capped at 999 so the fields cannot
- * collide; a version that does not fit fails the build instead of reusing a code.
+ * updates (`--split-per-abi` adds an ABI offset — the release pipeline disables
+ * it with `-Pforce-version-code-ignoring-abi=true`; CI's `run_number` is
+ * unrelated to the version). Patch and minor are capped at 999 so the fields
+ * cannot collide; a version that does not fit fails the build instead of reusing
+ * a code.
  */
 fun versionCodeFromName(name: String): Int {
     val parts = name.split('.', '-', '+')

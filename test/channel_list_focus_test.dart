@@ -124,6 +124,7 @@ void main() {
     Size size = const Size(1600, 900),
     VoidCallback? onSettings,
     VoidCallback? onChangeProfile,
+    SourceConfig? sourceConfig,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -135,7 +136,7 @@ void main() {
       MaterialApp(
         home: ChannelListScreen(
           repo: repo,
-          config: config,
+          config: sourceConfig ?? config,
           store: store,
           onSettings: onSettings,
           onChangeProfile: onChangeProfile,
@@ -482,6 +483,44 @@ void main() {
       await press(tester, LogicalKeyboardKey.arrowUp);
       await settle(tester);
       expect(focusLabel(), 'content.tab.live');
+
+      await unmount(tester);
+    },
+  );
+
+  focusTestWidgets(
+    'with one section visible, Up from the search box reaches the AppBar',
+    (tester) async {
+      // The tab row is not drawn at all when only one section is left, so the
+      // ceiling above the toolbar is the AppBar's action row. It used to do
+      // nothing there — reported as "Up does not go to the settings row".
+      // Sections are per source now, so the choice rides the config.
+      await pumpWideScreenWith(
+        tester,
+        _ManySource(),
+        sourceConfig: config.copyWith(
+          settings: const {
+            'hiddenSections': ['movie', 'series'],
+          },
+        ),
+      );
+      await settle(tester);
+
+      // Reach the search box from the sidebar (Up at the first category).
+      await press(tester, LogicalKeyboardKey.arrowLeft);
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await settle(tester);
+      expect(focusLabel(), 'live.search.cell');
+
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await settle(tester);
+      expect(focusLabel(), 'content.appbar.action');
+
+      // …and Down comes back down into the body instead of trapping the
+      // remote on the AppBar.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(focusLabel(), 'live.search.cell');
 
       await unmount(tester);
     },

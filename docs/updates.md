@@ -1,8 +1,8 @@
 # In-app updates — full detail
 
 The app self-updates from its own **GitHub Releases** (`SNBogdanov/iptvs`; the `release.yml`
-pipeline attaches `iptvs-<ver>-android.apk`, `iptvs-<ver>.msi` and an **`update.json`** manifest to a
-`v<ver>` tag).
+pipeline attaches the per-ABI Android APKs, the universal fallback APK, `iptvs-<ver>.msi` and an
+**`update.json`** manifest to a `v<ver>` tag).
 The compact rules live in CLAUDE.md; read this before changing the update flow, the release
 pipeline, or the update dialog.
 
@@ -15,9 +15,31 @@ signature — the trust anchor is HTTPS to GitHub plus the per-file hash):
   "version": "1.2.3",
   "minimum_version": "1.0.0",
   "windows": {"url": "…/iptvs-1.2.3.msi", "size": 73422891, "sha256": "…"},
-  "android": {"url": "…/iptvs-1.2.3.apk", "size": 55123456, "sha256": "…"}
+  "android": {"url": "…/iptvs-1.2.3-android.apk", "size": 157054876, "sha256": "…"},
+  "android_arm64_v8a": {"url": "…/iptvs-1.2.3-android-arm64-v8a.apk", "size": 58123456, "sha256": "…"},
+  "android_armeabi_v7a": {"url": "…/iptvs-1.2.3-android-armeabi-v7a.apk", "size": 55123456, "sha256": "…"},
+  "android_x86_64": {"url": "…/iptvs-1.2.3-android-x86_64.apk", "size": 59123456, "sha256": "…"}
 }
 ```
+
+**Android is keyed by ABI.** Since 1.0.6 the pipeline builds `flutter build apk --split-per-abi`, so
+a phone or TV downloads the ~60 MB split for its own ABI instead of the ~150 MB universal file. The
+client resolves the entry in `ReleaseManifest.androidArtifact` from `Abi.current()` —
+`android-arm64-v8a`, `android-armeabi-v7a`, `android-x86_64` (`androidPlatformForAbi`) — and
+**falls back to the flat `android` entry** when the release has no split for that ABI. The flat
+`android` entry is also what a client older than 1.0.6 reads: it knows nothing about the `android_*`
+keys, which its parser ignores like any other unknown key.
+
+`--split-per-abi` normally prefixes each APK's `versionCode` with an ABI number (arm64 →
+`2_000_000 + code`). The pipeline passes `-Pforce-version-code-ignoring-abi=true`, so every split
+carries the same `versionCodeFromName(version)` as the universal APK (`android/app/build.gradle.kts`)
+— the split upgrades the universal install it replaces, and a split/universal mix at the same version
+is not a downgrade. **Always pass that property together with `--split-per-abi`** for anything that
+lands on a device; without it the version scheme and the codes a device sees disagree.
+
+The universal APK (and the flat `android` key) is a **transition fallback**: it is built for the one
+release that introduces splits, so installs too old to know about `android_*` still get offered an
+update. Drop both once every install in the wild is ABI-aware, leaving the `android_*` keys alone.
 
 **There is no `linux` entry, and this fork publishes no Linux build**: Linux is untested here, so no
 AppImage is produced for a release (`tool/package_linux_appimage.sh` remains for a local build). The
@@ -94,7 +116,10 @@ them existed because a silently cloud-less build was a bug; unconfigured is now 
 The Android job fails when its keystore secrets are missing rather than publishing an unsigned APK.
 Windows needs **no secrets**: the MSI is not signed, it installs per-machine without certificate
 trust (see "Manifest and package signing"). Assets attached to the tag:
-`iptvs-<ver>-android.apk`, `iptvs-<ver>.msi` and `update.json` — no Linux AppImage (see above).
+`iptvs-<ver>-android-arm64-v8a.apk`, `iptvs-<ver>-android-armeabi-v7a.apk`,
+`iptvs-<ver>-android-x86_64.apk`, the universal fallback `iptvs-<ver>-android.apk`, `iptvs-<ver>.msi`
+and `update.json` — no Linux AppImage (see above). Every APK is checked against the release
+certificate and the updater manifest policy, not just the universal one.
 Nothing signs the manifest any more — the Ed25519 secrets and the
 `UPDATE_MANIFEST_PUBLIC_KEY` variable are gone, together with the `--dart-define` that embedded the
 public key.
@@ -126,8 +151,9 @@ build at all — this fork has no Google Play or Microsoft Store publishing path
 ## Adding a release platform (forward-compatibility)
 
 `update.json` carries one object per platform under a lowercase key, and a client reads only the
-keys in `kReleaseManifestKeys` (`android`, `windows`, `linux`). Unknown keys are **ignored** — the
-tolerant parser is what makes adding a platform safe.
+keys in `kReleaseManifestKeys` (`android`, the three `android_*` splits, `windows`, `linux`).
+Unknown keys are **ignored** — the tolerant parser is what makes adding a platform safe, and it is
+also what lets the ABI keys ship before every install understands them.
 
 That tolerance is worth keeping because its absence was catastrophic once. The predecessor of this
 parser was fail-closed: a manifest with any unknown platform threw, and the client rejected the whole
@@ -160,12 +186,14 @@ the final install step is the only platform-specific part.
   not rejected**
   (`kReleaseManifestKeys`): the parse loop ignores keys this build does not recognise, so a
   release that adds a platform cannot break an older client — the fail-closed behaviour this
-  replaced once rejected a whole manifest over one unknown platform. There is **no signature**;
-  see "Manifest and package signing" below.
+  replaced once rejected a whole manifest over one unknown platform. `androidArtifact(abiPlatform:)`
+  picks the running ABI's split and falls back to the universal `android` entry. There is **no
+  signature**; see "Manifest and package signing" below.
 - **`lib/data/update_service.dart`** — `ReleaseInfo` and `UpdateService.fetchLatest()`, which GETs
   `https://github.com/SNBogdanov/iptvs/releases/latest/download/update.json` (GitHub's own redirect
   to the newest non-draft, non-prerelease release — no API, no rate limit; 404 = "no releases yet"
-  = up to date, not an error) and builds the platform assets from it. `appVersion()` (via
+  = up to date, not an error) and builds the platform assets from it, resolving the Android APK for
+  `Abi.current()` via `androidPlatformForAbi`. `appVersion()` (via
   `package_info_plus` — the CI build-name, i.e. the tag minus `v`, so a release build reports
   `1.2.3` and compares equal to tag `v1.2.3`; local `flutter run` builds report the pubspec
   `1.0.0`), and the pure `compareVersions` / `isNewer` / `shouldAutoCheck` (unit-tested in
@@ -242,19 +270,55 @@ AppImage.
   manual way back. The manual path keeps reporting "older" / "no release" through snackbars; the
   startup path is silent about both.
 
+  **An iteration build is one patch ahead, so it is not offered the release it replaced.** Since the
+  patch is bumped right after a release (`1.0.5` → `1.0.6`), a side-loaded iteration build reports
+  `1.0.6` while the published release is `1.0.5` — `releaseInstallAllowed` refuses an older release,
+  so the boot prompt does not fire, and the manual "Return to release" card reports that the latest
+  release is older than this build. That is the intended state: the iteration *is* the newer build.
+
 ### A manual MSI install closes the running player
 
 The in-app path exits the player itself before `msiexec`, but a manual MSI install has no such
 helper. The package therefore carries `util:CloseApplication` from the WiX Util extension: before
 files are copied it sends the player a `WM_CLOSE`, waits three seconds and then terminates anything
-left. The termination is what makes it work — the app defaults to **Close to tray**, so a polite
+left. The termination is what makes it work - the app defaults to **Close to tray**, so a polite
 close only hides the window. `RebootPrompt` is off (the extension rejects it together with
 termination) and nothing is relaunched afterwards; the in-app updater still relaunches the app, and
 a manual install leaves the user to open it from the shortcut. The wizard's `FilesInUse` and
 `MsiRMFilesInUse` dialogs are deliberately **not authored**: they run at the UI's `InstallValidate`,
 *before* the execute sequence and therefore before the close action, so they would ask the user to
-close the app by hand — the question the MSI now answers itself. A first-time install and the silent
+close the app by hand - the question the MSI now answers itself. A first-time install and the silent
 updater path find no process and pay nothing (the close action is a no-op).
+
+**`CloseMessage` is `no`, and that is load-bearing.** With `yes` the extension pops a modal message
+box from a custom action; Windows Installer cannot show it when the install runs elevated or
+silently and aborts with **error 2803**, which is exactly what both paths do — the in-app updater
+starts `msiexec /qn`, and a manual MSI run elevates. That failure is the "update downloads, the app
+closes, nothing installs" report, and the same 2803 when running the installer by hand with the
+player open. A silent close with a three-second grace is the behaviour we want anyway.
+
+**Restart Manager is disabled (`MSIRESTARTMANAGERCONTROL=Disable`), and that is the other 2803.**
+With the player running, `InstallValidate` starts Restart Manager, finds `iptvs.exe` in use and asks
+for the system **`MsiRMFilesInUse`** dialog — which this package does not author, by the paragraph
+above. A dialog named by the engine but absent from the package aborts the UI with error 2803
+("Dialog View did not find a record for the dialog"; the log shows `Note: 1: 2262 2: ListBox`
+immediately before it) and the installer hangs until it is killed. Disabling Restart Manager skips
+that step: the close action handles the running player before files are copied, and a file that is
+still locked afterwards is left to the installer's own reboot scheduling instead of a prompt. The
+log is the diagnostic (`msiexec /i … /l*v`): `2262 ListBox` + 2803 means this, not a broken package.
+
+**The custom pages' rules stop at 366 px.** Windows Installer's dialog client area is 366 wide, so a
+full-width `Line` authored at 373 (`BannerLine`/`BottomLine`, copied from a 370-dialog example) makes
+the wizard answer with **2826 "Control … extends beyond the boundaries of the dialog … by 7 pixels"**
+— cosmetic, the install still completes, but it puts an error box in front of the user. All three
+custom dialogs use `Width="366"` for those rules.
+
+**`AllowSameVersionUpgrades` is on, deliberately.** Each build gets a fresh `ProductCode`, so
+re-installing the same version (every iteration build) used to be read as a downgrade and refused
+with *"A newer version of IPTVS Player is already installed"* — reported from a machine whose
+registry carried 1.0.6 while its files were 1.0.5, and from the build box re-running its own MSI.
+With the flag a same-version package replaces the installed one; genuinely older packages are still
+refused with that message.
 
 ## D-pad behaviour
 

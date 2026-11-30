@@ -310,7 +310,28 @@ class HdrPlayerActivity : ComponentActivity() {
 
     /** Outbound half of the zap wire contract (see `MainActivity.requestZap`). */
     private fun sendZap(command: String) {
-        MainActivity.instance?.get()?.requestZap(command)
+        val host = MainActivity.instance?.get()
+        if (host == null) {
+            // Every control that crosses into Dart (CH+/-, random zapping, the
+            // zap modes) dies here, while play/PiP — both local — keep working.
+            // Named in the log so "the buttons stopped working" is answerable.
+            logNative("zap dropped, no Flutter host: $command")
+            return
+        }
+        host.requestZap(command)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The overlay keeps its own copy of the zap modes; ask Dart for the
+        // current one after a background cycle rather than trusting the copy
+        // the intent carried (see `MainActivity.requestPlayerResync`).
+        val host = MainActivity.instance?.get()
+        if (host == null) {
+            logNative("resume without Flutter host: Dart-driven controls are dead")
+            return
+        }
+        host.requestPlayerResync()
     }
 
     /** One press closes one layer: menu, info, controls, then Activity. */
@@ -528,9 +549,6 @@ class HdrPlayerActivity : ComponentActivity() {
         uiState.showPlaybackTimes = intent.getBooleanExtra(EXTRA_SHOW_TIMES, true)
         uiState.showChannelName =
             intent.getBooleanExtra(EXTRA_SHOW_CHANNEL_NAME, true)
-        // Settings → "TV guide button in the player". Fail open, like the chrome
-        // preferences above: an absent extra keeps the button.
-        uiState.showGuide = intent.getBooleanExtra(EXTRA_SHOW_GUIDE, true)
         // Optional controls (Settings → "Player controls"). Fail open: an empty
         // or absent list shows everything, which is what every install drew
         // before the setting existed.
@@ -545,6 +563,7 @@ class HdrPlayerActivity : ComponentActivity() {
         uiState.showsMute = "mute" !in hiddenControls
         uiState.showsVolume = "volume" !in hiddenControls
         uiState.showsQuickList = "quick_list" !in hiddenControls
+        uiState.showsGuide = "guide" !in hiddenControls
         uiState.showsFavorite = "favorite" !in hiddenControls
         uiState.showsSubtitles = "subtitles" !in hiddenControls
         uiState.showsAspect = "aspect" !in hiddenControls
@@ -1852,7 +1871,18 @@ class HdrPlayerActivity : ComponentActivity() {
         // re-resolve, open the ended channel) ran entirely inside that gap and
         // found the engine still adopted; and an un-zapped return sat on the
         // preview's frozen last frame until it closed.
+        val handBack = adoptedShared
         handBackSharedEngine()
+        // **Silence a session that owns its engine before the platform takes
+        // its time.** `onDestroy` is where a non-adopted engine is released,
+        // and a finishing Activity's onDestroy waits for the next one to go
+        // idle — seconds on a busy box. Until then the channel kept decoding
+        // audio, so Back left the sound playing over the channel list (the
+        // position, favorite and aspect above are already read, and the engine
+        // is released in onDestroy regardless). An **adopted** engine is the
+        // preview's now: it is silent by design and keeps playing across the
+        // return.
+        if (!handBack) engine?.pause()
         if (enteredPip) restoreMainTaskAfterPip()
         super.finish()
     }
@@ -2140,13 +2170,6 @@ class HdrPlayerActivity : ComponentActivity() {
          * name in the player"). Absent reads as true.
          */
         const val EXTRA_SHOW_CHANNEL_NAME = "show_channel_name"
-
-        /**
-         * Whether the live control row draws the **"TV guide" button** (Settings
-         * → "TV guide button in the player"). Absent reads as true; the long
-         * press on the picture stays as the other way in.
-         */
-        const val EXTRA_SHOW_GUIDE = "show_guide"
 
         /**
          * Comma list of optional controls the chrome must **not** draw (see

@@ -14,10 +14,32 @@ const int kMaxLinuxUpdateBytes = 1024 * 1024 * 1024;
 /// platform cannot break an older client (it simply finds no asset for it); the
 /// fail-closed parser this replaced once rejected a whole manifest over one
 /// unknown platform.
+///
+/// ## Android is keyed by ABI
+///
+/// Since 1.0.6 the release ships **per-ABI APK splits** (~60 MB instead of
+/// ~150 MB universal) under `android_<abi>` keys, and the client installs the
+/// one for the running ABI ([ReleaseManifest.androidArtifact]). The flat
+/// [`android`] entry stays as the **fallback**: a client older than 1.0.6 reads
+/// only that key, and this one falls back to it for an ABI the release has no
+/// split for. Adding the ABI keys cannot break an older client — it ignores
+/// them, exactly like any other unknown key.
 const Map<String, String> kReleaseManifestKeys = {
   'android': 'android',
+  'android_arm64_v8a': 'android-arm64-v8a',
+  'android_armeabi_v7a': 'android-armeabi-v7a',
+  'android_x86_64': 'android-x86_64',
   'windows': 'windows-x64',
   'linux': 'linux-x86_64',
+};
+
+/// The Android manifest platform names a release can carry a split under: the
+/// running ABI's entry is preferred, the universal `android` entry is the
+/// fallback. See [ReleaseManifest.androidArtifact].
+const Set<String> kAndroidPlatformNames = {
+  'android-arm64-v8a',
+  'android-armeabi-v7a',
+  'android-x86_64',
 };
 
 /// One installable file described by the release manifest.
@@ -42,11 +64,14 @@ class ReleaseArtifact {
   final int byteSize;
   final String sha256;
 
-  /// File types each platform's installer accepts: an APK on Android, the MSI
-  /// package on Windows (it updates itself through `msiexec`), the AppImage on
-  /// Linux.
+  /// File types each platform's installer accepts: an APK on Android (universal
+  /// or per-ABI split), the MSI package on Windows (it updates itself through
+  /// `msiexec`), the AppImage on Linux.
   static const Map<String, List<String>> _extensions = {
     'android': ['.apk'],
+    'android-arm64-v8a': ['.apk'],
+    'android-armeabi-v7a': ['.apk'],
+    'android-x86_64': ['.apk'],
     'windows-x64': ['.msi'],
     'linux-x86_64': ['.appimage'],
   };
@@ -71,7 +96,10 @@ class ReleaseArtifact {
       throw const FormatException('Unexpected release file type');
     }
     final maximum = switch (platform) {
-      'android' => kMaxAndroidUpdateBytes,
+      'android' ||
+      'android-arm64-v8a' ||
+      'android-armeabi-v7a' ||
+      'android-x86_64' => kMaxAndroidUpdateBytes,
       'windows-x64' => kMaxWindowsUpdateBytes,
       'linux-x86_64' => kMaxLinuxUpdateBytes,
       _ => throw const FormatException('Unsupported release platform'),
@@ -105,10 +133,13 @@ class ReleaseArtifact {
 ///   "version": "1.2.3",
 ///   "minimum_version": "1.0.0",
 ///   "windows": {"url": "https://github.com/.../iptvs-1.2.3.msi", "size": 73422891, "sha256": "…"},
-///   "android": {"url": "https://github.com/.../iptvs-1.2.3.apk", "size": 55123456, "sha256": "…"},
-///   "linux":   {"url": "https://github.com/.../iptvs-1.2.3.AppImage", "size": 81234567, "sha256": "…"}
+///   "android": {"url": "https://github.com/.../iptvs-1.2.3-android.apk", "size": 157054876, "sha256": "…"},
+///   "android_arm64_v8a":     {"url": "…/iptvs-1.2.3-android-arm64-v8a.apk", "size": 58123456, "sha256": "…"},
+///   "android_armeabi_v7a":   {"url": "…/iptvs-1.2.3-android-armeabi-v7a.apk", "size": 55123456, "sha256": "…"},
+///   "android_x86_64":        {"url": "…/iptvs-1.2.3-android-x86_64.apk", "size": 59123456, "sha256": "…"}
 /// }
 /// ```
+/// `linux` is not published by this fork but the key is still understood.
 class ReleaseManifest {
   const ReleaseManifest({
     required this.version,
@@ -119,6 +150,20 @@ class ReleaseManifest {
   final String version;
   final String minimumVersion;
   final Map<String, ReleaseArtifact> artifacts;
+
+  /// The Android APK to install on a device whose ABI maps to [abiPlatform]
+  /// (`android-arm64-v8a`, `android-armeabi-v7a`, `android-x86_64` — see
+  /// `androidPlatformForAbi` in `update_service.dart`).
+  ///
+  /// The **per-ABI split wins** when the release carries one: it is a third of
+  /// the download. The universal `android` entry is the fallback in two cases —
+  /// a release that predates splits (only flat key present), and an ABI the
+  /// release has no split for. A device is therefore never left without an
+  /// asset just because the publisher built fewer ABIs.
+  ReleaseArtifact? androidArtifact({String? abiPlatform}) {
+    final split = abiPlatform == null ? null : artifacts[abiPlatform];
+    return split ?? artifacts['android'];
+  }
 
   static ReleaseManifest parse(Uint8List bytes) {
     final decoded = jsonDecode(utf8.decode(bytes));
@@ -154,4 +199,3 @@ class ReleaseManifest {
     );
   }
 }
-

@@ -1,6 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart'
-    show KeyDownEvent, KeyEvent, KeyRepeatEvent, LogicalKeyboardKey;
+    show KeyDownEvent, KeyEvent, KeyRepeatEvent, KeyUpEvent, LogicalKeyboardKey;
 
 import '../player/channel_number_entry.dart';
 import '../sources/source.dart';
@@ -82,6 +84,8 @@ class LiveFocusCoordinator extends ChangeNotifier {
     required this.isMounted,
     required this.onChannelSelectionChanged,
     required this.onCategoryActivated,
+    this.onCategoryToggled,
+    this.categoryHoldDelay = const Duration(milliseconds: 500),
     required this.onPlayChannel,
     required this.onToggleFavorite,
     required this.onNumberCommitted,
@@ -211,6 +215,23 @@ class LiveFocusCoordinator extends ChangeNotifier {
   /// then enters the newly filtered channel list when it is non-empty.
   final void Function(String? categoryId) onCategoryActivated;
 
+  /// **Hold** OK on a category row — adds/removes it in the multi-select union
+  /// instead of switching to it, and keeps the D-pad in the sidebar.
+  ///
+  /// The sidebar row is one focus target, so there is nowhere to put a separate
+  /// "checkbox" button a remote can reach: a held OK is the multi-select gesture,
+  /// exactly like a long press on the phone's category sheet. Without it the only
+  /// way to add a second category was to activate one, get thrown into the
+  /// channel list, and come back (reported).
+  ///
+  /// Optional so a host that never wires it keeps the plain "OK switches"
+  /// behaviour; every harness in the test suite constructs the coordinator
+  /// directly.
+  final void Function(String? categoryId)? onCategoryToggled;
+
+  /// How long OK has to be held for [onCategoryToggled] instead of a switch.
+  final Duration categoryHoldDelay;
+
   /// OK on a channel row's body column.
   final void Function(Channel channel) onPlayChannel;
 
@@ -257,6 +278,10 @@ class LiveFocusCoordinator extends ChangeNotifier {
   /// The intra-row column the channel cursor sits on (body vs favorite star).
   ChannelRowColumn get channelColumn => _channelColumn;
   ChannelRowColumn _channelColumn = ChannelRowColumn.body;
+
+  /// A held OK on a category row: see [LiveFocusCoordinator.onCategoryToggled].
+  Timer? _categoryHoldTimer;
+  bool _categoryHoldFired = false;
 
   bool _disposed = false;
 
@@ -504,7 +529,9 @@ class LiveFocusCoordinator extends ChangeNotifier {
     }
     if (target == null) return;
     final estimatedMax = position.maxScrollExtent;
-    final maxOffset = totalExtent == null ? estimatedMax : totalExtent - viewport;
+    final maxOffset = totalExtent == null
+        ? estimatedMax
+        : totalExtent - viewport;
     final clamped = target.clamp(0.0, maxOffset < 0 ? 0.0 : maxOffset);
     if (immediate) {
       controller.jumpTo(clamped);
@@ -745,6 +772,29 @@ class LiveFocusCoordinator extends ChangeNotifier {
     }
     if (_isActivate(key)) {
       if (event is KeyDownEvent) {
+        // **Hold = add to the union.** The press is captured here (and consumed,
+        // so the row's own activation never fires) and resolved on release:
+        // a quick tap switches category as before, a held OK toggles this one
+        // into the multi-select set and leaves the D-pad in the sidebar.
+        _categoryHoldFired = false;
+        _categoryHoldTimer?.cancel();
+        _categoryHoldTimer = Timer(categoryHoldDelay, () {
+          _categoryHoldTimer = null;
+          _categoryHoldFired = true;
+          // Only while the sidebar still owns the D-pad: a stray timer after a
+          // pane change must not edit the filter behind the user's back.
+          if (!categoriesFocusNode.hasFocus) return;
+          onCategoryToggled?.call(selectedCategoryId);
+        });
+        return KeyEventResult.handled;
+      }
+      if (event is KeyUpEvent) {
+        _categoryHoldTimer?.cancel();
+        _categoryHoldTimer = null;
+        if (_categoryHoldFired) {
+          _categoryHoldFired = false;
+          return KeyEventResult.handled;
+        }
         // Captured before the filter changes: this is the "keep the channel if
         // the new category also lists it" candidate.
         final carriedChannelId = selectedChannelId;
@@ -755,7 +805,10 @@ class LiveFocusCoordinator extends ChangeNotifier {
         // requiring a separate Right press. Empty categories deliberately keep
         // focus here so the D-pad is not moved onto a list with no target.
         focusChannelsFromCategory(carriedChannelId: carriedChannelId);
+        return KeyEventResult.handled;
       }
+      // Repeats of a held key: swallowed, so they neither re-arm the timer nor
+      // activate anything.
       return KeyEventResult.handled;
     }
     return KeyEventResult.ignored;
@@ -841,6 +894,8 @@ class LiveFocusCoordinator extends ChangeNotifier {
   @override
   void dispose() {
     _disposed = true;
+    _categoryHoldTimer?.cancel();
+    _categoryHoldTimer = null;
     numberEntry.dispose();
     _channelCursor.dispose();
     _categoryCursor.dispose();
