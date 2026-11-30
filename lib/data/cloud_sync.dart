@@ -820,7 +820,7 @@ class CloudSync {
       if (config == null) continue;
       await migrateSourceIdentity(db, config);
       for (final kind in _favoriteKinds) {
-        await db.clearFavorites(config.id, kind);
+        await db.clearFavorites(config.id, kind, profileId: profileId);
       }
     }
     final incoming = <String, Map<ContentKind, List<String>>>{};
@@ -848,7 +848,7 @@ class CloudSync {
     // those changes; applying it here keeps the device consistent with what it
     // is about to send. Done against the in-memory set rather than the
     // database, so the pull still writes each (source, kind) once.
-    for (final entry in await db.readFavoritesOutbox()) {
+    for (final entry in await db.readFavoritesOutbox(profileId: profileId)) {
       if (!byUuid.containsKey(entry.sourceId)) continue;
       final ids = (incoming[entry.sourceId] ??= {})[entry.kind] ??= [];
       if (entry.add) {
@@ -860,7 +860,12 @@ class CloudSync {
 
     for (final bySource in incoming.entries) {
       for (final byKind in bySource.value.entries) {
-        await db.setFavorites(bySource.key, byKind.key, byKind.value);
+        await db.setFavorites(
+          bySource.key,
+          byKind.key,
+          byKind.value,
+          profileId: profileId,
+        );
       }
     }
     // This rewrote favorites behind the UI's back — which now happens
@@ -1104,7 +1109,7 @@ class CloudSync {
     final db = _db;
     if (db == null) return;
     // Snapshot before building the payload — see the clear at the end.
-    final pendingAtStart = await db.readFavoritesOutbox();
+    final pendingAtStart = await db.readFavoritesOutbox(profileId: profileId);
     final managed = await _readCloudIds();
     final byUuid = {for (final c in await store.list()) c.id: c};
     final favorites = <Map<String, dynamic>>[];
@@ -1114,7 +1119,11 @@ class CloudSync {
       await migrateSourceIdentity(db, config);
       final sourceId = config.id;
       for (final kind in _favoriteKinds) {
-        for (final itemId in await db.readFavoriteIds(sourceId, kind)) {
+        for (final itemId in await db.readFavoriteIds(
+          sourceId,
+          kind,
+          profileId: profileId,
+        )) {
           favorites.add({
             'source_id': config.id,
             'kind': kind.name,
@@ -1132,7 +1141,7 @@ class CloudSync {
     // later and delete an X that another device has since re-favorited. Clear
     // exactly what was pending when the payload was built, so a toggle made
     // during the round trip (not represented in it) still survives.
-    await db.clearFavoritesOutbox(pendingAtStart);
+    await db.clearFavoritesOutbox(pendingAtStart, profileId: profileId);
   }
 
   /// Push only what changed locally since the last successful push, as a
@@ -1154,7 +1163,7 @@ class CloudSync {
   Future<bool> pushFavoritesDelta(SourceStore store, String profileId) async {
     final db = _db;
     if (db == null) return false;
-    final pending = await db.readFavoritesOutbox();
+    final pending = await db.readFavoritesOutbox(profileId: profileId);
     if (pending.isEmpty) return false;
 
     final managed = await _readCloudIds();
@@ -1193,7 +1202,7 @@ class CloudSync {
         'p_profile_id': profileId,
       },
     );
-    await db.clearFavoritesOutbox(sent);
+    await db.clearFavoritesOutbox(sent, profileId: profileId);
     return true;
   }
 

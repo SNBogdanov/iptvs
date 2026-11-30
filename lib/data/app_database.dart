@@ -19,6 +19,14 @@ import 'secret_locator_vault.dart';
 import 'windows_data_migration.dart';
 import 'watch_state.dart';
 
+/// Ownerless favorites bucket: the `profile_id` column default, used before a
+/// profile is bound and on a device whose profile was removed.
+const String kOwnerlessFavoritesProfile = '';
+
+/// The "no profile" key [LastChannelStore.activeProfileKey] answers with. Treated
+/// as ownerless here so a caller can pass that resolver's answer straight in.
+const String kNoProfileFavoritesKey = '@none';
+
 /// A saved VOD resume point (see `playback_positions`).
 class PlaybackPosition {
   final ContentKind kind;
@@ -100,7 +108,7 @@ class AppDatabase {
   /// branch in between over a schema that may already have the change, so each
   /// branch must be idempotent (`CREATE TABLE/INDEX IF NOT EXISTS`, the
   /// `_isDuplicateColumn` guard).
-  static const schemaVersion = 17;
+  static const schemaVersion = 18;
 
   /// Largest the write-ahead log is allowed to stay after a checkpoint.
   ///
@@ -401,6 +409,20 @@ class AppDatabase {
                 if (!_isDuplicateColumn(e)) rethrow;
               }
             }
+          }
+          if (oldV < 18) {
+            // **Favorites are per profile.** `profile_id` joins the primary key
+            // of `favorites` and `favorites_outbox`: two profiles can hold a
+            // source with the same id (a cloned profile, or the same provider
+            // added to both), and with the old key a star pressed in one
+            // profile reappeared in the other. The cloud half already scopes
+            // favorites by profile; this is the local half.
+            //
+            // SQLite cannot change a primary key in place, so both tables are
+            // rebuilt. Existing rows keep `profile_id = ''` and are adopted by
+            // the profile in use at the first `bindFavoritesProfile`.
+            await _addProfileToFavorites(db, 'favorites');
+            await _addProfileToFavorites(db, 'favorites_outbox');
           }
         },
       ),
@@ -723,6 +745,60 @@ class AppDatabase {
         message.contains('duplicate column name');
   }
 
+  /// Whether [table] has a column named [column].
+  static Future<bool> _hasColumn(
+    Database db,
+    String table,
+    String column,
+  ) async {
+    final info = await db.rawQuery('PRAGMA table_info("$table")');
+    return info.any((row) => row['name'] == column);
+  }
+
+  /// Adds `profile_id` to the primary key of a favorites table.
+  ///
+  /// SQLite cannot alter a primary key, so the table is rebuilt: legacy rows
+  /// keep `profile_id = ''` (the column default) and are adopted by the first
+  /// profile that binds — see [bindFavoritesProfile]. The owning index has to be
+  /// dropped first: index names are global, and the rename would otherwise keep
+  /// `idx_favorites_source_kind` attached to the renamed table, making the
+  /// `CREATE INDEX IF NOT EXISTS` a no-op and dropping the index with it.
+  ///
+  /// Re-entrant: a database that already has the column (a downgrade re-stamped
+  /// the version, or `onCreate` built the new shape) is left alone, and a table
+  /// that was never created is created fresh.
+  static Future<void> _addProfileToFavorites(Database db, String table) async {
+    if (!await _hasTable(db, table)) {
+      if (table == 'favorites') {
+        await _createFavorites(db);
+      } else {
+        await _createFavoritesOutbox(db);
+      }
+      return;
+    }
+    if (await _hasColumn(db, table, 'profile_id')) return;
+
+    final legacy = '${table}_pre_profile';
+    await db.execute('DROP INDEX IF EXISTS idx_favorites_source_kind');
+    await db.execute('ALTER TABLE $table RENAME TO $legacy');
+    if (table == 'favorites') {
+      await _createFavorites(db);
+      await db.execute('''
+        INSERT OR REPLACE INTO favorites
+          (profile_id, source_id, kind, item_id, created_at)
+        SELECT '', source_id, kind, item_id, created_at FROM $legacy
+      ''');
+    } else {
+      await _createFavoritesOutbox(db);
+      await db.execute('''
+        INSERT OR REPLACE INTO favorites_outbox
+          (profile_id, source_id, kind, item_id, op, updated_at)
+        SELECT '', source_id, kind, item_id, op, updated_at FROM $legacy
+      ''');
+    }
+    await db.execute('DROP TABLE $legacy');
+  }
+
   static Future<void> _createExternalMetadata(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS external_metadata (
@@ -749,15 +825,25 @@ class AppDatabase {
 
   static Future<void> _createFavorites(Database db) async {
     // Favorited live channels / movies / series, keyed by their source-stable
-    // ids. Deliberately separate from `channels` / `media_items` so a library
+    // ids **and the profile** they were starred in.
+    //
+    // The profile belongs in the key: two profiles can hold a source with the
+    // same id (a cloned profile, or a device where the same provider was added
+    // to both), and with the key being `(source_id, kind, item_id)` a star
+    // pressed in one profile reappeared in the other (reported). The cloud model
+    // already scopes favorites by profile, so this is the local half of the same
+    // rule.
+    //
+    // Deliberately separate from `channels` / `media_items` so a library
     // refresh (which replaces those rows) never drops a user's favorites.
     await db.execute('''
       CREATE TABLE IF NOT EXISTS favorites (
+        profile_id TEXT NOT NULL DEFAULT '',
         source_id  TEXT NOT NULL,
         kind       TEXT NOT NULL,
         item_id    TEXT NOT NULL,
         created_at INTEGER NOT NULL,
-        PRIMARY KEY (source_id, kind, item_id)
+        PRIMARY KEY (profile_id, source_id, kind, item_id)
       )
     ''');
     await db.execute(
@@ -784,12 +870,13 @@ class AppDatabase {
   static Future<void> _createFavoritesOutbox(Database db) async {
     await db.execute('''
       CREATE TABLE IF NOT EXISTS favorites_outbox (
+        profile_id TEXT NOT NULL DEFAULT '',
         source_id  TEXT NOT NULL,
         kind       TEXT NOT NULL,
         item_id    TEXT NOT NULL,
         op         TEXT NOT NULL,
         updated_at INTEGER NOT NULL,
-        PRIMARY KEY (source_id, kind, item_id)
+        PRIMARY KEY (profile_id, source_id, kind, item_id)
       )
     ''');
   }
@@ -1367,13 +1454,86 @@ class AppDatabase {
 
   // ── favorites ─────────────────────────────────────────────────────────────
 
-  /// The set of favorited item ids for [sourceId] / [kind].
-  Future<Set<String>> readFavoriteIds(String sourceId, ContentKind kind) async {
+  /// The profile every favorites read/write without an explicit `profileId`
+  /// is scoped to.
+  ///
+  /// Favorites are per profile **and** per source: the tables' key is
+  /// `(profile_id, source_id, kind, item_id)`. Without the profile half, two
+  /// profiles holding a source with the same id (a cloned profile, or the same
+  /// provider added to both) shared one set of stars — pressing a star in one
+  /// profile made it appear in the other, which is how a locked profile leaked
+  /// another profile's favorites. The cloud already scopes favorites by
+  /// profile; this is the local half of the same rule.
+  ///
+  /// Kept as state on the database rather than an argument on every call: the
+  /// star, the player, the guide and the cross-source list all act on "the
+  /// profile in use", and threading an id through each of them is how one of
+  /// them ends up forgetting it. Calls that act on a *named* profile instead
+  /// of the active one (the cloud pull/push) pass `profileId:` explicitly.
+  ///
+  /// [kOwnerlessFavoritesProfile] means "no profile" — before the first
+  /// binding and on a device whose profile was removed. Rows written there are
+  /// adopted by the first profile that binds (see [bindFavoritesProfile]).
+  String get favoritesProfileId => _favoritesProfileId;
+  String _favoritesProfileId = kOwnerlessFavoritesProfile;
+
+  /// Points the favorites tables at [profileId] (null, empty or an ownerless
+  /// key means [kOwnerlessFavoritesProfile]).
+  ///
+  /// Returns whether the bound profile changed — the caller uses that to force
+  /// the catalogue to reload, since every in-memory favorites set belongs to
+  /// the profile that was just left.
+  ///
+  /// On the first binding to a real profile, rows left by a build that didn't
+  /// scope favorites by profile (`profile_id = ''`) are adopted by it, so an
+  /// upgrade does not look like every star was cleared. Later bindings find
+  /// nothing to adopt: only an ownerless device writes that key.
+  Future<bool> bindFavoritesProfile(String? profileId) async {
+    final next = _normalizeFavoritesProfile(profileId);
+    final previous = _favoritesProfileId;
+    _favoritesProfileId = next;
+    if (next == kOwnerlessFavoritesProfile || next == previous) {
+      return next != previous;
+    }
+    // `UPDATE OR REPLACE`: adopting a legacy row onto a key the profile
+    // already has (a downgrade writes the ownerless key again) replaces it
+    // instead of failing on the composite primary key.
+    await _db.transaction((txn) async {
+      await txn.rawUpdate(
+        "UPDATE OR REPLACE favorites SET profile_id = ? WHERE profile_id = ''",
+        [next],
+      );
+      await txn.rawUpdate(
+        'UPDATE OR REPLACE favorites_outbox SET profile_id = ? '
+        "WHERE profile_id = ''",
+        [next],
+      );
+    });
+    return true;
+  }
+
+  static String _normalizeFavoritesProfile(String? profileId) {
+    if (profileId == null) return kOwnerlessFavoritesProfile;
+    final trimmed = profileId.trim();
+    if (trimmed.isEmpty || trimmed == kNoProfileFavoritesKey) {
+      return kOwnerlessFavoritesProfile;
+    }
+    return trimmed;
+  }
+
+  /// The set of favorited item ids for [sourceId] / [kind] in [profileId]
+  /// (default: the bound profile).
+  Future<Set<String>> readFavoriteIds(
+    String sourceId,
+    ContentKind kind, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     final rows = await _db.query(
       'favorites',
       columns: ['item_id'],
-      where: 'source_id = ? AND kind = ?',
-      whereArgs: [sourceId, kind.name],
+      where: 'profile_id = ? AND source_id = ? AND kind = ?',
+      whereArgs: [profile, sourceId, kind.name],
     );
     return {for (final r in rows) r['item_id'] as String};
   }
@@ -1381,19 +1541,26 @@ class AppDatabase {
   Future<bool> isFavorite(
     String sourceId,
     ContentKind kind,
-    String itemId,
-  ) async {
+    String itemId, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     final rows = await _db.query(
       'favorites',
       columns: ['item_id'],
-      where: 'source_id = ? AND kind = ? AND item_id = ?',
-      whereArgs: [sourceId, kind.name, itemId],
+      where: 'profile_id = ? AND source_id = ? AND kind = ? AND item_id = ?',
+      whereArgs: [profile, sourceId, kind.name, itemId],
       limit: 1,
     );
     return rows.isNotEmpty;
   }
 
-  /// Adds or removes a favorite. Returns the new favorited state.
+  String _favoriteProfileOrBound(String? profileId) => profileId == null
+      ? _favoritesProfileId
+      : _normalizeFavoritesProfile(profileId);
+
+  /// Adds or removes a favorite in [profileId] (default: the bound profile).
+  /// Returns the new favorited state.
   ///
   /// Also queues the change for the next cloud push
   /// ([recordFavoriteChange]) — this is the single entry point for a *user*
@@ -1404,10 +1571,13 @@ class AppDatabase {
     String sourceId,
     ContentKind kind,
     String itemId,
-    bool favorite,
-  ) async {
+    bool favorite, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     if (favorite) {
       await _db.insert('favorites', {
+        'profile_id': profile,
         'source_id': sourceId,
         'kind': kind.name,
         'item_id': itemId,
@@ -1416,15 +1586,21 @@ class AppDatabase {
     } else {
       await _db.delete(
         'favorites',
-        where: 'source_id = ? AND kind = ? AND item_id = ?',
-        whereArgs: [sourceId, kind.name, itemId],
+        where: 'profile_id = ? AND source_id = ? AND kind = ? AND item_id = ?',
+        whereArgs: [profile, sourceId, kind.name, itemId],
       );
     }
     // Queued **after** the favorite is written, and in its own statement: the
     // outbox is a record of committed intent, so if the write above throws
     // there must be nothing queued to push. The reverse order would let the
     // cloud be told about a change that never happened locally.
-    await recordFavoriteChange(sourceId, kind, itemId, favorite);
+    await recordFavoriteChange(
+      sourceId,
+      kind,
+      itemId,
+      favorite,
+      profileId: profile,
+    );
     return favorite;
   }
 
@@ -1499,9 +1675,12 @@ class AppDatabase {
     String sourceId,
     ContentKind kind,
     String itemId,
-    bool favorite,
-  ) async {
+    bool favorite, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     await _db.insert('favorites_outbox', {
+      'profile_id': profile,
       'source_id': sourceId,
       'kind': kind.name,
       'item_id': itemId,
@@ -1511,10 +1690,17 @@ class AppDatabase {
     if (!_favoritesChanged.isClosed) _favoritesChanged.add(null);
   }
 
-  /// Pending favorite changes, oldest first.
+  /// Pending favorite changes for [profileId] (default: the bound profile),
+  /// oldest first.
   Future<List<({String sourceId, ContentKind kind, String itemId, bool add})>>
-  readFavoritesOutbox() async {
-    final rows = await _db.query('favorites_outbox', orderBy: 'updated_at');
+  readFavoritesOutbox({String? profileId}) async {
+    final profile = _favoriteProfileOrBound(profileId);
+    final rows = await _db.query(
+      'favorites_outbox',
+      where: 'profile_id = ?',
+      whereArgs: [profile],
+      orderBy: 'updated_at',
+    );
     return [
       for (final row in rows)
         if (ContentKind.values.asNameMap()[row['kind'] as String]
@@ -1536,15 +1722,20 @@ class AppDatabase {
   /// `op` no longer matches what was pushed are therefore left alone.
   Future<void> clearFavoritesOutbox(
     List<({String sourceId, ContentKind kind, String itemId, bool add})>
-    delivered,
-  ) async {
+    delivered, {
+    String? profileId,
+  }) async {
     if (delivered.isEmpty) return;
+    final profile = _favoriteProfileOrBound(profileId);
     final batch = _db.batch();
     for (final entry in delivered) {
       batch.delete(
         'favorites_outbox',
-        where: 'source_id = ? AND kind = ? AND item_id = ? AND op = ?',
+        where:
+            'profile_id = ? AND source_id = ? AND kind = ? AND item_id = ? '
+            'AND op = ?',
         whereArgs: [
+          profile,
           entry.sourceId,
           entry.kind.name,
           entry.itemId,
@@ -1794,11 +1985,19 @@ class AppDatabase {
   /// Exists for the cloud pull, which mirrors the profile: it used to read the
   /// existing ids back and call [setFavorite] once per row, each of those its
   /// own implicit transaction (and its own fsync on desktop).
-  Future<void> clearFavorites(String sourceId, ContentKind kind) async {
+  ///
+  /// [profileId] is the profile being mirrored, not necessarily the bound one —
+  /// the pull names it explicitly.
+  Future<void> clearFavorites(
+    String sourceId,
+    ContentKind kind, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     await _db.delete(
       'favorites',
-      where: 'source_id = ? AND kind = ?',
-      whereArgs: [sourceId, kind.name],
+      where: 'profile_id = ? AND source_id = ? AND kind = ?',
+      whereArgs: [profile, sourceId, kind.name],
     );
   }
 
@@ -1808,8 +2007,10 @@ class AppDatabase {
   Future<void> setFavorites(
     String sourceId,
     ContentKind kind,
-    Iterable<String> itemIds,
-  ) async {
+    Iterable<String> itemIds, {
+    String? profileId,
+  }) async {
+    final profile = _favoriteProfileOrBound(profileId);
     final ids = itemIds.toList();
     if (ids.isEmpty) return;
     final createdAt = DateTime.now().millisecondsSinceEpoch;
@@ -1817,6 +2018,7 @@ class AppDatabase {
       final batch = txn.batch();
       for (final itemId in ids) {
         batch.insert('favorites', {
+          'profile_id': profile,
           'source_id': sourceId,
           'kind': kind.name,
           'item_id': itemId,
@@ -2045,13 +2247,14 @@ class AppDatabase {
   }
 
   /// Every favorited live channel across *all* sources, each paired with the
-  /// id of the source that owns it.
+  /// id of the source that owns it, for [profileId] (default: the bound
+  /// profile).
   ///
   /// Backs the cross-source ("all sources") Favorites view. Favorites are
   /// already stored cross-source — the `favorites` primary key is
-  /// `(source_id, kind, item_id)` — so this needs no catalog to be loaded and
-  /// no source to be active: it reads the `channels` rows every source left
-  /// behind the last time it was opened.
+  /// `(profile_id, source_id, kind, item_id)` — so this needs no catalog to be
+  /// loaded and no source to be active: it reads the `channels` rows every
+  /// source left behind the last time it was opened.
   ///
   /// Rows whose channel is no longer cached are skipped by the inner join
   /// rather than surfaced as ghosts: a favorite can outlive the catalog row it
@@ -2063,17 +2266,18 @@ class AppDatabase {
   /// one it is about to play through the owning source's repository. See
   /// CLAUDE.md "Sealed playback locators".
   Future<List<({String sourceId, Channel channel})>>
-  readFavoriteChannelsAcrossSources() async {
+  readFavoriteChannelsAcrossSources({String? profileId}) async {
+    final profile = _favoriteProfileOrBound(profileId);
     final rows = await _db.rawQuery(
       '''
       SELECT c.*, f.created_at AS favorited_at
         FROM favorites f
         JOIN channels c
           ON c.source_id = f.source_id AND c.id = f.item_id
-       WHERE f.kind = ?
+       WHERE f.profile_id = ? AND f.kind = ?
        ORDER BY c.number, c.name
     ''',
-      [ContentKind.live.name],
+      [profile, ContentKind.live.name],
     );
     return [
       for (final row in rows)

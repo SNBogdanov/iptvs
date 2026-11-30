@@ -11,6 +11,16 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Fixed
+
+- **Favorites are per profile and per source.** A star pressed in one profile used to reappear in
+  another whenever both profiles held a source with the same id (a cloned profile, or the same
+  provider added to both) — a locked profile leaked what the other profile had starred. The local
+  `favorites` and `favorites_outbox` tables now carry the profile in their key (schema v18:
+  `(profile_id, source_id, kind, item_id)`), the active profile is bound on every load, and the
+  cloud pull/push name their profile explicitly. Existing favorites are adopted by the first profile
+  that binds, so an upgrade does not look like every star was cleared.
+
 ## [1.0.6] - 2026-11-30
 
 ### Fixed

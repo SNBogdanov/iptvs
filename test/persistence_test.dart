@@ -537,6 +537,104 @@ void main() {
       await db.close();
     });
 
+    test('favorites are scoped to the profile and the source', () async {
+      final db = await AppDatabase.openAt(dbPath());
+      await db.replaceLibrary('src1', 'One', const [], const [
+        Channel(id: 'ch1', name: 'Alpha'),
+        Channel(id: 'ch2', name: 'Beta'),
+      ]);
+
+      expect(await db.bindFavoritesProfile('profile-a'), isTrue);
+      await db.setFavorite('src1', ContentKind.live, 'ch1', true);
+      expect(await db.readFavoriteIds('src1', ContentKind.live), {'ch1'});
+
+      // Same source id and channel id, another profile: nothing. This is the
+      // reported leak — a star pressed in one profile showing up in the other
+      // through a source both profiles happen to hold.
+      expect(await db.bindFavoritesProfile('profile-b'), isTrue);
+      expect(await db.readFavoriteIds('src1', ContentKind.live), isEmpty);
+      expect(await db.isFavorite('src1', ContentKind.live, 'ch1'), isFalse);
+      expect(await db.readFavoriteChannelsAcrossSources(), isEmpty);
+      expect(await db.readFavoritesOutbox(), isEmpty);
+
+      // B's own star is B's, and does not join A's set.
+      await db.setFavorite('src1', ContentKind.live, 'ch2', true);
+      expect(await db.bindFavoritesProfile('profile-a'), isTrue);
+      expect(await db.readFavoriteIds('src1', ContentKind.live), {'ch1'});
+      // The pending push is A's toggle only.
+      expect(
+        (await db.readFavoritesOutbox()).map((e) => (e.itemId, e.add)),
+        [('ch1', true)],
+      );
+
+      // Clearing the outbox names a profile too: a push for B cannot swallow
+      // A's pending change.
+      await db.clearFavoritesOutbox(
+        await db.readFavoritesOutbox(),
+        profileId: 'profile-b',
+      );
+      expect((await db.readFavoritesOutbox()).map((e) => e.itemId), ['ch1']);
+      await db.close();
+    });
+
+    test('a cloud mirror names the profile it writes for', () async {
+      final db = await AppDatabase.openAt(dbPath());
+      await db.bindFavoritesProfile('local-profile');
+
+      // The pull mirrors a *named* profile, which is not necessarily the bound
+      // one (a device that hasn't bound the cloud profile yet).
+      await db.setFavorites(
+        'src1',
+        ContentKind.live,
+        ['ch1'],
+        profileId: 'cloud-profile',
+      );
+      expect(await db.readFavoriteIds('src1', ContentKind.live), isEmpty);
+      expect(
+        await db.readFavoriteIds(
+          'src1',
+          ContentKind.live,
+          profileId: 'cloud-profile',
+        ),
+        {'ch1'},
+      );
+      await db.close();
+    });
+
+    test('legacy favorites are adopted by the first profile that binds', () async {
+      // A v12 database has favorites and no profile scoping. The upgrade leaves
+      // them in the ownerless bucket so the first profile in use keeps them —
+      // otherwise upgrading would look like every star was cleared.
+      final path = dbPath();
+      await createReleasedDatabaseFixture(path, 12);
+      final db = await AppDatabase.openAt(path);
+
+      expect(
+        await db.readFavoriteIds('released-source', ContentKind.live),
+        {'channel-1'},
+      );
+      expect(await db.bindFavoritesProfile('profile-a'), isTrue);
+      expect(
+        await db.readFavoriteIds('released-source', ContentKind.live),
+        {'channel-1'},
+      );
+      expect(
+        await db.readFavoriteIds(
+          'released-source',
+          ContentKind.live,
+          profileId: kOwnerlessFavoritesProfile,
+        ),
+        isEmpty,
+      );
+      // The seeded pending change moved with it, so the first push still sends
+      // the favorite the cloud never heard about.
+      expect(
+        (await db.readFavoritesOutbox()).map((e) => e.itemId),
+        contains('channel-1'),
+      );
+      await db.close();
+    });
+
     test(
       'cross-source read skips favorites whose channel is uncached',
       () async {

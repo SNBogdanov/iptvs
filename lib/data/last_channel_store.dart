@@ -138,6 +138,29 @@ class LastChannelStore {
     return kNoProfileResumeKey;
   }
 
+  /// [activeProfileKey] without the server round trip: the local profile, then
+  /// the keychain-cached cloud profile, then [kNoProfileResumeKey].
+  ///
+  /// For callers that run on every screen load (favorites are scoped by it) and
+  /// therefore cannot afford `activeProfileId`'s network call. The cached id is
+  /// written by every successful `activeProfileId`, so the two agree whenever
+  /// the server is reachable.
+  static Future<String> localProfileKey() async {
+    try {
+      final local = await LocalProfileStore().activeId();
+      if (local != null && local.isNotEmpty) return local;
+    } catch (_) {
+      // Fall through to the cached cloud profile, then the ownerless bucket.
+    }
+    if (CloudRuntime.hasServer) {
+      try {
+        final cloud = await CloudSync().cachedProfileId();
+        if (cloud != null && cloud.isNotEmpty) return cloud;
+      } catch (_) {}
+    }
+    return kNoProfileResumeKey;
+  }
+
   Future<Map<String, dynamic>> _readAll() async {
     final raw = await _storage.read(key: _key);
     if (raw == null || raw.isEmpty) return {};

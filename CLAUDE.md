@@ -471,8 +471,10 @@ dragging a name sort or reading as ancient is worse than admitting the provider 
   second **"Favorites · All sources"** entry when favorites exist in a source *other* than the
   active one (`kAllSourcesFavoritesCategoryId`, `global_favorites_controller.dart`): it is **not**
   a filter over the loaded catalog but a cache read across every `source_id`, so it lists channels
-  the active source has never heard of. It needs no schema or cloud change — the `favorites` key is
-  already `(source_id, kind, item_id)` and `SecretLocatorVault` is process-wide, not per-source —
+  the active source has never heard of. It inherits the profile scope rather than adding one: the
+  `favorites` key is `(profile_id, source_id, kind, item_id)` (schema v18 — the bound profile
+  lives on `AppDatabase.bindFavoritesProfile`, set from `_loadActive`, and the cloud pull/push
+  name theirs explicitly), and `SecretLocatorVault` is process-wide, not per-source —
   and it plays a row through a repository built for its *owning* config (`_repoFor`), never the
   active one. Rows carry an **EPG keyed by `(sourceId, channelId)`**
   (`GlobalFavoritesController.epgFor`, refreshed on the same one-minute cadence as the active
@@ -508,11 +510,12 @@ dragging a name sort or reading as ancient is worse than admitting the provider 
   **Every Favorites view is ordered by the catalog, never by insertion**
   (`favorites_order.dart`): source order (the sources screen's own arrangement) → category order
   → the channel's order inside that category. Favorites are a *set* keyed by
-  `(source_id, kind, item_id)` synced as a delta, so there is deliberately nowhere to store a
-  sequence — two devices could not agree on one, which is the conflict class the delta exists to
-  avoid — and the order is therefore derived at display time. Callers pass rows **already filtered
-  out of the catalog in catalog order** and `orderedByCatalog` only regroups them, so there is no
-  index to build over a 250k-channel list and nothing that can drift out of step with it; the
+  `(profile_id, source_id, kind, item_id)` synced as a delta, so there is deliberately nowhere to
+  store a sequence — two devices could not agree on one, which is the conflict class the delta
+  exists to avoid — and the order is therefore derived at display time. Callers pass rows
+  **already filtered out of the catalog in catalog order** and `orderedByCatalog` only regroups
+  them, so there is no index to build over a 250k-channel list and nothing that can drift out of
+  step with it; the
   incoming order survives as the innermost tie-break, which is **explicit because `List.sort` is
   not stable**. An unranked row (category dropped by a refresh, null `categoryId`, deleted source)
   sorts *last* — it is still a deliberate pick, and ranking it 0 would float the least
@@ -948,7 +951,11 @@ the connect form. **Read docs/cloud-sync.md before touching sync, pairing, profi
   **delta**, not a set: `push_favorites_delta` merges adds/removes per row under the profile's row
   lock, so same-row conflicts resolve by arrival order and **no `updated_at` revision guard is
   needed**. The delta comes from `favorites_outbox` (schema v14), written only by `setFavorite`
-  (user intent) and never by the pull, which rebases the outbox onto the pulled state.
+  (user intent) and never by the pull, which rebases the outbox onto the pulled state. Both local
+  tables are keyed by the **profile** as well as the source (schema v18): two profiles can hold a
+  source with the same id, and without that half a star pressed in one profile appeared in the
+  other — the cloud already scoped favorites by profile, and `pullFavorites`/`pushFavorites(Delta)`
+  pass theirs explicitly so a pull for a profile that isn't bound yet still mirrors the right one.
 - **VOD/series watch state is the other one** (`push_watch_delta` / `pullWatchState`; a second
   `CloudAutoSync` on `watch_outbox`, schema v16). Progress is a keyed table, not an array, and its
   delta carries `position_ms`/`duration_ms`/`watched` per title — **`watched: false` with position
@@ -1120,7 +1127,15 @@ position, the same row the alphabetical read would have shown. Pinned by `persis
 
 ## Database migrations
 
-`AppDatabase` is at `schemaVersion = 17` (v17: `media_items.sort_date`, the release-date sort key
+`AppDatabase` is at `schemaVersion = 18` (v18: **favorites are per profile** — `profile_id` joins the
+primary key of `favorites` and `favorites_outbox`, so two profiles holding a source with the same id
+no longer share one set of stars; SQLite cannot alter a primary key, so both tables are rebuilt
+(the owning index is dropped first — index names are global, and the rename would otherwise keep
+`idx_favorites_source_kind` attached to the renamed table, making the `IF NOT EXISTS` create a no-op),
+existing rows keep `profile_id = ''` and the first profile to bind adopts them
+(`AppDatabase.bindFavoritesProfile`, re-bound from `_loadActive` with
+`LastChannelStore.localProfileKey()`), and the cloud pull/push name their profile explicitly;
+v17: `media_items.sort_date`, the release-date sort key
 (`releaseSortKey` as `yyyyMMdd`, `NULL` until computed, `0` for a row with no usable date) that lets
 the **paged** catalogue read order in SQL — the VOD tab no longer reads a 29k-item catalogue in one
 query, which encoded 162 MB into a single platform-channel message and killed the process with

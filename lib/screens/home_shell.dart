@@ -11,6 +11,7 @@ import '../data/cloud_runtime.dart';
 import '../data/cloud_sync.dart';
 import '../data/distribution_channel.dart';
 import '../data/library_repository.dart';
+import '../data/last_channel_store.dart';
 import '../data/local_profile_store.dart';
 import '../data/mdblist_client.dart';
 import '../data/metadata_config.dart';
@@ -242,9 +243,10 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     }
 
     if (_cloudAutoSync case final previous?) {
-      // Send what the *previous* profile accumulated before letting go of it:
-      // the outbox is not profile-scoped, so anything still queued would
-      // otherwise be evaluated against the new profile's managed sources.
+      // Send what the *previous* profile accumulated before letting go of it.
+      // The favorites outbox is profile-scoped, so this flush can only see (and
+      // push) that profile's own rows — it is about not losing the last few
+      // toggles, not about keeping them out of the new profile.
       await previous.flush();
       await previous.dispose();
       _cloudAutoSync = null;
@@ -415,6 +417,17 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     } catch (_) {
       // The local/empty path continues; a retry happens on the next load.
     }
+    // Favorites belong to the profile **and** to the source. The profile half
+    // lives on the database (every star, the player, the guide and the
+    // cross-source list read the bound profile), so every load re-binds it —
+    // a profile switch has to repoint it before anything is drawn, or the new
+    // profile would see the old one's stars. Deliberately *after* the boot pull
+    // above, which is what caches the cloud profile on a fresh pairing. Cheap:
+    // two keychain reads and an early return when nothing changed.
+    final favoritesProfileChanged = await widget.db.bindFavoritesProfile(
+      await LastChannelStore.localProfileKey(),
+    );
+    if (!mounted || gen != _loadActiveGeneration) return;
     // A profile switch handed over before telling the server or pulling its
     // data; that is this flag. Runs after the UI is up and reloads when it
     // lands (see [_refreshCloudProfile]).
@@ -445,6 +458,11 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
     final reusable =
         repo != null &&
         cfg != null &&
+        // A different favorites profile means every in-memory favorites set
+        // (the channel list's stars, the global Favorites category) belongs to
+        // the profile that was just left — the repository has to be rebuilt so
+        // the list re-reads them.
+        !favoritesProfileChanged &&
         _config != null &&
         _config!.hasSameCatalogInputs(cfg) &&
         _metadataConfig != null &&

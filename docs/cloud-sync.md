@@ -678,11 +678,28 @@ of a store build.
 from `_loadActive`, not `initState`, precisely because `_loadActive` is what every profile switch
 and cloud-screen return already calls. Binding it once at startup left it pushing this device's
 favorite changes into the *previous* profile after a switch, and meant pairing for the first time
-did nothing until the next launch. Re-binding flushes the outgoing service first — the outbox is
-not profile-scoped, so anything still queued would otherwise be evaluated against the new profile's
-managed sources. It no-ops when the profile is unchanged (the common case: `_loadActive` also fires
-on every *source* change) and holds a re-entrancy guard, since two overlapping loads would
-otherwise build two services on the same stream and push every change twice.
+did nothing until the next launch. Re-binding flushes the outgoing service first, so the last few
+toggles of the profile being left are delivered before the binding moves. It no-ops when the
+profile is unchanged (the common case: `_loadActive` also fires on every *source* change) and holds
+a re-entrancy guard, since two overlapping loads would otherwise build two services on the same
+stream and push every change twice.
+
+**Local favorites are profile-scoped, not just cloud-scoped (schema v18).** `favorites` and
+`favorites_outbox` are keyed `(profile_id, source_id, kind, item_id)`, and `AppDatabase` carries
+the profile in use (`bindFavoritesProfile`, re-bound from `_loadActive` with
+`LastChannelStore.localProfileKey()`). Without the profile half, two profiles holding a source with
+the same id — a cloned profile, or the same provider added to both — shared one set of stars, so a
+star pressed in one profile appeared in the other; that is the local half of the same rule the
+cloud already enforced. The `AppDatabase` binding is what the star, the player, the guide and the
+cross-source list read, while `pullFavorites`/`pushFavorites(Delta)` pass the profile they target
+**explicitly** — a device can be paired to a cloud profile before that profile is bound (the first
+boot pull), and the pull must still mirror the profile it was asked about. The upgrade rebuilds both
+tables (SQLite cannot alter a primary key) and leaves existing rows in the ownerless bucket
+(`profile_id = ''`); the first profile to bind adopts them, so an upgrade does not look like every
+star was cleared. A binding that changes also forces the catalogue to reload — every in-memory
+favorites set belongs to the profile that was just left. Pending changes are evaluated only against
+the profile that made them, so a flush on a profile switch can no longer be judged against the new
+profile's managed sources.
 
 Pushes are debounced (5 s) and coalesced, so favoriting five channels is one round trip; a change
 made during an in-flight push is queued rather than dropped, a failed push retries and never
