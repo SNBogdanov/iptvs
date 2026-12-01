@@ -234,8 +234,30 @@ class MediaTabController extends ChangeNotifier {
   /// `playback_positions`, while the bars merge `watched_media` too (a finished
   /// title has no position row), and a card bar that lagged the rail by a reload
   /// would show a title the rail had already dropped.
+  ///
+  /// **Never throws.** [load] and the screen start this *unawaited*, so a failed
+  /// read had nowhere to go but the zone's uncaught-error handler — an unhandled
+  /// async error in the app, and a test failing "after test completion" in CI,
+  /// whenever the database closed under a still-queued read. The rail is a
+  /// display nicety: a failure keeps what is on screen, is silent once this
+  /// controller is disposed (its database going away is then expected), and is
+  /// logged otherwise.
   Future<void> loadContinueWatching() async {
+    try {
+      await _loadContinueWatching();
+    } catch (error) {
+      if (_disposed) return;
+      DiagnosticsLog.instance.add(
+        'library',
+        'continue-watching unavailable source=${repo.source.name} '
+            'error=${error.runtimeType} detail=${redactText('$error')}',
+      );
+    }
+  }
+
+  Future<void> _loadContinueWatching() async {
     final positions = await repo.db.readRecentPositions(repo.source.id);
+    if (_disposed) return;
     final wanted = positions.where((p) => p.kind == _resumeKind).toList();
     if (wanted.isEmpty) {
       // The rail is empty, but [resumeProgress] is **not** necessarily: a
@@ -315,6 +337,16 @@ class MediaTabController extends ChangeNotifier {
           _resumeKind,
         );
         for (final id in await repo.db.readWatchedIds(
+          repo.source.id,
+          _resumeKind,
+        )) {
+          progress[id] = 1.0;
+        }
+        // An ignored title (marked on the error panel) counts as done here too:
+        // it is not offered again, so it must not appear as "unwatched" or be
+        // picked by "jump to first unwatched". It is not in `watched_media` —
+        // see `AppDatabase.markMediaIgnored` — so the union happens here.
+        for (final id in await repo.db.readIgnoredIds(
           repo.source.id,
           _resumeKind,
         )) {

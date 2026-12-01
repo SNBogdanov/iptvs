@@ -108,7 +108,7 @@ class AppDatabase {
   /// branch in between over a schema that may already have the change, so each
   /// branch must be idempotent (`CREATE TABLE/INDEX IF NOT EXISTS`, the
   /// `_isDuplicateColumn` guard).
-  static const schemaVersion = 18;
+  static const schemaVersion = 19;
 
   /// Largest the write-ahead log is allowed to stay after a checkpoint.
   ///
@@ -199,6 +199,7 @@ class AppDatabase {
           await _createFavorites(db);
           await _createPlaybackPositions(db);
           await _createWatchedMedia(db);
+          await _createIgnoredMedia(db);
           await _createFavoritesOutbox(db);
           await _createWatchOutbox(db);
           await db.execute(
@@ -423,6 +424,14 @@ class AppDatabase {
             // the profile in use at the first `bindFavoritesProfile`.
             await _addProfileToFavorites(db, 'favorites');
             await _addProfileToFavorites(db, 'favorites_outbox');
+          }
+          if (oldV < 19) {
+            // Titles the user marked "ignore" after a playback error. Local
+            // only, deliberately: a 404 here can be this device's proxy or
+            // provider route, so it must not travel to the profile and mark the
+            // title watched everywhere. Standalone like `watched_media`, so
+            // this one branch covers every upgrade path.
+            await _createIgnoredMedia(db);
           }
         },
       ),
@@ -950,6 +959,28 @@ class AppDatabase {
     );
   }
 
+  /// Titles the user explicitly chose to ignore after a playback error.
+  ///
+  /// **Local only and deliberately not synced.** A failed open is usually this
+  /// device's route to the provider (proxy, DNS, a 404 from one edge), so
+  /// pushing it to the profile would mark the title watched on every other
+  /// device — exactly the "video played that I never saw" shape the watch
+  /// outbox exists to avoid. Locally it is treated like a finished title for
+  /// *ordering* purposes: the card draws as done, "unwatched" filters skip it,
+  /// and auto-advance/Next step over it (see `next_video_action`). A successful
+  /// playback clears the mark again ([savePlaybackPosition]).
+  static Future<void> _createIgnoredMedia(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS ignored_media (
+        source_id  TEXT NOT NULL,
+        kind       TEXT NOT NULL,
+        item_id    TEXT NOT NULL,
+        updated_at INTEGER NOT NULL,
+        PRIMARY KEY (source_id, kind, item_id)
+      )
+    ''');
+  }
+
   /// Atomically moves every cache and user-state row from the pre-PR4
   /// credential-derived namespace to the stable [SourceConfig.id] namespace.
   ///
@@ -990,6 +1021,9 @@ class AppDatabase {
         'favorites_outbox',
         'playback_positions',
         'watched_media',
+        // Titles the user marked "ignore" after a playback error: keyed by the
+        // source, and a migrated source must keep that memory.
+        'ignored_media',
         // Pending watch-state changes, for exactly the same reason as the
         // favorites outbox above: they are keyed by source, and the delta push
         // reads this table.
@@ -1216,6 +1250,9 @@ class AppDatabase {
                 duration.inMilliseconds * kFinishedFraction)) {
       await markWatched(sourceId, kind, itemId, queue: false);
       await clearPlaybackPosition(sourceId, kind, itemId, queue: false);
+      // It played to the end, so an earlier "ignore after an error" no longer
+      // describes it.
+      await clearMediaIgnored(sourceId, kind, itemId);
       // One outbox row for the whole transition, written last: the outbox is a
       // record of committed intent, so nothing is queued for a write that
       // threw. `watched` true and no position is the terminal state.
@@ -1234,6 +1271,9 @@ class AppDatabase {
     // the watched mark from being cleared by a sub-10 s session.
     if (position < const Duration(seconds: 10)) return;
     await clearWatched(sourceId, kind, itemId, queue: false);
+    // A real playback session clears an earlier ignore: the title is playable
+    // again, so it must not stay hidden from the unwatched lists.
+    await clearMediaIgnored(sourceId, kind, itemId);
     await _db.insert('playback_positions', {
       'source_id': sourceId,
       'kind': kind.name,
@@ -1375,6 +1415,55 @@ class AppDatabase {
       whereArgs: [sourceId, kind.name],
     );
     return {for (final row in rows) row['item_id'] as String};
+  }
+
+  /// The item ids the user marked **ignore** after a playback error.
+  ///
+  /// Deliberately separate from [readWatchedIds]: "watched" means played to the
+  /// end, and a title that never opened is not that. Callers that need the
+  /// "already dealt with" set for ordering — the player's skip rule, the card's
+  /// progress map — union the two explicitly, so a future feature can tell the
+  /// two facts apart without a schema change.
+  ///
+  /// Local only: see [_createIgnoredMedia] for why it is not cloud-synced.
+  Future<Set<String>> readIgnoredIds(String sourceId, ContentKind kind) async {
+    final rows = await _db.query(
+      'ignored_media',
+      columns: ['item_id'],
+      where: 'source_id = ? AND kind = ?',
+      whereArgs: [sourceId, kind.name],
+    );
+    return {for (final row in rows) row['item_id'] as String};
+  }
+
+  /// Remembers that [itemId] could not be played, so it stops being offered as
+  /// "next" and leaves the unwatched lists. Idempotent.
+  Future<void> markMediaIgnored(
+    String sourceId,
+    ContentKind kind,
+    String itemId, {
+    DateTime? at,
+  }) async {
+    await _db.insert('ignored_media', {
+      'source_id': sourceId,
+      'kind': kind.name,
+      'item_id': itemId,
+      'updated_at': (at ?? DateTime.now()).millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  /// Drops an ignore mark — the title played successfully, so it is ordinary
+  /// again.
+  Future<void> clearMediaIgnored(
+    String sourceId,
+    ContentKind kind,
+    String itemId,
+  ) async {
+    await _db.delete(
+      'ignored_media',
+      where: 'source_id = ? AND kind = ? AND item_id = ?',
+      whereArgs: [sourceId, kind.name, itemId],
+    );
   }
 
   /// Most recently watched in-progress items for [sourceId], newest first —
@@ -2098,6 +2187,7 @@ class AppDatabase {
     'programmes',
     'watch_outbox',
     'watched_media',
+    'ignored_media',
   ];
 
   /// Deletes every cached row of [sourceId], including its `sources` record.

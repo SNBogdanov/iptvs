@@ -100,6 +100,36 @@ bool shouldReconnectOnCompleted({
   required bool nativeSessionActive,
 }) => completed && isLive && !nativeSessionActive;
 
+/// Whether the live watchdog should reload the stream on this tick.
+///
+/// Two stall shapes reach it, and they differ only in patience:
+///
+/// - **buffering** — an underrun the loader may still recover from, so it is
+///   given [stallMs] before a reload is worth the provider round trip;
+/// - **ended** — a clean server-side EOF, where there is nothing left to
+///   recover: mpv sits at `eof-reached` and no amount of waiting produces
+///   another byte. Threshold 0.
+///
+/// The ended case exists because the EOF listener is **edge-triggered** while
+/// [reconnectMinGapMs] is not. A `completed` event arriving inside the
+/// rate-limit window (a stream that drops again within 8 s of the last
+/// reconnect, which is exactly what a provider cutting the link on a timer
+/// looks like) was dropped and never reconsidered: the buffering-gated poll
+/// only ever read `buffering`, which is **false** at EOF. The stream stayed
+/// dead with no indicator and no further attempt. Android never had this —
+/// `PlayerUiState.ended` is a *level*, re-read on every tick — so the fix is
+/// to give Dart the same level (`_endedPending`) rather than a second edge.
+bool shouldReloadStalledLive({
+  required bool buffering,
+  required bool endedPending,
+  required int stalledForMs,
+  int stallMs = kReconnectStallMs,
+}) {
+  if (endedPending) return true;
+  if (!buffering) return false;
+  return stalledForMs >= stallMs;
+}
+
 /// Whether the VOD resume seek should be applied to the media_kit `_player`
 /// once its duration is known.
 ///
@@ -947,6 +977,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   // Live reconnect watchdog (Windows / embedded media_kit; Android reconnects in
   // its native Activity). Reload the source when a live stream stalls or errors.
   bool _buffering = false;
+  /// A live clean EOF seen but not yet acted on — a **level**, not an edge.
+  ///
+  /// Set by the `completed` listener and cleared only when a reload actually
+  /// fires (or when the stream/channel is replaced), so an EOF the
+  /// [reconnectMinGapMs] rate limit suppressed is retried by the 1 s poll
+  /// instead of being lost. See [shouldReloadStalledLive].
+  bool _endedPending = false;
   bool _reconnecting = false;
   int _stalledSinceMs = 0;
   int _lastReconnectMs = 0;
@@ -1179,7 +1216,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         if (!mounted) return;
         if (_isLive) {
           if (_silenced) return;
-          _reconnectLive(force: true);
+          _reconnectLive(force: true, kind: 'error');
         } else {
           // Redacted: media_kit's error text embeds the stream URL, which carries
           // provider credentials in its path — the message is shown on screen and
@@ -1223,10 +1260,18 @@ class _PlayerScreenState extends State<PlayerScreen>
         );
         if (shouldReconnect) {
           if (_silenced) return;
+          // A *level*, not just this edge: if the rate limit suppresses the
+          // reconnect below, `_pollLiveReconnect` retries it rather than
+          // losing the EOF forever (see [shouldReloadStalledLive]).
+          _endedPending = true;
           _logPlayback('live stream completed (clean EOF) — reconnecting');
-          _reconnectLive(force: true);
+          _reconnectLive(force: true, kind: 'ended');
           return;
         }
+        // `completed=false` is the player leaving EOF (a reopen, or an
+        // app-initiated stop): whatever the pending EOF was waiting to retry
+        // no longer describes the stream.
+        if (!completed) _endedPending = false;
         if (_isLive) return;
         // Only a genuine EOF advances — `completed` also drops back to false
         // when a stream opens or resets, and treating that as an end would mark
@@ -1869,15 +1914,49 @@ class _PlayerScreenState extends State<PlayerScreen>
     _handleZapInput(const ZapCommand(ZapCommandKind.channelUp));
   }
 
+  /// The error panel's **Ignore**: remember that this title cannot play here,
+  /// then move on to the next playable sibling.
+  ///
+  /// The title then counts as done: the card shows it finished, the unwatched
+  /// lists skip it, and both the Next button and auto-advance step over it
+  /// (see `next_video_policy.dart`). It is *not* marked watched — a failed open
+  /// is usually this device's route, so the ignore is local and a successful
+  /// playback clears it again.
+  ///
+  /// With nothing after it the player closes: leaving the same error on screen
+  /// for a title that is already marked is a dead end, and the list is where
+  /// the user can see it is now counted as done.
+  Future<void> _ignoreCurrentTitle() async {
+    final playback = widget.playback;
+    if (playback == null || _isLive) {
+      // Live has no "watched" notion and no sibling to step to.
+      _back();
+      return;
+    }
+    await playback.db.markMediaIgnored(
+      playback.sourceId,
+      playback.kind,
+      playback.itemId,
+    );
+    _logPlayback('vod ignore id=${playback.itemId} (error panel)');
+    final before = _vodIndex;
+    await _stepVodEntry(previous: false);
+    if (!mounted) return;
+    // The cursor only moves after a stream came back, so an unchanged index
+    // means there was nothing playable left (or the next one failed to resolve
+    // too — the panel then stays, for that title, and can be ignored in turn).
+    if (_vodIndex == before) _back();
+  }
+
   /// Plays the VOD sibling one step away, if the session has one.
   ///
   /// Three deliberate differences from [_zapPlay]:
   ///
-  /// - **No random, no wrap.** The neighbour comes from [vodStepIndex], which
-  ///   answers null at both ends; a live zap's whole justification is that a
-  ///   channel list has no ends. Reusing `channelUp`/`channelDown` here would
-  ///   also drag the random-zapping preference into a film, where "random"
-  ///   has no meaning.
+  /// - **No random, no wrap.** The neighbour comes from [vodStepIndex] (or
+  ///   [firstVodStepIndex] forward), which answers null at both ends; a live
+  ///   zap's whole justification is that a channel list has no ends. Reusing
+  ///   `channelUp`/`channelDown` here would also drag the random-zapping
+  ///   preference into a film, where "random" has no meaning.
   /// - **Resolve first, then commit.** The cursor moves only after a stream
   ///   came back, so a failed resolve leaves the user on the episode they can
   ///   still see instead of silently skipping one. A live zap can be as cavalier
@@ -1886,63 +1965,128 @@ class _PlayerScreenState extends State<PlayerScreen>
   ///   native HWND. VOD opens native there, and that surface cannot adopt a
   ///   different engine anyway, so "step" and "zap" are the same operation once
   ///   the stream is in hand.
+  ///
+  /// **Stepping forward obeys the "Next video already watched" setting**, the
+  /// same policy auto-advance uses: under `resumeOrSkip` a finished sibling is
+  /// stepped over and a partly-watched one is resumed. Before this the button
+  /// walked to the literal neighbour and played it from the top, so the setting
+  /// silently did nothing on a manual Next — reported right after a failed
+  /// title, when the Next button is the only way forward. Stepping **back** is
+  /// deliberately literal: Previous means "the one before this", and skipping
+  /// backwards would make the two buttons disagree about what "previous" is.
   Future<void> _stepVodEntry({required bool previous}) async {
     final session = _vodStep;
     final index = _vodIndex;
+    final playback = widget.playback;
     if (session == null || index == null || _steppingVod) return;
-    // Resolve against the *session's* list and the route's cursor, not the
-    // session's own `neighbour()`: that one is keyed to the launch index, which
-    // a previous step has already moved past.
-    final target = vodStepIndex(
-      length: session.items.length,
-      index: index,
-      previous: previous,
-    );
-    if (target == null) {
-      // The end of the list is an answer, not an error: no log, no beep, the
-      // picture keeps playing. Same as pressing an already-selected card.
-      return;
-    }
-    final item = session.items[target];
+    // Guards against a second step landing while the first is still resolving;
+    // with the skip walk below this now covers several database reads as well.
     _steppingVod = true;
-    _logPlayback(
-      'vod step ${previous ? 'previous' : 'next'} target=${item.id}',
-    );
-    StreamInfo? stream;
     try {
-      stream = await session.resolve(item);
-    } catch (error) {
+      final watched = (!previous && playback != null)
+          ? await playback.db.readWatchedIds(
+              playback.sourceId,
+              playback.kind,
+            )
+          : const <String>{};
+      // An ignored title never played, but it is done as far as moving on goes
+      // — otherwise a broken episode is offered again on every press.
+      final ignored = (!previous && playback != null)
+          ? await playback.db.readIgnoredIds(
+              playback.sourceId,
+              playback.kind,
+            )
+          : const <String>{};
+      Future<NextVideoAction> decide(int candidate) async {
+        if (previous || playback == null) {
+          return NextVideoAction.playFromStart;
+        }
+        final item = session.items[candidate];
+        final resume = await playback.db.readPlaybackPosition(
+          playback.sourceId,
+          playback.kind,
+          item.id,
+        );
+        return nextVideoActionFor(
+          behavior: playback.nextBehavior,
+          fullyWatched:
+              watched.contains(item.id) || ignored.contains(item.id),
+          hasResume: resume != null,
+        );
+      }
+
+      final target = previous
+          ? vodStepIndex(
+              length: session.items.length,
+              index: index,
+              previous: true,
+            )
+          : await firstVodStepIndex(
+              length: session.items.length,
+              from: index + 1,
+              actionFor: decide,
+            );
+      if (target == null) {
+        // The end of the list is an answer, not an error: no beep, the picture
+        // keeps playing. Same as pressing an already-selected card. Logged when
+        // it was the *skip* rule that exhausted the list, which is otherwise
+        // indistinguishable from "no more episodes" in a diagnostics export.
+        if (!previous && index + 1 < session.items.length) {
+          _logPlayback(
+            'vod step next: every remaining title is already watched '
+            '(policy=${widget.playback?.nextBehavior.storageValue})',
+          );
+        }
+        return;
+      }
+      final item = session.items[target];
+      final action = await decide(target);
+      final resume = action == NextVideoAction.resume && playback != null
+          ? await playback.db.readPlaybackPosition(
+              playback.sourceId,
+              playback.kind,
+              item.id,
+            )
+          : null;
       _logPlayback(
-        'warn vod step resolve failed id=${item.id} '
-        'detail=${_redactPlayback(error.toString())}',
+        'vod step ${previous ? 'previous' : 'next'} target=${item.id}'
+        ' (${action.name})',
       );
-    }
-    if (!mounted) {
+      StreamInfo? stream;
+      try {
+        stream = await session.resolve(item);
+      } catch (error) {
+        _logPlayback(
+          'warn vod step resolve failed id=${item.id} '
+          'detail=${_redactPlayback(error.toString())}',
+        );
+      }
+      if (!mounted) return;
+      if (stream == null) {
+        // Cursor deliberately left where it was - see the doc comment.
+        return;
+      }
+      // Remember where the *outgoing* title was before the stream is swapped:
+      // the native Activity only reports its position on exit, so without this
+      // the item being left behind kept whatever it had from an earlier session
+      // (or nothing at all) — reported as "the position is not remembered when I
+      // press Next".
+      await _persistPlaybackPosition();
+      // The outgoing title is done for this session — ask the cloud for the send
+      // now rather than letting its 30-second ticket outlive the step.
+      widget.playback?.db.requestWatchSync();
+      if (!mounted) return;
+      _vodIndex = target;
+      _vodTitle = item.title;
       _steppingVod = false;
-      return;
-    }
-    if (stream == null) {
-      // Cursor deliberately left where it was - see the doc comment.
+      await _reopenOnCurrentSurface(
+        stream,
+        item.title,
+        resume: resume?.position,
+      );
+    } finally {
       _steppingVod = false;
-      return;
     }
-    // Remember where the *outgoing* title was before the stream is swapped:
-    // the native Activity only reports its position on exit, so without this
-    // the item being left behind kept whatever it had from an earlier session
-    // (or nothing at all) — reported as "the position is not remembered when I
-    // press Next".
-    await _persistPlaybackPosition();
-    // The outgoing title is done for this session — ask the cloud for the send
-    // now rather than letting its 30-second ticket outlive the step.
-    widget.playback?.db.requestWatchSync();
-    if (!mounted) {
-      _steppingVod = false;
-      return;
-    }
-    _vodIndex = target;
-    _vodTitle = item.title;
-    _steppingVod = false;
-    await _reopenOnCurrentSurface(stream, item.title);
   }
 
   /// Guards against a second step landing while the first is still resolving:
@@ -1992,6 +2136,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     _lastReconnectMs = 0;
     _stalledSinceMs = 0;
     _buffering = false;
+    _endedPending = false;
     if (_separateEngineOwnsPlayback && !_usesLinuxNativeSurface) {
       // Android's Activity / iOS's presented controller own the engine; they
       // stop, rebuild if the headers or preset changed, and reload.
@@ -3205,7 +3350,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         if (!_isLive) return;
         _buffering = true;
         if (_silenced) return;
-        unawaited(_reconnectLive(force: true));
+        unawaited(_reconnectLive(force: true, kind: 'ended'));
       case LinuxNativePlaybackSignal.stalled:
         // Initial buffering before the first file-loaded is startup latency,
         // not a mid-play stall — feeding it to the watchdog made slow HLS
@@ -3705,6 +3850,11 @@ class _PlayerScreenState extends State<PlayerScreen>
         // PlayerErrorOverlay's Retry performs (`_open` clears `_error` first).
         await _open();
         break;
+      case 'ignore':
+        // The native error panel's Ignore: remember this title cannot play here
+        // and move on (or close when nothing follows).
+        await _ignoreCurrentTitle();
+        break;
       case 'show':
         break;
     }
@@ -3727,7 +3877,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       _stalledSinceMs = 0;
       return;
     }
-    if (!_buffering) {
+    if (!_buffering && !_endedPending) {
       _stalledSinceMs = 0;
       _reconnectAttempt = 0;
       if (_reconnecting) {
@@ -3738,14 +3888,25 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     if (_stalledSinceMs == 0) _stalledSinceMs = now;
-    if (now - _stalledSinceMs >= kReconnectStallMs) {
-      unawaited(_reconnectLive(force: false));
+    if (shouldReloadStalledLive(
+      buffering: _buffering,
+      endedPending: _endedPending,
+      stalledForMs: now - _stalledSinceMs,
+    )) {
+      unawaited(
+        _reconnectLive(
+          force: false,
+          kind: _endedPending ? 'ended' : 'buffering',
+        ),
+      );
     }
   }
 
   /// Reload the live source to reconnect, with capped backoff between attempts.
   /// [force] (a hard error) skips the stall threshold but still rate-limits.
-  Future<void> _reconnectLive({required bool force}) async {
+  /// [kind] mirrors Android's `stallKind` (`ended` / `buffering` / `error`) for
+  /// the diagnostics line.
+  Future<void> _reconnectLive({required bool force, String kind = 'error'}) async {
     if (!_isLive || !mounted) return;
     // A settling zap has already stopped the stream and is resolving the one the
     // user asked for; reconnecting here would fight it.
@@ -3755,7 +3916,11 @@ class _PlayerScreenState extends State<PlayerScreen>
       priorAttempts: _reconnectAttempt,
       force: force,
     );
+    // Suppressed by the rate limit — deliberately **without** clearing
+    // `_endedPending`, so the poll brings this EOF back when the gap elapses.
     if (_lastReconnectMs != 0 && now - _lastReconnectMs < minGap) return;
+    // The reload really is firing now; a later EOF sets the level again.
+    _endedPending = false;
     // A panel can answer an unavailable channel with a 200 playlist that points
     // at `serve_not_available`, which mpv accepts as a live stream and retries
     // forever (no error event). In a zapping mode, skip the dead channel instead
@@ -3789,7 +3954,17 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
       _onReconnectingChanged();
     }
-    _logPlayback('live reconnect attempt=$_reconnectAttempt force=$force');
+    // `kind=` mirrors Android's `stallKind` so one vocabulary reads across
+    // both exports, and `ahead=` is how much media was buffered at the moment
+    // the decision was taken — without it an export cannot tell a cushion that
+    // was never built (a link that can't get ahead, or a provider closing the
+    // connection on a timer) from one that was built and then drained, which
+    // is the whole question a buffer setting is asked to answer. Durations
+    // only; no URL.
+    _logPlayback(
+      'live reconnect attempt=$_reconnectAttempt force=$force kind=$kind '
+      'ahead=${_bufferedAheadMs()}ms',
+    );
     try {
       final stream = await _freshLiveStream();
       if (!mounted) return;
@@ -3865,8 +4040,19 @@ class _PlayerScreenState extends State<PlayerScreen>
     }
   }
 
+  /// Milliseconds of media buffered ahead of the playhead on the media_kit
+  /// `_player`, or `-1` where that player is idle because a separate engine
+  /// owns playback (Android/iOS native, Linux native mpv) and its buffer
+  /// numbers describe nothing.
+  int _bufferedAheadMs() {
+    if (_separateEngineOwnsPlayback || _linuxNativeSession != null) return -1;
+    final state = _player.state;
+    final ahead = state.buffer - state.position;
+    return ahead.isNegative ? 0 : ahead.inMilliseconds;
+  }
+
   /// The stream to use for a live reload: freshly re-resolved when the caller
-  /// provided [PlayerScreen.resolveAgain] (Stalker tokens are single-use — see
+  /// provided [PlayerScreen.resolveAgain] (Stalker tokens are single-use - see
   /// its doc), the original resolved stream otherwise or on resolve failure.
   Future<StreamInfo> _freshLiveStream() async {
     // Zapping makes "this channel" mutable, so the re-resolve has to follow
@@ -4535,6 +4721,9 @@ class _PlayerScreenState extends State<PlayerScreen>
 
   Future<void> _goToLive() async {
     if (!_isLive) return;
+    // An explicit jump to the live edge is the reload a pending EOF was
+    // waiting for; letting it stand would reconnect again a tick later.
+    _endedPending = false;
     final stream = await _freshLiveStream();
     if (!mounted) return;
     if (_linuxNativeSession != null) {
@@ -5503,6 +5692,11 @@ class _PlayerScreenState extends State<PlayerScreen>
                       // position. The tap itself is the visibility proof the
                       // deferral was waiting for.
                       onRetry: _iosFallbackPending ? _runIosFallbackNow : _open,
+                      // Live has no "watched" notion and no sibling to step to,
+                      // so the Ignore button is absent there.
+                      onIgnore: (widget.playback != null && !_isLive)
+                          ? () => unawaited(_ignoreCurrentTitle())
+                          : null,
                     ),
                   ),
                 // Windows draws its own "Reconnecting…" in the native overlay;
@@ -5617,6 +5811,12 @@ class _PlayerScreenState extends State<PlayerScreen>
         playback.sourceId,
         playback.kind,
       );
+      // An ignored title counts as done for advancing: the user said "don't
+      // offer this again", not "play it forever".
+      final ignored = await playback.db.readIgnoredIds(
+        playback.sourceId,
+        playback.kind,
+      );
       for (var index = start + 1; index < session.items.length; index++) {
         final candidate = session.items[index];
         final resume = await playback.db.readPlaybackPosition(
@@ -5626,7 +5826,8 @@ class _PlayerScreenState extends State<PlayerScreen>
         );
         final action = nextVideoActionFor(
           behavior: playback.nextBehavior,
-          fullyWatched: watched.contains(candidate.id),
+          fullyWatched:
+              watched.contains(candidate.id) || ignored.contains(candidate.id),
           hasResume: resume != null,
         );
         // A skipped sibling is not the answer — keep looking. The end of the

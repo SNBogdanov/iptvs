@@ -3403,6 +3403,43 @@ RECT NativeHudNameRect(const RECT &rect) {
                   rect.top + NativeScale(56));
 }
 
+// Watched-progress hairline pinned to the bottom edge of the mini-player, for
+// VOD/catch-up only — live has no timeline.
+//
+// Deliberately **outside** the auto-hiding mini bar: the bar exists to answer
+// "how much is left" at a glance, which is exactly the state the floating
+// window spends most of its time in (the chrome hides 3.5 s after playback
+// starts). No numbers: three logical pixels is enough to judge progress, and
+// the PiP window is far too small for a time readout. It mirrors the Flutter
+// overlay's `kMiniProgressBarKey` bar so both surfaces look the same.
+constexpr int kNativeMiniProgressHeight = 3;
+
+bool MiniProgressShown() {
+  return g_native_window_mini && !g_native_control_state.is_live &&
+         g_native_control_state.duration_ms > 0.0;
+}
+
+RECT MiniProgressRect(const RECT &rect) {
+  const int height = MaxInt(1, NativeScale(kNativeMiniProgressHeight));
+  return RectFrom(rect.left, rect.bottom - height, rect.right, rect.bottom);
+}
+
+// Track then fill: the whole band is opaque (GDI leaves alpha at 0 and the
+// caller normalizes it), so the track is a dark neutral rather than a
+// translucent grey that the compositor would punch through.
+void PaintMiniProgress(HDC hdc, const RECT &rect) {
+  if (!MiniProgressShown()) return;
+  const RECT bar = MiniProgressRect(rect);
+  FillRectColor(hdc, bar, RGB(38, 41, 51));
+  const double duration = std::max(1.0, g_native_control_state.duration_ms);
+  const double progress =
+      std::clamp(g_native_control_state.position_ms / duration, 0.0, 1.0);
+  const int filled = static_cast<int>(RectWidth(bar) * progress);
+  if (filled <= 0) return;
+  FillRectColor(hdc, RectFrom(bar.left, bar.top, bar.left + filled, bar.bottom),
+                RGB(123, 108, 246));  // AppColors.accent
+}
+
 // The centred "Loading…" pill drawn while the stream is opening/buffering and
 // has produced no picture. The overlay is the *only* thing that can show it on
 // this surface: the video is a child HWND covering the Flutter view, so a
@@ -3432,9 +3469,19 @@ void PaintNativeLoading(HDC hdc, uint32_t *pixels, int width, int height,
                                     0);
 }
 
-// The centred VOD error panel: title, message and a Retry button (a hit target
-// that posts `retry` back to Dart). Native for the same reason as the loading
-// pill — the Flutter PlayerErrorOverlay is behind the video HWND here.
+// The centred VOD error panel: title, message and two buttons — Retry (re-open)
+// and Ignore (remember this title cannot play here and move on). Both are hit
+// targets that post their command back to Dart. Native for the same reason as
+// the loading pill — the Flutter PlayerErrorOverlay is behind the video HWND
+// here.
+//
+// Ignore is VOD/series only: live has no "watched" notion and nothing to step
+// to, so its panel keeps the single centred Retry button.
+bool NativeErrorShowsIgnore() {
+  return !g_native_control_state.error.empty() &&
+         !g_native_control_state.is_live;
+}
+
 RECT NativeErrorRect(const RECT &rect) {
   const int width = std::min(
       NativeScale(520),
@@ -3447,10 +3494,23 @@ RECT NativeErrorRect(const RECT &rect) {
 }
 
 RECT NativeErrorRetryRect(const RECT &panel) {
-  const int w = NativeScale(132);
+  const int w = NativeScale(110);
   const int h = NativeScale(38);
+  const int gap = NativeScale(12);
   const int cx = (panel.left + panel.right) / 2;
-  return RectFrom(cx - w / 2, panel.bottom - NativeScale(16) - h, cx + w / 2,
+  // Ignore sits left of Retry; alone, Retry stays centred.
+  const int left = NativeErrorShowsIgnore() ? cx + gap / 2 : cx - w / 2;
+  return RectFrom(left, panel.bottom - NativeScale(16) - h, left + w,
+                  panel.bottom - NativeScale(16));
+}
+
+RECT NativeErrorIgnoreRect(const RECT &panel) {
+  const int w = NativeScale(110);
+  const int h = NativeScale(38);
+  const int gap = NativeScale(12);
+  const int cx = (panel.left + panel.right) / 2;
+  const int right = cx - gap / 2;
+  return RectFrom(right - w, panel.bottom - NativeScale(16) - h, right,
                   panel.bottom - NativeScale(16));
 }
 
@@ -3473,6 +3533,9 @@ void PaintNativeError(HDC hdc, uint32_t *pixels, int width, int height,
   DrawWrappedTextEllipsized(hdc, message, body, body_font, RGB(184, 190, 204),
                             3);
   DeleteObject(body_font);
+  if (NativeErrorShowsIgnore()) {
+    DrawTextButton(hdc, NativeErrorIgnoreRect(panel), L"Ignore", false);
+  }
   DrawTextButton(hdc, retry, L"Retry", false);
   NormalizeNativeControlBitmapAlpha(pixels, width, height, panel, RGB(0, 0, 0),
                                     0);
@@ -3543,6 +3606,10 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     const RECT error = !g_native_control_state.error.empty()
                            ? NativeErrorRect(rect)
                            : RectFrom(0, 0, 0, 0);
+    // The mini-player's watched-progress hairline stays up with the chrome
+    // down — that is the state it exists for (see MiniProgressShown).
+    const RECT mini_progress =
+        MiniProgressShown() ? MiniProgressRect(rect) : RectFrom(0, 0, 0, 0);
     if (RectWidth(hud_clock) > 0 && RectHeight(hud_clock) > 0) {
       current_rects.push_back(hud_clock);
     }
@@ -3557,6 +3624,9 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     }
     if (RectWidth(error) > 0 && RectHeight(error) > 0) {
       current_rects.push_back(error);
+    }
+    if (RectWidth(mini_progress) > 0 && RectHeight(mini_progress) > 0) {
+      current_rects.push_back(mini_progress);
     }
     std::vector<RECT> dirty_rects = current_rects;
     dirty_rects.insert(dirty_rects.end(), buffer.prev_rects.begin(),
@@ -3588,13 +3658,20 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
       // Left-aligned, unlike DrawBadge (which is right-anchored): the pill's
       // left edge is a fixed inset and its width follows the text, capped at the
       // band so a long title ellipsizes instead of running under the clock.
+      // **The text is inset by half the pill's padding on each side.** The pill
+      // is `text + 18`, and drawing with DT_LEFT against the pill itself put all
+      // 18 px on the right: the title sat flush against the rounded left corner
+      // and read as "the text is shifted to the left inside the black box"
+      // (reported). The Flutter HUD pill uses symmetric 8 px padding; this is
+      // the same shape.
       HFONT name_font = UiFont(11, FW_BOLD);
       HFONT old_font = static_cast<HFONT>(SelectObject(paint_hdc, name_font));
       SIZE text_size{};
       GetTextExtentPoint32(paint_hdc, hud_name_text.c_str(),
                            static_cast<int>(hud_name_text.size()), &text_size);
       SelectObject(paint_hdc, old_font);
-      int pill_width = text_size.cx + NativeScale(18);
+      const int pad = NativeScale(9);
+      int pill_width = text_size.cx + pad * 2;
       const int band_width = RectWidth(hud_name);
       if (pill_width > band_width) pill_width = band_width;
       const int pill_left = hud_name.left + NativeScale(12);
@@ -3603,9 +3680,11 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
           RectFrom(pill_left, pill_center_y - NativeScale(11),
                    pill_left + pill_width, pill_center_y + NativeScale(11));
       FillRoundRectAA(paint_hdc, pill, NativeScale(7), hud_bg);
-      DrawTextWithFont(paint_hdc, hud_name_text, pill,
-                       DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
-                       name_font, hud_fg);
+      DrawTextWithFont(
+          paint_hdc, hud_name_text,
+          RectFrom(pill.left + pad, pill.top, pill.right - pad, pill.bottom),
+          DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS, name_font,
+          hud_fg);
       DeleteObject(name_font);
     }
     // GDI leaves the alpha byte 0 on everything it draws, and the compositor
@@ -3632,6 +3711,15 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
       PaintNativeError(paint_hdc, pixels, width, height, error,
                        NativeErrorRetryRect(error),
                        g_native_control_state.error);
+    }
+    if (RectWidth(mini_progress) > 0 && RectHeight(mini_progress) > 0) {
+      PaintMiniProgress(paint_hdc, rect);
+      // GDI's alpha byte is 0; the compositor treats that as transparent, so
+      // the band needs the same normalization the HUD badges get or the bar
+      // simply would not show. Neither colour is the (0,0,0)/0 sentinel
+      // ("untouched"), so both the track and the fill become opaque.
+      NormalizeNativeControlBitmapAlpha(pixels, width, height, mini_progress,
+                                        RGB(0, 0, 0), 0);
     }
     CompositeOverlayBands(hwnd, hdc, paint_hdc, width, height, dirty_rects);
     buffer.prev_rects = std::move(current_rects);
@@ -4017,6 +4105,10 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     // WM_CLOSE, so the close-to-tray preference still owns what "close" means.
     DrawIconButton(paint_hdc, l.close, L"\xE711",
                    is_focused(NativeFocusItem::kClose));
+    // The watched-progress hairline rides along the very bottom edge, under
+    // the transport row, so the window always answers "how far in" even after
+    // this bar auto-hides (see MiniProgressShown).
+    PaintMiniProgress(paint_hdc, rect);
   }
 
   PaintListMenu(paint_hdc, rect);
@@ -4095,7 +4187,12 @@ std::string NativeControlCommandFromPoint(HWND hwnd, int control_kind, int x,
   if (!g_native_control_state.error.empty()) {
     const RECT panel = NativeErrorRect(rect);
     if (PointInRect(x, y, panel)) {
-      return PointInRect(x, y, NativeErrorRetryRect(panel)) ? "retry" : "show";
+      if (PointInRect(x, y, NativeErrorRetryRect(panel))) return "retry";
+      if (NativeErrorShowsIgnore() &&
+          PointInRect(x, y, NativeErrorIgnoreRect(panel))) {
+        return "ignore";
+      }
+      return "show";
     }
   }
   const RECT top = TopControlsRect(rect);
@@ -4747,6 +4844,22 @@ LRESULT CALLBACK NativeVideoSurfaceWndProc(HWND hwnd, UINT message,
     }
     break;
   }
+  case WM_LBUTTONDBLCLK:
+    // Double click on the picture toggles fullscreen, the same gesture the
+    // shared Flutter overlay has always had. On this surface the video is a
+    // child HWND that covers the Flutter view, so the gesture never reached
+    // the overlay: VOD (which opens here) ignored it while live — usually the
+    // adopted SDR preview on the embedded surface — worked, reported as "double
+    // click does nothing in a film". Mini is excluded: there a press picks the
+    // window up, and a double click must not also restyle it mid-gesture.
+    if (!g_native_window_mini) {
+      if (HWND parent = GetParent(hwnd)) {
+        PostMessage(parent, kNativeControlCommandMessage,
+                    reinterpret_cast<WPARAM>(new std::string("fullscreen")), 0);
+      }
+      return 0;
+    }
+    break;
   case WM_RBUTTONDOWN:
   case WM_MBUTTONDOWN:
     if (HWND parent = GetParent(hwnd)) {
@@ -4765,7 +4878,7 @@ void EnsureNativeVideoSurfaceClass() {
   WNDCLASS window_class{};
   window_class.hCursor = LoadCursor(nullptr, IDC_ARROW);
   window_class.lpszClassName = kNativeVideoSurfaceClassName;
-  window_class.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC;
+  window_class.style = CS_HREDRAW | CS_VREDRAW | CS_OWNDC | CS_DBLCLKS;
   window_class.cbClsExtra = 0;
   window_class.cbWndExtra = 0;
   window_class.hInstance = GetModuleHandle(nullptr);
@@ -4833,6 +4946,12 @@ bool FlutterWindow::OnCreate() {
 }
 
 void FlutterWindow::OnDestroy() {
+  // Last chance to remember where the mini-player sat: quitting from PiP (the
+  // mini bar's X, close-to-tray, or a route exit) never passes through the
+  // restore leg, so without this the next visit used the frame from the
+  // previous drag. The channel is still alive here; NotifyMiniPlacement is a
+  // no-op outside mini mode.
+  NotifyMiniPlacement();
   ResetZapBanner();
   SetNativeWindowFullscreen(false);
   DestroyNativeControls();
@@ -4896,6 +5015,10 @@ void FlutterWindow::DestroyTrayIcon() {
 
 void FlutterWindow::HideToTray() {
   HWND hwnd = GetHandle();
+  // Close-to-tray is how the app usually "closes" from PiP: the window is
+  // hidden, not destroyed, so this is the save point for the frame the user
+  // left it at (OnDestroy covers the quit path).
+  NotifyMiniPlacement();
   if (hwnd && GetWindowRect(hwnd, &tray_hidden_frame_)) {
     // A monitor can sleep or be re-docked while the window is hidden, and
     // Windows may then park the hidden HWND on the primary monitor. Capture the
@@ -6409,7 +6532,8 @@ void FlutterWindow::ResizeNativeControls() {
 // still loading (the spinner must not vanish with the chrome).
 bool FlutterWindow::NativeOverlayTargetVisible() const {
   return native_controls_visible_ || ZapBannerShown() || QuickListShown() ||
-         NativeHudShown() || g_native_control_state.loading ||
+         NativeHudShown() || MiniProgressShown() ||
+         g_native_control_state.loading ||
          !g_native_control_state.error.empty();
 }
 
@@ -6501,6 +6625,16 @@ void FlutterWindow::UpdateNativeControlsRegion() {
           CreateRectRgn(error.left, error.top, error.right, error.bottom);
       CombineRgn(banner_region, banner_region, error_region, RGN_OR);
       DeleteObject(error_region);
+    }
+    // The mini-player's watched-progress hairline is a band of its own while the
+    // chrome is down (see MiniProgressShown): without this it is clipped away
+    // with the rest of the bottom bar.
+    if (MiniProgressShown()) {
+      const RECT progress = MiniProgressRect(rect);
+      HRGN progress_region = CreateRectRgn(progress.left, progress.top,
+                                           progress.right, progress.bottom);
+      CombineRgn(banner_region, banner_region, progress_region, RGN_OR);
+      DeleteObject(progress_region);
     }
     SetWindowRgn(native_controls_overlay_, banner_region, FALSE);
     native_controls_region_dirty_ = false;
@@ -6738,6 +6872,11 @@ void FlutterWindow::UpdateNativeControlState(
   // way when a VOD route carries a description.
   const int prev_bottom_height = BottomControlsHeight();
   const int prev_top_height = TopControlsHeight();
+  // The mini-player's progress hairline is a clip region of its own while the
+  // chrome is down (UpdateNativeControlsRegion), so its appearing/disappearing
+  // — a live route, or the duration finally arriving — has to rebuild that
+  // region or the band stays clipped until some unrelated resize.
+  const bool was_mini_progress = MiniProgressShown();
   g_native_control_state.title =
       EncodableStringArg(args, "title", g_native_control_state.title);
   g_native_control_state.is_live =
@@ -6776,6 +6915,9 @@ void FlutterWindow::UpdateNativeControlState(
       args, "positionMs", g_native_control_state.position_ms);
   g_native_control_state.duration_ms = EncodableDoubleArg(
       args, "durationMs", g_native_control_state.duration_ms);
+  if (MiniProgressShown() != was_mini_progress) {
+    native_controls_region_dirty_ = true;
+  }
   g_native_control_state.volume =
       EncodableDoubleArg(args, "volume", g_native_control_state.volume);
   g_native_control_state.selected_subtitle_id = EncodableStdStringArg(
@@ -7332,45 +7474,68 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
     const int margin = 16;
     int left = work.right - width - margin;
     int top = work.bottom - height - margin;
+    // Frameless but resizable (WS_THICKFRAME keeps the sizing borders).
+    // The style is derived **before** the pending-frame conversion below, which
+    // needs exactly this style to turn the saved window rect back into client
+    // coordinates.
+    const DWORD mini_style = static_cast<DWORD>(
+        (native_windowed_style_ &
+         ~static_cast<LONG_PTR>(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE |
+                                WS_MINIMIZE)) |
+        WS_POPUP | WS_THICKFRAME);
+    // PiP lives in the tray only: tool-window ex-style keeps it off the
+    // taskbar and out of Alt+Tab, and DeleteTab drops the button that already
+    // exists. Restored with the other windowed styles on exit.
+    const DWORD mini_ex_style = static_cast<DWORD>(
+        (native_windowed_ex_style_ | WS_EX_TOOLWINDOW) & ~WS_EX_APPWINDOW);
+
     // Re-entering PiP returns to the frame the user left it at (Dart keeps it
     // in the keychain and passes it on `setMiniPlayer`). The **width** is the
     // one we keep; the height is reshaped to the video, otherwise a frame saved
     // while the window-ratio lock was in force carried its pillarbox forever.
     if (mini_has_pending_frame_) {
-      RECT target = mini_pending_frame_;
+      const RECT saved_frame = mini_pending_frame_;
       mini_has_pending_frame_ = false;
+      // `NotifyMiniPlacement` records a **window** rect (GetWindowRect), while
+      // the dock maths below speaks in **client** coordinates. Convert once,
+      // with the style this window is about to take: the client width is the
+      // frame width minus the sizing border, and the client origin sits inside
+      // the saved frame by the same border.
+      RECT border{0, 0, 0, 0};
+      const bool has_border =
+          AdjustWindowRectEx(&border, mini_style, FALSE, mini_ex_style) != FALSE;
+      const int border_w = has_border ? border.right - border.left : 0;
+      const int border_h = has_border ? border.bottom - border.top : 0;
       MONITORINFO saved_info{};
       saved_info.cbSize = sizeof(MONITORINFO);
       if (GetMonitorInfoW(
-              MonitorFromRect(&target, MONITOR_DEFAULTTONEAREST),
+              MonitorFromRect(&saved_frame, MONITOR_DEFAULTTONEAREST),
               &saved_info)) {
         const RECT &saved_work = saved_info.rcWork;
-        width = std::min(static_cast<int>(target.right - target.left),
-                         static_cast<int>(saved_work.right - saved_work.left));
+        width = std::max(
+            1,
+            static_cast<int>(saved_frame.right - saved_frame.left) - border_w);
+        width = std::min(
+            width,
+            static_cast<int>(saved_work.right - saved_work.left) - border_w);
         height = static_cast<int>(std::lround(width / mini_aspect_));
-        const int max_height = saved_work.bottom - saved_work.top;
+        const int max_height =
+            static_cast<int>(saved_work.bottom - saved_work.top) - border_h;
         if (height > max_height) {
           height = max_height;
           width = static_cast<int>(std::lround(height * mini_aspect_));
         }
-        left = std::clamp<int>(target.left, saved_work.left,
-                               saved_work.right - width);
-        top = std::clamp<int>(target.top, saved_work.top,
-                              saved_work.bottom - height);
+        // The client origin that puts the **frame** back exactly where it was;
+        // the conversion below adds the border back. Clamping happens after the
+        // conversion, on the frame, so the window can never hang past the work
+        // area (and under the taskbar) by one border.
+        left = static_cast<int>(saved_frame.left) - border.left;
+        top = static_cast<int>(saved_frame.top) - border.top;
       }
     }
 
-    // Frameless but resizable (WS_THICKFRAME keeps the sizing borders).
-    SetWindowLongPtr(hwnd, GWL_STYLE,
-                     (native_windowed_style_ &
-                      ~(WS_OVERLAPPEDWINDOW | WS_MAXIMIZE | WS_MINIMIZE)) |
-                         WS_POPUP | WS_THICKFRAME);
-    // PiP lives in the tray only: tool-window ex-style keeps it off the
-    // taskbar and out of Alt+Tab, and DeleteTab drops the button that already
-    // exists. Restored with the other windowed styles on exit.
-    SetWindowLongPtr(hwnd, GWL_EXSTYLE,
-                     (native_windowed_ex_style_ | WS_EX_TOOLWINDOW) &
-                         ~WS_EX_APPWINDOW);
+    SetWindowLongPtr(hwnd, GWL_STYLE, mini_style);
+    SetWindowLongPtr(hwnd, GWL_EXSTYLE, mini_ex_style);
     // No caption to draw, but Windows 11 still paints its accent-coloured
     // 1 px (and slightly thicker on top) DWM border, which reads as a leftover
     // title strip and invites dragging the window by it. Remove it while the
@@ -7397,10 +7562,34 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
       const DWORD ex_style =
           static_cast<DWORD>(GetWindowLongPtr(hwnd, GWL_EXSTYLE));
       if (AdjustWindowRectEx(&adjusted, style, FALSE, ex_style)) {
-        left -= adjusted.left;
-        top -= adjusted.top;
+        // `adjusted` maps the client rect outward: its left/top are **negative**
+        // (the sizing border sits outside the client). Adding them is what moves
+        // the origin to the frame's corner; subtracting pushed the whole window
+        // one border down and right on every entry, so a PiP re-entered from a
+        // work-area corner landed flush over the taskbar instead of back on its
+        // frame ("PiP уехал вниз", reported).
+        left += adjusted.left;
+        top += adjusted.top;
         width = adjusted.right - adjusted.left;
         height = adjusted.bottom - adjusted.top;
+      }
+    }
+    // Clamp the **frame** — not the client — to the monitor's work area. The
+    // client clamp let the frame hang one border past the edge, which is how a
+    // restored PiP ended up overlapping the taskbar.
+    {
+      RECT frame = RectFrom(left, top, left + width, top + height);
+      MONITORINFO info{};
+      info.cbSize = sizeof(MONITORINFO);
+      if (GetMonitorInfoW(
+              MonitorFromRect(&frame, MONITOR_DEFAULTTONEAREST), &info)) {
+        const RECT &work_area = info.rcWork;
+        if (width > RectWidth(work_area)) width = RectWidth(work_area);
+        if (height > RectHeight(work_area)) height = RectHeight(work_area);
+        left = std::clamp<int>(left, work_area.left,
+                               work_area.right - width);
+        top = std::clamp<int>(top, work_area.top,
+                              work_area.bottom - height);
       }
     }
     SetWindowPos(hwnd, HWND_TOPMOST, left, top, width, height,
@@ -7426,6 +7615,11 @@ void FlutterWindow::SetNativeWindowMiniPlayer(bool mini) {
     g_native_control_state.open_menu = NativeMenuKind::kNone;
     g_native_control_state.info_open = false;
   } else {
+    // Save the frame while the window is still the mini one: the restore below
+    // re-applies the main-window frame, and a visit that ended without a drag
+    // (snap applied at the previous gesture's end, then straight back to the
+    // player) must still be remembered exactly as it stood.
+    NotifyMiniPlacement();
     const bool restore_fullscreen = mini_return_fullscreen_;
     mini_return_fullscreen_ = false;
     SetWindowLongPtr(hwnd, GWL_STYLE, native_windowed_style_);

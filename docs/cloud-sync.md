@@ -721,6 +721,12 @@ favorites - would be a conflict amplifier for no benefit. A keyed table writes o
 resolves per title by arrival order, and leaves a shape the panel can query later. Sizing mirrors
 favorites: 20000 entries per call, 200000 per profile.
 
+**An ignored title is not watch state.** `ignored_media` (schema v19) records "this could not play
+here" from the error panel. It stays **device-local** on purpose: the failure is usually this
+device's route to the provider, and the watch outbox cannot express "ignored" without also telling
+the cloud the title was watched. It is read only for ordering (the card bar, the unwatched filter,
+the auto-advance/Next skip walk), and a successful playback deletes the row.
+
 **The delta says "cleared" out loud.** An entry carries `position_ms`, `duration_ms` and
 `watched`; position 0 with `watched: false` means *no state* and deletes the server row. Removing
 a title from Continue watching must reach the other devices, and an absent element cannot express
@@ -768,6 +774,10 @@ library have one) and falls back to the poster cropped to the same box.
 selection (`listProfiles`/`activeProfileId`/`setProfile`), and profile-scoped
 `pullSources`/`pullMetadata`/`pullFavorites`/`pullWatchState` +
 `pushSources`/`pushMetadata`/`pushFavorites`/`pushWatchDelta`.
+`activeProfileId` falls back to the cached id on a **transport** failure (DNS, refused connection)
+instead of throwing: `HomeShell` calls it fire-and-forget from every `_loadActive`, so an offline
+device surfaced an unhandled async error for a question the cache answers. A `PostgrestException`
+(the server answered) is still rethrown, and an `Error` is not caught.
 Sources/metadata write through `SourceStore`; favorites use `AppDatabase` and are mapped between
 the credential-derived `Source.id` (local key) and the `SourceConfig` UUID (cloud key) via
 `config.build().id`. Cloud-managed source ids are tracked in secure storage so a pull replaces

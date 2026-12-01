@@ -47,7 +47,7 @@ void main() {
 
   group('shouldReconnectOnCompleted', () {
     // A clean server-side EOF maps to completed=true with buffering=false, so
-    // the buffering-gated stall watchdog can never see it — live must treat
+    // the buffering-gated stall watchdog can never see it вЂ” live must treat
     // it as a drop (parity with the Linux-native end-file drop signal).
     test('live clean EOF on the embedded/Windows path reconnects', () {
       expect(
@@ -74,7 +74,7 @@ void main() {
     test('ignored while a separate engine owns playback and the embedded '
         'player is idle (Linux native mpv / Android native Activity)', () {
       // `nativeSessionActive` is true only when the media_kit `_player` sits
-      // idle behind a separate engine — its `completed` describes a stopped
+      // idle behind a separate engine вЂ” its `completed` describes a stopped
       // engine, not the stream.
       expect(
         shouldReconnectOnCompleted(
@@ -91,7 +91,7 @@ void main() {
       // On Windows the native HWND path renders through the SAME media_kit
       // `_player` (a `vo` swap, no separate engine), so its `completed` is a
       // genuine live drop. `_PlayerScreenState` derives `nativeSessionActive`
-      // from `_separateEngineOwnsPlayback`, which excludes Windows by design —
+      // from `_separateEngineOwnsPlayback`, which excludes Windows by design вЂ”
       // so the reconnect fires (and `_reconnectLive` reopens `_player` on the
       // HWND surface).
       expect(
@@ -131,7 +131,7 @@ void main() {
       );
     });
 
-    test('Windows native HDR VOD still resumes — the HWND surface is this '
+    test('Windows native HDR VOD still resumes вЂ” the HWND surface is this '
         'same _player, so nativeSessionActive stays false', () {
       // The regression this pins: `_nativePlaybackLaunched` starts **true** on
       // Windows for every non-preview open (`_usesWindowsNativeSurface`), and
@@ -208,4 +208,88 @@ void main() {
       );
     });
   });
+  group('shouldReloadStalledLive', () {
+    test('a buffering stall waits out the stall threshold', () {
+      expect(
+        shouldReloadStalledLive(
+          buffering: true,
+          endedPending: false,
+          stalledForMs: kReconnectStallMs - 1,
+        ),
+        isFalse,
+      );
+      expect(
+        shouldReloadStalledLive(
+          buffering: true,
+          endedPending: false,
+          stalledForMs: kReconnectStallMs,
+        ),
+        isTrue,
+      );
+    });
+
+    test('healthy playback never reloads', () {
+      expect(
+        shouldReloadStalledLive(
+          buffering: false,
+          endedPending: false,
+          stalledForMs: 60000,
+        ),
+        isFalse,
+      );
+    });
+
+    test('a pending EOF reloads immediately, with no stall threshold', () {
+      // Nothing is recoverable at EOF: mpv sits at `eof-reached` and no amount
+      // of waiting produces another byte.
+      expect(
+        shouldReloadStalledLive(
+          buffering: false,
+          endedPending: true,
+          stalledForMs: 0,
+        ),
+        isTrue,
+      );
+    });
+
+    test('an EOF the min-gap suppressed is still pending on the next tick тАФ '
+        'the regression this exists for', () {
+      // The EOF listener is edge-triggered and `reconnectMinGapMs` is not, so
+      // a `completed` arriving inside the rate-limit window used to be dropped
+      // and never reconsidered: the poll read `buffering` only, which is
+      // **false** at EOF. A stream that drops again within 8 s of the previous
+      // reconnect тАФ exactly what a provider cutting the link on a timer looks
+      // like тАФ stayed dead, with no indicator and no further attempt.
+      // `_endedPending` makes it a level, like Android's sticky
+      // `PlayerUiState.ended`, so every poll re-offers it until a reload
+      // actually fires.
+      const suppressed = 1000; // well inside reconnectMinGapMs
+      expect(
+        reconnectMinGapMs(priorAttempts: 1, force: true),
+        greaterThan(suppressed),
+        reason: 'the gap really does suppress this attempt',
+      );
+      expect(
+        shouldReloadStalledLive(
+          buffering: false,
+          endedPending: true,
+          stalledForMs: suppressed,
+        ),
+        isTrue,
+        reason: 'the watchdog must keep offering it, not drop it',
+      );
+    });
+
+    test('an EOF outranks the buffering clock rather than waiting on it', () {
+      expect(
+        shouldReloadStalledLive(
+          buffering: true,
+          endedPending: true,
+          stalledForMs: 0,
+        ),
+        isTrue,
+      );
+    });
+  });
+
 }

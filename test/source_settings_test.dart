@@ -459,12 +459,15 @@ void main() {
       tester,
     ) async {
       // Normal is the default, so a source that returns to it must serialize
-      // exactly as it did before the setting existed.
+      // exactly as it did before the setting existed. The cycle is
+      // low -> normal -> high -> max -> low, so from Normal it takes the full
+      // four taps to come back.
       final store = await mount(tester, config);
       await tapTile(tester, store); // normal -> high
-      await tapTile(tester, store); // high -> low
-      expect((await store.list()).single.bufferPresetName, 'low');
+      await tapTile(tester, store); // high -> max
+      expect((await store.list()).single.bufferPresetName, 'max');
 
+      await tapTile(tester, store); // max -> low
       await tapTile(tester, store); // low -> normal
       final saved = (await store.list()).single;
       expect(saved.bufferPresetName, 'normal');

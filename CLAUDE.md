@@ -725,7 +725,9 @@ dragging a name sort or reading as ancient is worse than admitting the provider 
   Don't guess from stream duration (an HLS live window looks finite). Live = no seek bar.
 - **Secrets must never reach logs, on-screen errors, or exported diagnostics.** Provider URLs and
   errors carry credentials. Use `redactUrl` (`lib/data/net.dart`) for any URL that goes into an
-  error/log, and `redactText` (same file) for free-form text that may *embed* a URL — it also
+  error/log, and `redactText` (same file) for free-form text that may *embed* a URL — it redacts
+  **every** URL in the text, not just the first (a line quoting the requested and the redirected
+  address), and also
   scrubs credential-shaped *path* segments (`/live/user/pass/1.ts`): token/long-shaped segments,
   plus the two segments right after an IPTV route keyword (`live|movie|movies|series|timeshift|play`)
   regardless of length (the stream id/filename stays), which `redactUrl`'s query-focused redaction
@@ -969,6 +971,10 @@ the connect form. **Read docs/cloud-sync.md before touching sync, pairing, profi
   push time) because the cloud has no catalogue; the push omits unknown values and the server
   preserves them field-wise, so an older build can never blank another device's snapshot. The
   panel's **History** tab reads it with landscape (16:9) thumbnails, preferring the backdrop.
+  **`ignored_media` (schema v19) is deliberately not part of this sync**: "this failed to open on
+  this device" is not "watched", and pushing it would hide the title on every device. It stays
+  local, is read only for ordering (card bar, unwatched filter, the skip walk), and a successful
+  playback deletes it.
 - **No tombstones in `profiles.favorites`, deliberately — don't add keys to that element shape.**
   A removal drops the element outright. Tombstones only pay off in a "changes since T" sync; this
   pull **mirrors** the profile, so an absent favorite is already a deletion on every device. More
@@ -1127,7 +1133,11 @@ position, the same row the alphabetical read would have shown. Pinned by `persis
 
 ## Database migrations
 
-`AppDatabase` is at `schemaVersion = 18` (v18: **favorites are per profile** — `profile_id` joins the
+`AppDatabase` is at `schemaVersion = 19` (v19: `ignored_media`, the titles a user marked **ignore** on
+the player's error panel — local-only and deliberately **not** cloud-synced (a failed open is usually
+this device's route, so pushing it would mark the title watched everywhere), treated like a finished
+title for ordering: full card bar, skipped by the unwatched filter, stepped over by auto-advance and
+Next; a successful playback clears it; v18: **favorites are per profile** — `profile_id` joins the
 primary key of `favorites` and `favorites_outbox`, so two profiles holding a source with the same id
 no longer share one set of stars; SQLite cannot alter a primary key, so both tables are rebuilt
 (the owning index is dropped first — index names are global, and the rename would otherwise keep
@@ -1707,7 +1717,13 @@ embedded `media_kit_video`, HDR tone-mapped to SDR.
   playlist that mpv accepts as live, so no error event ever fires and the watchdog would reload the
   dead URL forever. `_reconnectLive` probes the manifest (`_liveManifestUnavailable`, HLS only,
   bounded, fails soft to "available") and calls `channelUp()` when the marker is present and
-  `autoSwitch.enabled || random`; outside a zapping mode the ordinary reconnect stands. **The
+  `autoSwitch.enabled || random`; outside a zapping mode the ordinary reconnect stands. **A clean
+  EOF on the Dart watchdogs is a level, not an edge**: `_endedPending` is set by the `completed`
+  listener and cleared only when a reload actually fires (or the stream is replaced), because the
+  event is edge-triggered while `reconnectMinGapMs` is not — an EOF inside the rate-limit window was
+  dropped and never retried, and the poll only read `buffering` (false at EOF), so the stream stayed
+  dead silently. The poll uses `shouldReloadStalledLive` (ended = threshold 0) and the reconnect line
+  carries `kind=ended|buffering|error` + `ahead=<ms>`. **The
   Windows native Back ladder skips its hide-controls rung while reconnecting** - the pinned chrome
   is re-shown by the paused-media rule, so Escape would hide it forever and never exit; menu/info
   still close first and then Back exits.
@@ -1942,7 +1958,10 @@ embedded `media_kit_video`, HDR tone-mapped to SDR.
   `completed` cascading and `_steppingVod` stops it racing a manual step on the single provider
   connection. The rule is pure (`lib/player/next_video_policy.dart`, `nextVideoActionFor`), with the
   **finished check ordered before the resume check** — a finished title has no resume row by
-  construction, so the wrong order would replay it instead of stepping past. A resumed sibling seeks
+  construction, so the wrong order would replay it instead of stepping past. **The player's Next
+  button runs the same walk** (`firstVodStepIndex`): a manual forward step also steps over a finished
+  sibling and resumes a partly-watched one, so the setting is not auto-play-only; Previous stays
+  literal. A resumed sibling seeks
   through `_pendingEmbeddedResume` (so embedded + Windows native; the Linux-native mpv process can't
   be reached, same as the manual step). The rail's `onResume` now passes `_movieSiblings` so a film
   started from Continue watching carries a session and can advance too. Pinned by

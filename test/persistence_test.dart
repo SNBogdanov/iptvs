@@ -635,6 +635,51 @@ void main() {
       await db.close();
     });
 
+    test('an ignored title counts as done without being watched', () async {
+      // The error panel's Ignore (schema v19). It must be local: a failed open
+      // is this device's route, so the cloud must not be told the film was
+      // watched — but locally the title is done (filtered, stepped over).
+      final db = await AppDatabase.openAt(dbPath());
+      await db.markMediaIgnored('src1', ContentKind.movie, 'm1');
+
+      expect(await db.readIgnoredIds('src1', ContentKind.movie), {'m1'});
+      expect(await db.readWatchedIds('src1', ContentKind.movie), isEmpty);
+      expect(await db.readFavoritesOutbox(), isEmpty);
+      expect(await db.readWatchOutbox(), isEmpty);
+
+      // A real session (ten seconds is the in-progress floor) clears it: the
+      // title plays now, so it is ordinary again.
+      await db.savePlaybackPosition(
+        'src1',
+        ContentKind.movie,
+        'm1',
+        position: const Duration(seconds: 30),
+        duration: const Duration(minutes: 50),
+      );
+      expect(await db.readIgnoredIds('src1', ContentKind.movie), isEmpty);
+      await db.close();
+    });
+
+    test('an ignored title survives a media refresh', () async {
+      final db = await AppDatabase.openAt(dbPath());
+      const item = MediaItem(id: 'm1', title: 'One', kind: ContentKind.movie);
+      await db.replaceMediaLibrary(
+        'src1',
+        ContentKind.movie,
+        const [],
+        const [item],
+      );
+      await db.markMediaIgnored('src1', ContentKind.movie, 'm1');
+      await db.replaceMediaLibrary(
+        'src1',
+        ContentKind.movie,
+        const [],
+        const [item],
+      );
+      expect(await db.readIgnoredIds('src1', ContentKind.movie), {'m1'});
+      await db.close();
+    });
+
     test(
       'cross-source read skips favorites whose channel is uncached',
       () async {

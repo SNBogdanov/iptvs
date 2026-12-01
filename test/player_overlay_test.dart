@@ -55,6 +55,7 @@ void main() {
     VoidCallback? onPreviousEntry,
     VoidCallback? onNextEntry,
     bool touch = false,
+    bool miniPlayer = false,
     GlobalKey<EmbeddedPlayerControlsState>? controlsKey,
   }) async {
     // Size the whole test surface (not a nested SizedBox) so the overlay fills
@@ -105,6 +106,7 @@ void main() {
               onCycleAspect: () async {},
                   onPinAspect: (_) async {},
               onToggleFullscreen: onToggleFullscreen ?? () {},
+              miniPlayer: miniPlayer,
             ),
           ),
         ),
@@ -1527,6 +1529,106 @@ void main() {
     });
   });
 
+  // The picture-in-picture window's watched-progress hairline (VOD/series
+  // only). The window spends most of its time with the mini bar auto-hidden,
+  // so the line — not the bar — is what the user actually judges progress by.
+  group('picture-in-picture progress hairline', () {
+    testWidgets('VOD draws it at the playback fraction, at the bottom edge', (
+      tester,
+    ) async {
+      await pumpOverlay(
+        tester,
+        isLive: false,
+        miniPlayer: true,
+        state: const PlayerState(
+          playing: true,
+          position: Duration(seconds: 30),
+          duration: Duration(seconds: 120),
+        ),
+      );
+
+      final bar = find.byKey(kMiniProgressBarKey);
+      expect(bar, findsOneWidget);
+      final size = tester.getSize(bar);
+      expect(size.height, 3);
+      expect(size.width, 1000);
+      // The very bottom edge of the window: no margin, no padding.
+      expect(tester.getBottomLeft(bar).dy, 720);
+
+      final fill = tester.widget<FractionallySizedBox>(
+        find.descendant(of: bar, matching: find.byType(FractionallySizedBox)),
+      );
+      expect(fill.widthFactor, closeTo(0.25, 1e-9));
+    });
+
+    testWidgets('it survives the mini bar auto-hiding', (tester) async {
+      await pumpOverlay(
+        tester,
+        isLive: false,
+        miniPlayer: true,
+        state: const PlayerState(
+          playing: true,
+          position: Duration(seconds: 60),
+          duration: Duration(seconds: 120),
+        ),
+      );
+      expect(find.byKey(kMiniProgressBarKey), findsOneWidget);
+
+      // Past the 3 s mini-bar hide delay: the transport row fades out, the
+      // progress line stays — that is the state the window sits in.
+      await tester.pump(const Duration(seconds: 4));
+
+      expect(find.byKey(kMiniProgressBarKey), findsOneWidget);
+      final fill = tester.widget<FractionallySizedBox>(
+        find.descendant(
+          of: find.byKey(kMiniProgressBarKey),
+          matching: find.byType(FractionallySizedBox),
+        ),
+      );
+      expect(fill.widthFactor, closeTo(0.5, 1e-9));
+    });
+
+    testWidgets('live has no hairline — there is no timeline', (tester) async {
+      await pumpOverlay(
+        tester,
+        isLive: true,
+        miniPlayer: true,
+        state: const PlayerState(playing: true, duration: Duration(hours: 2)),
+      );
+
+      expect(find.byKey(kMiniProgressBarKey), findsNothing);
+    });
+
+    testWidgets('an unknown duration hides it rather than guessing', (
+      tester,
+    ) async {
+      await pumpOverlay(
+        tester,
+        isLive: false,
+        miniPlayer: true,
+        state: const PlayerState(playing: true),
+      );
+
+      expect(find.byKey(kMiniProgressBarKey), findsNothing);
+    });
+
+    testWidgets('the full-size player never draws it', (tester) async {
+      // `miniPlayer: false` is the ordinary window/fullscreen chrome, which has
+      // the real scrubber — the hairline belongs to PiP alone.
+      await pumpOverlay(
+        tester,
+        isLive: false,
+        state: const PlayerState(
+          playing: true,
+          position: Duration(seconds: 30),
+          duration: Duration(seconds: 120),
+        ),
+      );
+
+      expect(find.byKey(kMiniProgressBarKey), findsNothing);
+    });
+  });
+
   // The two device-wide chrome preferences (Settings → "Clock in the player" /
   // "Playback time in the player"). Read from the notifier synchronously, so a
   // test flips the notifier and rebuilds — there is no listener to pump.
@@ -1751,6 +1853,57 @@ void main() {
       await tester.pump();
 
       expect(timeLabel, findsNothing);
+    });
+  });
+
+  group('the playback error panel', () {
+    Future<void> pumpError(
+      WidgetTester tester, {
+      VoidCallback? onIgnore,
+      VoidCallback? onRetry,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: PlayerErrorOverlay(
+              message: 'Failed to open the stream',
+              onBack: () {},
+              onRetry: onRetry ?? () {},
+              onIgnore: onIgnore,
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+    }
+
+    testWidgets('VOD offers Ignore beside Retry and Back', (tester) async {
+      var ignored = 0;
+      var retried = 0;
+      await pumpError(
+        tester,
+        onIgnore: () => ignored++,
+        onRetry: () => retried++,
+      );
+
+      expect(find.text('Back'), findsOneWidget);
+      expect(find.text('Retry'), findsOneWidget);
+      await tester.tap(find.text('Ignore'));
+      expect(ignored, 1);
+      expect(retried, 0);
+      await tester.tap(find.text('Retry'));
+      expect(retried, 1);
+    });
+
+    testWidgets('the Ignore action is absent when the route has none', (
+      tester,
+    ) async {
+      // Live routes pass no `onIgnore`: there is no watched notion to mark and
+      // no sibling to step to, so the button must not appear at all.
+      await pumpError(tester);
+
+      expect(find.text('Ignore'), findsNothing);
+      expect(find.text('Retry'), findsOneWidget);
     });
   });
 }

@@ -360,9 +360,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               icon: Icons.replay_circle_filled_outlined,
               title: 'Next video already watched',
               subtitle:
-                  'What auto-play does with a title you have seen before: '
-                  'resume a partly-watched one and skip a finished one, or '
-                  'always start it over. Applies only while auto-play is on.',
+                  'What a title you have seen before does when playback moves '
+                  'on to it: resume a partly-watched one and skip a finished '
+                  'one, or always start it over. Applies to auto-play and to '
+                  'the Next button in the player.',
               trailing:
                   (_nextBehavior ?? NextVideoPlayedBehavior.resumeOrSkip).label,
               onTap: _cycleNextBehavior,

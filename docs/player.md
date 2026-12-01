@@ -760,16 +760,23 @@ covers API 26–34, which is most phones in use.
 ## Buffer presets
 
 Buffering depth is a per-source choice (`SourceConfig.settings['bufferPreset']`:
-`low`/`normal`/`high`, absent meaning normal), edited in **Source settings → Playback buffer**.
-It exists because the right depth is a property of the *link*, not of the app: a clean wired
-connection wants short buffers and instant zapping, a flaky or throttled one wants depth, and one
-default cannot serve both.
+`low`/`normal`/`high`/`max`, absent meaning normal), edited in **Source settings → Playback
+buffer**. It exists because the right depth is a property of the *link*, not of the app: a clean
+wired connection wants short buffers and instant zapping, a flaky or throttled one wants depth, and
+one default cannot serve both.
 
-Three presets rather than raw millisecond fields, deliberately. Four interacting durations is a
-knob people copy out of forum posts, and an invalid combination — a resume threshold above the
+A small set of presets rather than raw millisecond fields, deliberately. Four interacting durations
+is a knob people copy out of forum posts, and an invalid combination — a resume threshold above the
 stall watchdog's patience — is a reconnect loop we would then have to explain. The preset is also
 the only unit both engines can agree on: ExoPlayer takes four `LoadControl` durations, mpv takes
 cache seconds and a byte cap, and neither maps onto the other's numbers.
+
+`max` ("Extra large") is the deepest cushion and the **only** preset that also bounds the buffer in
+bytes on ExoPlayer (`Durations.targetBufferBytes`, 64 MiB): with `prioritizeTimeOverSizeThresholds`
+left on, a two-minute ceiling is bounded only by duration × bitrate — ~300 MB on a 20 Mbps channel,
+on a 2 GiB TV box. Its byte cap makes the loader stop at whichever limit binds first, exactly as
+the mpv side is bounded by media_kit's `demuxer-max-bytes`. Every earlier preset is byte-for-byte
+unchanged (`C.LENGTH_UNSET`), pinned by `ExoBufferPolicyTest` for any future preset too.
 
 ### Only the sustained cushion moves
 
@@ -1354,7 +1361,16 @@ opening PiP from a fullscreen window on an ultrawide display pillarboxed a 16:9 
 `WM_SIZING` preserves the ratio, the bars survived every resize. Taking the stream's *coded* size
 instead was the next wrong answer: providers report frames like 720×576 or 704×576 (1.22–1.25) for
 16:9 pictures, which produced letterbox bars above and below. A PiP frame saved by an older build is
-reshaped to the current ratio on the way in. **The native drag request has its own message id.** It used to share
+reshaped to the current ratio on the way in. **The saved frame is a *window* rect; the dock maths is
+in *client* coordinates.** `miniPlacementChanged` records `GetWindowRect`, while entry sizes the
+window from client numbers and grows them by `AdjustWindowRectEx`. Two bugs lived in that
+conversion and are fixed together: feeding the frame in directly grew the window by the sizing
+border twice ("restores PiP slightly off"), and the conversion **subtracted** `AdjustWindowRectEx`'s
+`left`/`top`, which are *negative* — so every entry moved the whole window one border down and right,
+and a corner-snapped PiP drifted until it sat over the taskbar ("PiP уехал вниз"). The frame is now
+converted to client coordinates once (adding the border deltas back), and the clamp applies to the
+**frame**, not the client, so the window can never hang past the work area by a border. **The native
+drag request has its own message id.** It used to share
 `WM_APP + 0x50` with the tray-icon callback, and the tray branch is handled before the message
 switch — so the video surface's `kMiniDragStartMessage` was swallowed by the tray handler and the
 window could not be dragged by its picture on the native surface at all (the "PiP does not drag"
@@ -1370,6 +1386,15 @@ side drag resizes the whole window — and the bar **auto-hides while playing**,
 video-only PiP; mouse movement over the video (the surface posts the same reveal message the full
 player uses) or any tap brings it back, and paused playback keeps it up. The previous pin state
 is restored on exit.
+**A watched-progress hairline sits on the bottom edge of the PiP window in VOD/catch-up** — no
+numbers, just a three-pixel line (dark track, accent fill): the GDI overlay draws it at the client's
+bottom edge on the native Windows surface, the shared Flutter overlay's mini path draws the same
+thing (`kMiniProgressBarKey`) on the embedded surface. It is deliberately **outside** the
+auto-hiding bar: the floating window spends most of its time video-only, and "how far in" is exactly
+what the user wants to judge then. Live has no timeline, so the line is absent, and it stays hidden
+until the stream reports a duration. Being the bottom-most three pixels it never takes the drag: the
+native overlay is `WS_EX_TRANSPARENT` while the chrome is down, and the Flutter copy is wrapped in an
+`IgnorePointer` so the picture underneath keeps moving the window.
 The custom drag snaps **live**: within ~14 px of a work-area edge the frame is pulled onto that
 edge, and the grab offset is deliberately *not* re-anchored on a snap, so pulling away detaches
 after those ~14 px instead of sticking forever. The offset is re-anchored only when a true outer
@@ -2096,7 +2121,11 @@ instead of only while the mouse is moving. **Windows' GDI overlay now draws the 
 HUD** (`NativeHudShown` / `NativeHudClockRect` / `NativeHudTimeRect` / `NativeHudNameRect`): the
 clock and VOD readout as before, plus the top-left name pill from `showChannelName` +
 `NativeControlState.title` (the channel name on live, the title on VOD/catch-up), left-aligned with
-the name's band capped at 60% of the width so it can never reach the clock. **Android Compose now
+the name's band capped at 60% of the width so it can never reach the clock. Its text is drawn with a
+**symmetric inset** (`text + 2 × 9 px`, text rect inset by 9 each side), mirroring the Flutter pill's
+`EdgeInsets.symmetric(horizontal: 8)` — drawing `DT_LEFT` against the pill itself put the whole
+padding on the right, so the title sat flush against the rounded left corner ("text shifted left
+inside the black box", reported). **Android Compose now
 does the same** (`PersistentHud` draws the name pill from `PlayerUiState.showChannelName`, and the
 top-bar title is gated on the same flag); iOS and the Linux Lua OSD still apply the preferences to
 their chrome badge/readout only, so their persistent HUDs remain outstanding.
@@ -2169,8 +2198,14 @@ double-tap window before toggling the chrome; that is the standard cost of the
 gesture, not a regression. The shared Flutter overlay does the same for **touch
 only**, through `onDoubleTapDown` (the position) + `onDoubleTap` (the action).
 **On Windows a double click keeps its old meaning — toggle fullscreen** — on
-both surfaces (the Flutter overlay hands it to `onToggleFullscreen`; the GDI
-overlay never had a double-click action and still doesn't). Asked for
+both surfaces (the Flutter overlay hands it to `onToggleFullscreen`). The
+native video surface now answers it too: it is a child HWND covering the Flutter
+view, so on VOD (which opens there) the gesture never reached the overlay and
+only live — usually the embedded SDR preview — reacted, reported as "double
+click does nothing in a film". `NativeVideoSurfaceWndProc` handles
+`WM_LBUTTONDBLCLK` (the class carries `CS_DBLCLKS`) by posting the same
+`fullscreen` command the GDI button sends; the mini-player is excluded, because
+there a press picks the window up. Asked for
 explicitly: the desktop gesture was in use, and the setting is a touch
 gesture.
 
@@ -2327,14 +2362,27 @@ up while loading even with the chrome hidden. It covers VOD and a live stream's 
 **The same surface owns the VOD error, because nothing else can show it.** A failed open mirrors
 `_error` to the overlay (`error` on `setControlState`, redacted at the source — media_kit's text
 embeds the stream URL, whose path carries provider credentials) and the overlay draws a centred
-panel: **"Playback error"**, up to three wrapped lines of the message, and a **Retry** button
-(`NativeErrorRect` / `NativeErrorRetryRect` / `PaintNativeError`). Retry is a real hit target
+panel: **"Playback error"**, up to three wrapped lines of the message, and **Ignore / Retry** buttons
+(`NativeErrorRect` / `NativeErrorRetryRect` / `NativeErrorIgnoreRect` / `PaintNativeError`). Retry is a
+real hit target
 (`NativeControlCommandFromPoint` returns `retry`, which Dart maps to `_open()` — the same re-open the
 Flutter overlay's Retry performs) and the panel also takes **OK/Enter/Space** so a remote can recover;
 Back still exits. It is a region band like the loading pill, the overlay stays up while it is shown,
 and — unlike the loading pill, which is decoration — the overlay drops `WS_EX_TRANSPARENT` so the
 button is clickable even with the chrome hidden. The Flutter `PlayerErrorOverlay` remains the
 surface for the embedded paths.
+
+**Ignore is the third answer, and it is VOD-only.** A title that 404s on this device is not one the
+user wants offered again, but it is also not "watched": a failed open is usually this device's route
+to the provider, so the fact must not ride the profile to every other device. `ignored_media`
+(schema v19, local-only, never in the watch outbox) records it; the card then draws like a finished
+one, the "unwatched" filter and "jump to first unwatched" skip it, and both auto-advance and the
+Next button step over it (`fullyWatched: watched || ignored` in the policy call). A successful
+playback clears the mark again (`savePlaybackPosition`), so a transient network failure does not hide
+a title forever. Pressing Ignore steps to the next playable sibling through the same resolve-first
+walk, and closes the player when nothing follows — leaving the same error on screen for a title
+already marked would be a dead end. Live has no such button: there is no "watched" notion and no
+sibling to step to.
 
 ### The clock badge's regional format
 
@@ -3182,6 +3230,12 @@ buttons beside it.
   of stepping past it. The enum owns the opaque `storageValue` and the tile's `label`; the store
   (`AppSettingsStore.autoPlayNextVideo` / `nextVideoPlayedBehavior`) carries them without interpreting
   them, so this stays the same shape as `VodCardOrientation`.
+- **The manual Next button shares the walk.** `_stepVodEntry` forward uses
+  `firstVodStepIndex` with the same `nextVideoActionFor` decisions, so a finished sibling is stepped
+  over and a partly-watched one resumes; the setting is **not** auto-play-only (the tile said so and
+  the button ignored it — reported as "next ignored skip watched" right after a title failed to
+  open, when Next is the only way forward). Previous stays a literal move: "the one before this",
+  never a skip. `firstVodStepIndex` walks forward only and answers null at the end of the list.
 - **Both settings are device-wide and stored keychain-side, never on `SourceConfig.settings`** — the
   source blob rides the cloud, and a per-source playback preference would push a rewrite and hand a
   paired device the television's taste. `channel_list_screen._playMedia` reads them once at open and
@@ -4442,8 +4496,17 @@ caller wired `PlayerScreen.resolveAgain` (Stalker `create_link` tokens are singl
 portal-side kill leaves the original URL permanently dead; falls back to the original URL when
 unwired or the resolve fails). **On a zapping session, `resolveAgain` is `zap.resolveCurrent()` and
 re-resolves the channel currently on screen, not the route's launch channel** — see "Live zapping"
-above, including why the watchdog stands down entirely while a zap is settling. **Four independent
-watchdogs** because the platforms play through different stacks:
+above, including why the watchdog stands down entirely while a zap is settling. **A clean EOF is a
+*level*, not an edge.** The `completed` listener and [reconnectMinGapMs] were mismatched: the event
+is edge-triggered while the gap is not, so an EOF arriving inside the rate-limit window (a provider
+cutting the link on a timer) was dropped and never reconsidered, and the buffering-gated poll only
+read `buffering`, which is **false** at EOF — the stream stayed dead with no indicator and no
+further attempt. Dart now keeps `_endedPending`, cleared only when a reload actually fires or the
+stream is replaced, and the poll treats `buffering || endedPending` as stalled, with the ended case
+at threshold 0 (`shouldReloadStalledLive`, pinned in `reconnect_policy_test.dart`). The reconnect
+line carries `kind=ended|buffering|error` and `ahead=<ms>` (durations only, no URL), so an export
+can tell a cushion that was never built from one built and drained. **Four independent watchdogs**
+because the platforms play through different stacks:
 
 - **Android** in `HdrPlayerActivity` (its 500ms progress ticker watches `PlayerUiState`;
   ExoPlayer network errors that leave it idle trigger an immediate reconnect). **It watches three

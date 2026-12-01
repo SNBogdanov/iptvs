@@ -163,6 +163,14 @@ class ZapBannerState {
   bool get outlivesTimer => digits.isNotEmpty || message != null;
 }
 
+/// Key of the picture-in-picture watched-progress hairline (see
+/// [EmbeddedPlayerControls.miniPlayer] and `_miniOverlay`).
+///
+/// The bar carries no text on purpose — no numbers, just a line — which leaves
+/// nothing for a test to find it by. Exposed for the widget test rather than
+/// reaching into private widget types.
+const Key kMiniProgressBarKey = ValueKey('mini-player-progress');
+
 /// Embedded media_kit presentation. Playback lifecycle and platform handoff
 /// stay in [PlayerScreen]; this widget only describes the visible controls.
 class PlayerVideoSurface extends StatefulWidget {
@@ -1627,7 +1635,73 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
             ),
           ),
         ),
+        // Painted **after** the bar so it sits at the very bottom edge, and
+        // outside the auto-hide: see [_miniProgressBar].
+        if (!widget.isLive) _miniProgressBar(),
       ],
+    ),
+  );
+
+  /// Watched-progress hairline along the bottom edge of the picture-in-picture
+  /// window (VOD/series only — live has no timeline).
+  ///
+  /// Deliberately independent of the auto-hiding mini bar: the bar exists to
+  /// answer "how much is left" at a glance, which is exactly the state the
+  /// floating window spends most of its time in (the chrome hides 3 s after
+  /// playback starts). No text: the mini window is far too small for a time
+  /// readout, and a three-pixel line already tells "half way through" from
+  /// "just started". It mirrors the native Windows mini-player's bar
+  /// (`kNativeMiniProgressHeight` in `flutter_window.cpp`), so both surfaces
+  /// look the same; that one is gated on the title having a known duration,
+  /// which is the same rule as [Duration.zero] here.
+  Widget _miniProgressBar() => Positioned(
+    left: 0,
+    right: 0,
+    bottom: 0,
+    // The picture is this window's drag handle, so the bar must never take the
+    // gesture — the drag layer underneath has to keep receiving it.
+    child: IgnorePointer(
+      child: StreamBuilder<Duration>(
+        stream: widget.controls.stream.position,
+        initialData: widget.controls.state.position,
+        builder: (context, positionSnapshot) => StreamBuilder<Duration>(
+          stream: widget.controls.stream.duration,
+          initialData: widget.controls.state.duration,
+          builder: (context, durationSnapshot) {
+            final duration = durationSnapshot.data ?? Duration.zero;
+            // Unknown duration (still probing, or a stream that never reports
+            // one) means no timeline to draw.
+            if (duration <= Duration.zero) return const SizedBox.shrink();
+            final position = positionSnapshot.data ?? Duration.zero;
+            final progress =
+                (position.inMilliseconds / duration.inMilliseconds).clamp(
+                  0.0,
+                  1.0,
+                );
+            return SizedBox(
+              key: kMiniProgressBarKey,
+              height: 3,
+              child: Stack(
+                children: [
+                  const Positioned.fill(
+                    child: ColoredBox(color: Color(0xFF262A35)),
+                  ),
+                  Positioned.fill(
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: FractionallySizedBox(
+                        widthFactor: progress,
+                        heightFactor: 1,
+                        child: const ColoredBox(color: AppColors.accent),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          },
+        ),
+      ),
     ),
   );
 
@@ -3731,11 +3805,17 @@ class PlayerErrorOverlay extends StatelessWidget {
   final VoidCallback onBack;
   final VoidCallback onRetry;
 
+  /// Marks the title ignored and moves on. Null on a live route, where there is
+  /// no "watched" notion and nothing to step to — the button is then absent
+  /// rather than disabled.
+  final VoidCallback? onIgnore;
+
   const PlayerErrorOverlay({
     super.key,
     required this.message,
     required this.onBack,
     required this.onRetry,
+    this.onIgnore,
   });
 
   @override
@@ -3765,6 +3845,12 @@ class PlayerErrorOverlay extends StatelessWidget {
                 icon: const Icon(Icons.arrow_back),
                 label: const Text('Back'),
               ),
+              if (onIgnore case final ignore?)
+                FilledButton.icon(
+                  onPressed: ignore,
+                  icon: const Icon(Icons.visibility_off_outlined),
+                  label: const Text('Ignore'),
+                ),
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),

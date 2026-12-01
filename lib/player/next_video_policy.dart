@@ -89,3 +89,27 @@ NextVideoAction nextVideoActionFor({
   return hasResume ? NextVideoAction.resume : NextVideoAction.playFromStart;
 }
 
+/// The first index at or after [from] whose decision is not
+/// [NextVideoAction.skip], or null when the walk reaches the end of the list.
+///
+/// The shared walk behind every "move on to the next one" path: auto-advance at
+/// the end of a title and the player's **Next** button both step over finished
+/// siblings under [NextVideoPlayedBehavior.resumeOrSkip]. Forward only, by
+/// design — the end of the list is an answer, not an error, and a wrap would
+/// turn "next episode" into "season restart". Previous does not use it: that is
+/// a literal move to the one before, not an advance.
+///
+/// [actionFor] is awaited per candidate in order, so a caller can read that
+/// candidate's watched/resume state lazily and stop consulting the database as
+/// soon as a playable sibling is found.
+Future<int?> firstVodStepIndex({
+  required int length,
+  required int from,
+  required Future<NextVideoAction> Function(int index) actionFor,
+}) async {
+  for (var index = from; index < length; index++) {
+    if (await actionFor(index) != NextVideoAction.skip) return index;
+  }
+  return null;
+}
+

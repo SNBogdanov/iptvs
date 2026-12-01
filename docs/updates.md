@@ -290,6 +290,18 @@ a manual install leaves the user to open it from the shortcut. The wizard's `Fil
 close the app by hand - the question the MSI now answers itself. A first-time install and the silent
 updater path find no process and pay nothing (the close action is a no-op).
 
+**One running instance per Windows session, and the updater's relaunch wins.** Nothing used to stop
+a second `iptvs.exe` opening the same SQLite file and image-cache index — the reported shape was
+"database is locked" while setting WAL and on `BEGIN IMMEDIATE` at boot, then the cache-index rename
+failing because "another process" held it, one second apart. The runner now claims a session-local
+named mutex (`Local\SNBogdanov.iptvs.SingleInstance`, this fork's own name so it can never hand off
+to an upstream build installed beside it) before COM or the engine start. A second launch finds the
+primary's main window — tagged with a window property, since the class is Flutter's stock one — and,
+if it answers `WM_NULL` within a second, restores it, brings it to the front and exits **0**; the
+updater reads a non-zero early exit of the process it relaunched as a failed update. If the old
+process is still tearing down, the launch keeps waiting for the mutex (90 s, `WAIT_ABANDONED`
+included) rather than handing off to a dying window. `windows/runner/single_instance.{h,cpp}`.
+
 **`CloseMessage` is `no`, and that is load-bearing.** With `yes` the extension pops a modal message
 box from a custom action; Windows Installer cannot show it when the install runs elevated or
 silently and aborts with **error 2803**, which is exactly what both paths do — the in-app updater

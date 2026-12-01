@@ -11,7 +11,83 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.7] - 2026-12-01
+
+### Added
+
+- **The picture-in-picture window shows how far the film is, at a glance.** A three-pixel
+  watched-progress line (dark track, accent fill, no numbers) is pinned to the bottom edge in
+  VOD/series playback — drawn natively on the Windows surface and by the Flutter mini overlay on
+  the embedded one — so progress is readable after the mini bar has auto-hidden. Live has no
+  timeline, so the line is absent there, and it stays hidden until a duration is known; it never
+  takes the drag gesture.
+
+- **A failed title can be marked "ignore" and stepped over.** The player's error panel now offers
+  **Ignore** next to Retry (VOD/series only): the title is counted as done locally — its card draws
+  complete, the unwatched filter and "jump to first unwatched" skip it, and Next/auto-advance step
+  over it — and the player moves on to the next playable sibling (or closes when nothing follows).
+  The mark is **device-local, not synced**: a 404 here is usually this device's route to the
+  provider, and a successful playback clears it again. Schema v19 (`ignored_media`).
+
+- **An "Extra large" buffer preset.** A fourth depth (`max`, mpv `cache-secs=60`, ExoPlayer 60 s
+  min / 120 s max, iOS 60 s) for a link that still stalls on "Large". It is the only preset that
+  also caps the buffer in bytes on ExoPlayer (64 MiB), because with time-over-size prioritisation a
+  two-minute ceiling is bounded only by duration × bitrate — hundreds of megabytes on a 2 GiB box.
+  Every earlier preset is byte-for-byte unchanged.
+
+- **One iptvs per Windows session.** A second launch brings the running window to the front and
+  exits instead of opening the same SQLite file and image-cache index again — the reported shape was
+  "database is locked" at boot and the cache-index rename failing. The updater's relaunch wins: a
+  launch that finds the old process still tearing down waits for the mutex.
+
 ### Fixed
+
+- **Double click toggles fullscreen in VOD too.** The native Windows video surface is a child HWND
+  that covers the Flutter view, and it had no double-click handler at all: the gesture worked for
+  live (usually played on the embedded surface, where the Flutter overlay owns it) but did nothing
+  in a film, which opens natively. The surface now answers `WM_LBUTTONDBLCLK` (class carries
+  `CS_DBLCLKS`) with the same `fullscreen` command the GDI button sends; the mini-player is
+  excluded because a press there picks the window up.
+
+- **The name pill's text is no longer flush against its left edge.** The pill is sized
+  `text + 18 px` and the title was drawn with `DT_LEFT` against the pill itself, so the whole
+  padding sat on the right and the text touched the rounded corner — reported as "the text inside
+  the black box is shifted left". The text now has a symmetric 9 px inset, matching the Flutter
+  pill's padding.
+
+- **Re-entering the mini-player lands exactly where it was left.** `miniPlacementChanged` saves a
+  **window** rect (`GetWindowRect`), but entry sizes the window from **client** numbers and grows
+  them by `AdjustWindowRectEx`, so the saved frame was treated as a client size and its origin was
+  off by the sizing border. Worse, the conversion **subtracted** the border deltas, which are
+  negative, so every entry moved the whole window one border down and right — a corner-snapped PiP
+  drifted until it sat over the taskbar. The frame is converted to client coordinates once (adding
+  the deltas back), and the work-area clamp now applies to the **frame**, so it cannot hang past the
+  edge by a border.
+
+- **The player's Next button honours "Next video already watched".** Manual forward steps walked to
+  the literal neighbour and played it from the top, so a finished episode was replayed and a
+  partly-watched one restarted — the setting only applied to auto-play, which is exactly useless
+  when a title fails to open and Next is the only way forward (reported). Forward steps now run the
+  same `firstVodStepIndex` walk as auto-advance: finished siblings are stepped over and
+  partly-watched ones resume. Previous stays a literal move.
+
+- **A live stream that ends cleanly is retried even when the rate limit suppressed the first
+  attempt.** The `completed` event was edge-triggered while the reconnect gap was not, so an EOF
+  arriving inside the window — exactly what a provider cutting the link on a timer produces — was
+  dropped and never reconsidered: the poll only read `buffering`, which is false at EOF, and the
+  stream stayed dead with no indicator. The EOF is now a level (`_endedPending`) retried by the
+  poll at threshold 0, and the reconnect line logs `kind=` plus how much was buffered ahead.
+
+- **Diagnostics redact every URL in a line, not only the first.** A message quoting both the
+  requested and the redirected address kept the second one's query string
+  (`username=…&password=…`) and its `/live/<user>/<pass>/` path in an export shared for support.
+
+- **An offline device no longer throws from `activeProfileId`.** `HomeShell` asks fire-and-forget
+  on every load; a DNS/connection failure is now logged once and answered from the cached profile id
+  (a server that *answered* with an error is still rethrown).
+
+- **A failed continue-watching read no longer escapes as an unhandled async error.** The rail is a
+  display nicety: it keeps what is on screen, is silent after dispose, and is logged otherwise.
 
 - **Favorites are per profile and per source.** A star pressed in one profile used to reappear in
   another whenever both profiles held a source with the same id (a cloned profile, or the same
