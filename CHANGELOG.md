@@ -13,24 +13,6 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [1.0.8] - 2026-12-02
 
-### Fixed
-
-- **A player restored after the app was killed no longer runs with half its controls dead.** When
-  Android kills the backgrounded app and the user later returns to the player's task, the system
-  recreates the top `HdrPlayerActivity` alone — the Flutter host that owns every Dart-driven control
-  (next/previous, random zapping, the pace menu, the resume point) is gone. Play/pause (local) kept
-  working, which is exactly the reported "часть кнопок не работает". The Activity now checks for the
-  host on create and, without it, relaunches the app and finishes instead: a working app beats a
-  player whose chrome cannot act.
-
-### Changed
-
-- **Player diagnostics no longer disappear when the Flutter host is gone.** `logNative` writes to
-  logcat (`iptvs.hdr`) in that case instead of dropping the line, and the native zap wire logs every
-  outgoing command (`sendZap …`) plus the Dart-side rejection (`native zap … declined (zap=… live=…)`).
-  The failure mode those lines describe — the player still running while the Flutter route that owns
-  every Dart-driven control (next/previous, random, the pace menu) is gone — used to be silent.
-
 ### Added
 
 - **Settings → "Keep running in the background" (Android).** Asks the system for the
@@ -47,7 +29,23 @@ each release's notes also appear on GitHub Releases. New work lands under
   stored per source and kind, next to the remembered category, and restored synchronously on the
   tab's first build — no flash of already-watched cards.
 
+### Changed
+
+- **Player diagnostics no longer disappear when the Flutter host is gone.** `logNative` writes to
+  logcat (`iptvs.hdr`) in that case instead of dropping the line, and the native zap wire logs every
+  outgoing command (`sendZap …`) plus the Dart-side rejection (`native zap … declined (zap=… live=…)`).
+  The failure mode those lines describe — the player still running while the Flutter route that owns
+  every Dart-driven control (next/previous, random, the pace menu) is gone — used to be silent.
+
 ### Fixed
+
+- **A player restored after the app was killed no longer runs with half its controls dead.** When
+  Android kills the backgrounded app and the user later returns to the player's task, the system
+  recreates the top `HdrPlayerActivity` alone — the Flutter host that owns every Dart-driven control
+  (next/previous, random zapping, the pace menu, the resume point) is gone. Play/pause (local) kept
+  working, which is exactly the reported "часть кнопок не работает". The Activity now checks for the
+  host on create and, without it, relaunches the app and finishes instead: a working app beats a
+  player whose chrome cannot act.
 
 - **Returning from Android picture-in-picture no longer drops back to the channel list.** Expanding
   the PiP window scheduled a 500 ms "was it dismissed?" check that finished the player unless the
@@ -866,7 +864,9 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.6...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.8...main
+[1.0.8]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.8
+[1.0.7]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.7
 [1.0.6]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.6
 [1.0.5]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.5
 [1.0.4]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.4
