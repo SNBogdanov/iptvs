@@ -419,7 +419,14 @@ screens/  ──▶  LibraryRepository  ──▶  Source (Stalker | Xtream | M3
    to a 16:9 band rather than shrinking it to 33 px beside the text. Pinned by
    `test/vod_card_orientation_test.dart`, the shape group in
    `test/media_grid_metrics_test.dart`, and the both-shapes sweep in `test/layout_overflow_test.dart`;
-   detail: docs/player.md "VOD/series card shape". **The pages readout is only where pages are
+   detail: docs/player.md "VOD/series card shape". **"Hide watched" is a per-source view preference**,
+   stored in `AppSettingsStore` as `app_hide_watched_<source>_<kind>` (`false` deletes the key) and
+   preloaded with the remembered categories into `media_category_cache.dart`, so a tab restores it
+   synchronously on its first build instead of flashing the finished titles. The toolbar toggle
+   writes through `MediaTabController.setHideWatched`, so a repository swap (profile switch, source
+   edit) keeps the button where the user left it; the cache is cleared by
+   `resetMediaCategoryCacheForTest`. Pinned by the `hide watched` group in
+   `test/media_tab_controller_test.dart`. **The pages readout is only where pages are
    asked for with an explicit gesture**: `Showing 1 234 movies · pages 1/34` names the provider pages
    a television walks through with Down on the last row; everywhere else the tab infinite-scrolls, so
    that suffix is dropped. Dates come from `MediaItem.year`, a

@@ -11,6 +11,22 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Added
+
+- **The "hide watched" button remembers its state.** It was session-only, so every restart (and
+  every profile switch that rebuilt the tab) showed the finished titles again. The choice is now
+  stored per source and kind, next to the remembered category, and restored synchronously on the
+  tab's first build — no flash of already-watched cards.
+
+### Fixed
+
+- **Returning from Android picture-in-picture no longer drops back to the channel list.** Expanding
+  the PiP window scheduled a 500 ms "was it dismissed?" check that finished the player unless the
+  Activity was already `RESUMED`; on a slow expand the check won, paused the engine and finished the
+  screen — reported as "returning from PiP shows the main screen". The check now runs at 800 ms,
+  only finishes an Activity that never left `CREATED` (a genuinely dismissed window), and `onStart`/
+  `onResume` cancel it the moment the Activity really comes back.
+
 ## [1.0.7] - 2026-12-01
 
 ### Added

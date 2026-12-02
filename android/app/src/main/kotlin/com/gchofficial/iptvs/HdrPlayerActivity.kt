@@ -323,6 +323,10 @@ class HdrPlayerActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        // Same race as onStart: a resume is proof the PiP window was expanded,
+        // not dismissed.
+        pipExitJob?.cancel()
+        pipExitJob = null
         // The overlay keeps its own copy of the zap modes; ask Dart for the
         // current one after a background cycle rather than trusting the copy
         // the intent carried (see `MainActivity.requestPlayerResync`).
@@ -1464,6 +1468,11 @@ class HdrPlayerActivity : ComponentActivity() {
 
     override fun onStart() {
         super.onStart()
+        // Expanding from PiP brings this Activity back: cancel the "dismissed"
+        // check scheduled when PiP ended, or a slow resume could still finish
+        // the player (see onPictureInPictureModeChanged).
+        pipExitJob?.cancel()
+        pipExitJob = null
         progressTicker = lifecycleScope.launch {
             while (isActive) {
                 engine?.syncProgress()
@@ -1666,12 +1675,18 @@ class HdrPlayerActivity : ComponentActivity() {
             // window leaves it stopped, and some OEMs never call finish() — the
             // audio kept playing behind a closed window and the claimed Dart
             // route made the next open silent. One delayed check tells the two
-            // apart; pausing on expand would be a bug of its own.
+            // apart. It must be tolerant of a slow transition: the check used
+            // to demand RESUMED at +500 ms, so an expand that took longer than
+            // that on a busy device finished the player and dropped the user
+            // back on the channel list ("returning from PiP shows the main
+            // screen", reported). `onStart` cancels the job the moment the
+            // Activity really comes back, and the check now only finishes an
+            // Activity that never left CREATED (a dismissed window).
             pipExitJob?.cancel()
             pipExitJob = lifecycleScope.launch {
-                delay(500)
+                delay(800)
                 if (isFinishing || isDestroyed) return@launch
-                if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
                     return@launch
                 }
                 logNative("pip dismissed: pausing and finishing")

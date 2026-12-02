@@ -15,9 +15,11 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:iptvs/data/app_database.dart';
+import 'package:iptvs/data/app_settings_store.dart';
 import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/data/media_order.dart';
 import 'package:iptvs/screens/media_category_cache.dart';
@@ -168,6 +170,7 @@ void main() {
     // The remembered-category cache is process-wide; a case that switches
     // category must not leak that selection into the next controller.
     resetMediaCategoryCacheForTest();
+    FlutterSecureStorage.setMockInitialValues({});
     tempDir = Directory.systemTemp.createTempSync('iptvs_media_tab_test');
     db = await AppDatabase.openAt('${tempDir.path}/iptv.db');
     repo = _GatedRepo(source: DemoSource(), db: db, autoEnrichMetadata: false);
@@ -551,6 +554,49 @@ void main() {
 
       controller.setHideWatched(true);
       expect(notified, 1, reason: 'an unchanged toggle must not rebuild');
+    });
+
+    test('is remembered per source and kind', () async {
+      Future<void> waitForStore(bool expected) async {
+        for (var i = 0; i < 100; i++) {
+          if (await const AppSettingsStore().hideWatchedMedia(
+                repo.source.id,
+                'movie',
+              ) ==
+              expected) {
+            return;
+          }
+          await Future<void>.delayed(const Duration(milliseconds: 10));
+        }
+        fail('the preference was not persisted as $expected');
+      }
+
+      controller.setHideWatched(true);
+      expect(cachedHideWatched(repo.source.id, 'movie'), isTrue);
+      await waitForStore(true);
+
+      // A fresh controller for the same tab restores it synchronously from the
+      // cache, which is what a repository swap (profile switch, source edit)
+      // builds — the button must not flip back to "off" there.
+      final again = MediaTabController(kind: ContentKind.movie, repo: repo);
+      addTearDown(again.dispose);
+      expect(again.hideWatched, isTrue);
+      // The other kind is a different tab and was never toggled.
+      final series = MediaTabController(kind: ContentKind.series, repo: repo);
+      addTearDown(series.dispose);
+      expect(series.hideWatched, isFalse);
+
+      // Off is the default again, and the key is deleted rather than stored.
+      controller.setHideWatched(false);
+      expect(cachedHideWatched(repo.source.id, 'movie'), isFalse);
+      await waitForStore(false);
+      expect(
+        await const AppSettingsStore().hideWatchedMedia(
+          repo.source.id,
+          'movie',
+        ),
+        isFalse,
+      );
     });
   });
 

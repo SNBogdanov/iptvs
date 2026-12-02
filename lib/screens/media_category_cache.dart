@@ -10,6 +10,10 @@ import '../data/app_settings_store.dart';
 final Map<String, String?> _mediaCache = {};
 final Map<String, String?> _liveCache = {};
 
+/// Per source/kind "hide watched" preference, filled at boot beside the
+/// categories so a tab restores it synchronously on its first build.
+final Map<String, bool> _hideWatchedCache = {};
+
 String _key(String sourceId, String kind) => '$sourceId\u0000$kind';
 
 /// The category the user last browsed for this source/kind, or null for "All".
@@ -24,6 +28,18 @@ void cacheMediaCategory(String sourceId, String kind, String? categoryId) {
 /// The live category the user last browsed for this source, or null for "All".
 String? cachedLiveCategory(String sourceId) => _liveCache[sourceId];
 
+/// Whether the media grid for this source/kind hides watched titles.
+///
+/// Defaults to `false` — the pre-toggle behaviour, and what an install that
+/// never touched the button must keep.
+bool cachedHideWatched(String sourceId, String kind) =>
+    _hideWatchedCache[_key(sourceId, kind)] ?? false;
+
+/// Keeps the cache in step when the user toggles "hide watched".
+void cacheHideWatched(String sourceId, String kind, bool hidden) {
+  _hideWatchedCache[_key(sourceId, kind)] = hidden;
+}
+
 /// Keeps the live half in step when the user switches category.
 void cacheLiveCategory(String sourceId, String? categoryId) {
   _liveCache[sourceId] = categoryId;
@@ -35,11 +51,14 @@ void cacheLiveCategory(String sourceId, String? categoryId) {
 void resetMediaCategoryCacheForTest() {
   _mediaCache.clear();
   _liveCache.clear();
+  _hideWatchedCache.clear();
 }
 
-/// Reads the remembered categories for every source, once, at boot.
+/// Reads the remembered categories and "hide watched" flags for every source,
+/// once, at boot.
 ///
-/// Two keychain reads per source for the media tabs plus one for live. Failures
+/// Three keychain reads per source for the media tabs (category and
+/// hide-watched per kind) plus one for live. Failures
 /// are swallowed: an unreadable preference simply means "All" for that tab.
 ///
 /// **All reads are issued at once** — they are independent keys, and this runs
@@ -53,11 +72,16 @@ Future<void> preloadTabCategoryPrefs(Iterable<String> sourceIds) async {
   final ids = sourceIds.toList(growable: false);
   await Future.wait([
     for (final sourceId in ids) ...[
-      for (final kind in const ['movie', 'series'])
+      for (final kind in const ['movie', 'series']) ...[
         settings
             .mediaCategory(sourceId, kind)
             .then((value) => cacheMediaCategory(sourceId, kind, value))
             .catchError((Object _) => cacheMediaCategory(sourceId, kind, null)),
+        settings
+            .hideWatchedMedia(sourceId, kind)
+            .then((value) => cacheHideWatched(sourceId, kind, value))
+            .catchError((Object _) => cacheHideWatched(sourceId, kind, false)),
+      ],
       settings
           .liveCategory(sourceId)
           .then((value) => cacheLiveCategory(sourceId, value))

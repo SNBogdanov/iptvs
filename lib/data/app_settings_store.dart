@@ -227,6 +227,29 @@ class AppSettingsStore {
     return _write(key: key, value: categoryId);
   }
 
+  /// Whether a media tab hides the titles already watched, per source and kind.
+  ///
+  /// Per source for the same reason the category is: "watched" is device-local
+  /// but the *catalogue* is the provider's, and a viewer who hides finished
+  /// films on one portal expects the same on the other only if they asked
+  /// there. `false` is the default and deletes the key, so an untouched install
+  /// keeps a clean keychain.
+  String _hideWatchedKey(String sourceId, String kind) =>
+      'app_hide_watched_${sourceId}_$kind';
+
+  Future<bool> hideWatchedMedia(String sourceId, String kind) async =>
+      (await _storage.read(key: _hideWatchedKey(sourceId, kind))) == '1';
+
+  Future<void> setHideWatchedMedia(
+    String sourceId,
+    String kind,
+    bool hidden,
+  ) {
+    final key = _hideWatchedKey(sourceId, kind);
+    if (!hidden) return _delete(key: key);
+    return _write(key: key, value: '1');
+  }
+
   /// Last category browsed in the live tab, per source.
   ///
   /// Keyed by source for the same reason the media tabs are: live category ids

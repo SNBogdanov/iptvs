@@ -99,6 +99,10 @@ class MediaTabController extends ChangeNotifier {
     // the first fetch, so a refresh immediately reloads the selected category
     // and callers that expect `load()` to start synchronously keep working.
     categoryId = cachedMediaCategory(repo.source.id, kind.name);
+    // Same cache, same reason: the "hide watched" button is a per-source view
+    // preference, and restoring it after the first build would flash the
+    // finished titles before hiding them again.
+    hideWatched = cachedHideWatched(repo.source.id, kind.name);
   }
 
   final AppSettingsStore _settings;
@@ -218,6 +222,22 @@ class MediaTabController extends ChangeNotifier {
       hideWatched = value;
       shownCountFloor = 0;
     });
+    // Persisted per source and kind, like the category: "watched" is device
+    // local, so the preference belongs to this install, and a viewer who hides
+    // finished films on one portal has not necessarily asked for the same on
+    // another. Cached synchronously first, so a screen rebuilt around a fresh
+    // repository (a profile switch, a source edit) restores it without I/O.
+    cacheHideWatched(repo.source.id, kind.name, value);
+    unawaited(
+      _settings
+          .setHideWatchedMedia(repo.source.id, kind.name, value)
+          .catchError((Object error) {
+            DiagnosticsLog.instance.add(
+              'library',
+              'hide-watched preference not saved: ${redactText('$error')}',
+            );
+          }),
+    );
   }
 
   /// Raises [shownCountFloor] to [count]. Called by the view after each build;
