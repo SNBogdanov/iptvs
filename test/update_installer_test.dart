@@ -128,12 +128,34 @@ void main() {
       expect(script, contains('Wait-Process -Id 42'));
     });
 
-    test('installs quietly and relaunches the installed executable', () {
+    test('installs quietly and asks before relaunching', () {
       expect(script, contains("'msiexec.exe'"));
       expect(script, contains("'/i', \$msiPath, '/qn', '/norestart'"));
       expect(script, contains(r'HKLM:\SOFTWARE\SNBogdanov\IPTVS'));
       expect(script, contains(r"Join-Path $installDir 'iptvs.exe'"));
+    });
+
+    test('says which version was installed and starts it only when asked', () {
+      // The app has already closed by the time this runs, so the helper is the
+      // one thing that can tell the user the update succeeded — and when it is
+      // safe to open the app again.
+      expect(script, contains('IPTVS update complete'));
+      expect(script, contains(r'$version has been installed.'));
+      expect(script, contains('MessageBoxButtons]::YesNo'));
+      expect(
+        script,
+        contains(r'if ($answer -eq [System.Windows.Forms.DialogResult]::Yes)'),
+      );
       expect(script, contains('Start-Process \$exe'));
+      // A headless/locked session still gets a working update: no prompt means
+      // start it immediately, as before.
+      expect(script, contains('completion prompt unavailable'));
+    });
+
+    test('reports a failed install in a message box, with the log path', () {
+      expect(script, contains('IPTVS update failed'));
+      expect(script, contains(r'Log: $logPath'));
+      expect(script, contains('exit 1'));
     });
 
     test('accepts a reboot-required result and keeps an MSI log', () {

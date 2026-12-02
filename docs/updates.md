@@ -225,7 +225,15 @@ the final install step is the only platform-specific part.
   The helper is spawned **elevated** (`windowsUpdaterLaunch` -> `Start-Process -Verb RunAs`,
   the UAC prompt the user sees), because a per-machine MSI installs into Program Files; the app
   `exit(0)`s right after, so the files are not held open. A `Start-Transcript` lands in
-  `%TEMP%\iptvs_update.log`, and a failed run exits non-zero instead of silently no-opping. MSI
+  `%TEMP%\iptvs_update.log`, and a failed run exits non-zero instead of silently no-opping.
+  **The helper ends with a message box, because the app is already gone by then.** It reads the
+  installed `iptvs.exe`'s `ProductVersion`, reports "<version> has been installed. Start it now?"
+  and starts the app only on **Yes** — before this the window simply disappeared and the app came
+  back (or did not) with no word on whether the update worked or when it was safe to open it. A
+  failed install gets the matching **"IPTVS update failed"** box with the exception and the
+  transcript path, which is what support asks for. A session with no desktop to show a box on
+  (locked screen, service context) falls back to starting the app immediately, the old behaviour.
+  MSI
   upgrades **in place**: `MajorUpgrade` with the package's permanent `UpgradeCode` removes the
   previous version in the same transaction, so the old install never coexists with the new one and
   a failed install rolls back to it. `flutter run` and an unpacked folder are not what the MSI

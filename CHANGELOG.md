@@ -11,6 +11,15 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Windows updater says when it is done.** The app closed, the helper installed the MSI and
+  started the app again with no word on whether the update worked — and no way to tell when it was
+  safe to open the app. The helper now ends with a message box naming the installed version and
+  asking "Start it now?" (Yes starts it, No leaves it closed), and a failed install gets its own
+  "IPTVS update failed" box with the transcript path. A session with no desktop to show a box on
+  falls back to starting the app immediately.
+
 ## [1.0.8] - 2026-12-02
 
 ### Added

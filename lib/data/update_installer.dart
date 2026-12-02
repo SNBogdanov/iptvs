@@ -396,9 +396,45 @@ try {
   }
 
   \$exe = Join-Path \$installDir 'iptvs.exe'
-  if (Test-Path \$exe) { Start-Process \$exe }
+  if (-not (Test-Path \$exe)) { throw "iptvs.exe is missing after the install: \$exe" }
+
+  # **A final message, because the app has already closed.** The user used to
+  # see the window disappear, then the app come back (or not) with no word on
+  # whether the update worked or when it was safe to start it. The helper is the
+  # only thing alive at this point, so it says so: which version is installed,
+  # and the choice to start it now or leave it closed.
+  \$version = (Get-Item \$exe).VersionInfo.ProductVersion
+  if ([string]::IsNullOrWhiteSpace(\$version)) { \$version = 'The new version' }
+  else { \$version = "IPTVS \$version" }
+  try {
+    Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+    \$answer = [System.Windows.Forms.MessageBox]::Show(
+      "\$version has been installed.`n`nStart it now?",
+      'IPTVS update complete',
+      [System.Windows.Forms.MessageBoxButtons]::YesNo,
+      [System.Windows.Forms.MessageBoxIcon]::Information)
+    if (\$answer -eq [System.Windows.Forms.DialogResult]::Yes) {
+      Start-Process \$exe
+    }
+  } catch {
+    # No desktop to show it on (a service context, a locked session): fall back
+    # to the old behaviour rather than leaving the user with nothing running.
+    Write-Warning "completion prompt unavailable: \$(\$_.Exception.Message)"
+    Start-Process \$exe
+  }
 } catch {
   Write-Error \$_
+  # Same reason as the success box: nothing else on screen can explain a failed
+  # install, and the transcript alone is unreadable to a user. The MSI log path
+  # rides along so support has one line to ask for.
+  try {
+    Add-Type -AssemblyName System.Windows.Forms -ErrorAction Stop
+    [System.Windows.Forms.MessageBox]::Show(
+      "IPTVS could not be updated.`n`n\$(\$_.Exception.Message)`n`nLog: \$logPath",
+      'IPTVS update failed',
+      [System.Windows.Forms.MessageBoxButtons]::OK,
+      [System.Windows.Forms.MessageBoxIcon]::Error) | Out-Null
+  } catch {}
   exit 1
 } finally {
   try { Stop-Transcript | Out-Null } catch {}
