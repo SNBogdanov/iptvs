@@ -187,7 +187,10 @@ That was reported as "half the buttons don't work" after returning from Recents 
 without a host, starts `MainActivity` (`NEW_TASK | CLEAR_TOP`) and finishes — a cold app start, with
 its profile PIN gate, beats a player whose chrome cannot act. `logNative` correspondingly falls back
 to `logcat` (`iptvs.hdr`) when the host is gone: the exportable diagnostics log needs Dart, so the
-one line that explained this outage used to disappear with it.
+one line that explained this outage used to disappear with it. **Settings → "Keep running in the
+background"** asks for the system's battery-optimisation exemption (`android_background.dart`), which
+makes the kill far less likely in the first place; the tile names Samsung's own Device care lists
+("Background usage limits", "Auto-launch"), because the standard exemption does not cover them.
 
 **Two of those buttons also answer a long press**, on touch and on a remote: the **channel list**
 opens the quick list one rung higher, on its *categories* mode with the current category selected

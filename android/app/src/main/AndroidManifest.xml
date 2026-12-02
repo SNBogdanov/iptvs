@@ -6,6 +6,11 @@
          Optional: the same screen takes a typed code, and a TV has no camera,
          so camera hardware must never be a requirement for installing. -->
     <uses-permission android:name="android.permission.CAMERA" />
+    <!-- Settings -> "Keep running in the background": asks the system to exempt
+         the app from battery optimisation, so a minimized player is not killed
+         mid-session. Play-policy restricted (a plain system dialog, no data
+         access) and only requested from that tile. -->
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <uses-feature
         android:name="android.hardware.camera"
         android:required="false" />

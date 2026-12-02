@@ -4,6 +4,7 @@ import 'dart:io' show Platform;
 import 'package:flutter/material.dart';
 
 import '../data/app_settings_store.dart';
+import '../data/android_background.dart';
 import '../data/device_class.dart';
 import '../data/local_profile_store.dart';
 import '../data/proxy_config.dart';
@@ -33,7 +34,8 @@ class SettingsScreen extends StatefulWidget {
   State<SettingsScreen> createState() => _SettingsScreenState();
 }
 
-class _SettingsScreenState extends State<SettingsScreen> {
+class _SettingsScreenState extends State<SettingsScreen>
+    with WidgetsBindingObserver {
   bool? _closeToTray;
   bool? _randomZapping;
   bool? _alwaysOnTop;
@@ -41,6 +43,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool? _showClock;
   bool? _showPlaybackTimes;
   bool? _showChannelName;
+
+  /// Android's battery-optimisation exemption, or null while it is being read.
+  /// Android-only; the tile is absent elsewhere, so nothing reads it there.
+  bool? _backgroundAllowed;
 
   VodCardOrientation? _cards;
   bool? _autoPlayNext;
@@ -59,7 +65,48 @@ class _SettingsScreenState extends State<SettingsScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     unawaited(_load());
+    if (Platform.isAndroid) unawaited(_loadBackgroundState());
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // The battery dialog is answered outside this app, so the answer is only
+    // knowable on the way back.
+    if (state == AppLifecycleState.resumed && Platform.isAndroid) {
+      unawaited(_loadBackgroundState());
+    }
+  }
+
+  Future<void> _loadBackgroundState() async {
+    final allowed = await isIgnoringBatteryOptimizations();
+    if (!mounted) return;
+    if (allowed != _backgroundAllowed) {
+      setState(() => _backgroundAllowed = allowed);
+    }
+  }
+
+  /// Opens the system's "run in the background" prompt (or its exemption
+  /// list), then re-reads the state when the user comes back.
+  ///
+  /// **Already exempt opens the list, not the request dialog.** The dialog has
+  /// nothing left to ask in that state and the system silently does nothing,
+  /// which made the tile look dead right after the user granted the exemption
+  /// in system settings.
+  Future<void> _requestBackground() async {
+    if (_backgroundAllowed == true) {
+      await openBatteryOptimizationSettings();
+      return;
+    }
+    await requestIgnoreBatteryOptimizations();
+    await _loadBackgroundState();
   }
 
   Future<void> _load() async {
@@ -496,6 +543,28 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? 'Volume left'
                     : 'Brightness left',
                 onTap: _toggleSwipeSides,
+              ),
+            // Android kills a minimized app at will; the exemption makes that
+            // far less likely, which is what stops a player in Recents from
+            // coming back without its Dart half (see android_background.dart).
+            if (Platform.isAndroid)
+              _SettingTile(
+                icon: Icons.battery_saver_outlined,
+                title: 'Keep running in the background',
+                subtitle:
+                    'Android may stop a minimized app, and a restarted player '
+                    'loses the controls that come from the app (next/previous, '
+                    'random zapping, the pace menu). Allow iptvs to run without '
+                    'battery restrictions. On Samsung also check Device care → '
+                    'Battery → Background usage limits and Auto-launch.',
+                trailing: switch (_backgroundAllowed) {
+                  true => 'Allowed',
+                  false => 'Not allowed',
+                  null => '…',
+                },
+                // Already allowed taps through to the system list, so the tile
+                // always answers a press.
+                onTap: _requestBackground,
               ),
           ],
         ),

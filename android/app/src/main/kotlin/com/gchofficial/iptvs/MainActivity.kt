@@ -9,6 +9,7 @@ import android.net.Uri
 import android.util.Log
 import android.os.Build
 import android.os.Bundle
+import android.os.PowerManager
 import android.provider.Settings
 import androidx.core.content.FileProvider
 import androidx.media3.common.util.UnstableApi
@@ -608,6 +609,58 @@ class MainActivity : FlutterActivity() {
                 // proxy while native players honoured it. Dart installs an
                 // `HttpOverrides` from this answer at boot.
                 "proxy" -> result.success(systemProxy())
+                // Settings -> "Keep running in the background". The system kills
+                // a minimized app at will (Samsung is especially eager), which
+                // is what left the player running with half its Dart-driven
+                // controls dead after a Recents restore. This only reports the
+                // state; the tile asks the user to allow it.
+                "isIgnoringBatteryOptimizations" -> {
+                    val power = getSystemService(PowerManager::class.java)
+                    result.success(
+                        power?.isIgnoringBatteryOptimizations(packageName) == true,
+                    )
+                }
+                // A plain system dialog ("Allow iptvs to run in the
+                // background?"). Managed devices and some OEM builds have no
+                // handler for it, so fall back to the list of apps exempt from
+                // optimisation rather than doing nothing visible.
+                "requestIgnoreBatteryOptimizations" -> {
+                    try {
+                        startActivity(
+                            Intent(
+                                Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                Uri.parse("package:$packageName"),
+                            ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        result.success("launched")
+                    } catch (_: Exception) {
+                        try {
+                            startActivity(
+                                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                            )
+                            result.success("settings")
+                        } catch (error: Exception) {
+                            result.error("unsupported", error.message, null)
+                        }
+                    }
+                }
+                // The already-exempt case: the request dialog above is a no-op
+                // then (the system has nothing left to ask), which made the
+                // tile look dead once the exemption was granted. Opening the
+                // exemption list is the useful action there — it is where the
+                // user reviews or revokes the choice.
+                "openBatteryOptimizationSettings" -> {
+                    try {
+                        startActivity(
+                            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                        result.success(true)
+                    } catch (error: Exception) {
+                        result.error("unsupported", error.message, null)
+                    }
+                }
                 else -> result.notImplemented()
             }
         }

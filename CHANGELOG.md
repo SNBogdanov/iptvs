@@ -11,6 +11,8 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.8] - 2026-12-02
+
 ### Fixed
 
 - **A player restored after the app was killed no longer runs with half its controls dead.** When
@@ -30,6 +32,15 @@ each release's notes also appear on GitHub Releases. New work lands under
   every Dart-driven control (next/previous, random, the pace menu) is gone — used to be silent.
 
 ### Added
+
+- **Settings → "Keep running in the background" (Android).** Asks the system for the
+  battery-optimisation exemption (a plain "Allow … to run in the background?" dialog, with the
+  exemption list as the fallback when a device has no handler for it) and shows the current state.
+  Once the app is exempt, tapping the tile opens that system list instead — the request dialog has
+  nothing left to ask, and a tile that does nothing reads as broken.
+  Minimized apps are otherwise killed at will, and a restored player then loses every control that
+  comes from the app (next/previous, random zapping, the pace menu); the tile also names Samsung's
+  Device care lists, which the standard exemption does not cover.
 
 - **The "hide watched" button remembers its state.** It was session-only, so every restart (and
   every profile switch that rebuilt the tab) showed the finished titles again. The choice is now
