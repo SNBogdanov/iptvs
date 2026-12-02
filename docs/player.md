@@ -178,6 +178,17 @@ had to open a menu to reach either, and the state only showed as a checkmark
 inside it. Both remain Dart-owned toggles acknowledged by the zap banner, so the
 buttons carry no state copy that could disagree with the session.
 
+**A player restored without its Flutter host reopens the app instead of pretending to work.**
+Android can kill the backgrounded app and later recreate only the task's top `HdrPlayerActivity`;
+the Dart route that owns every one of those commands — next/previous, random, auto-switch, the pace
+menu, the resume report — is then gone, while play/pause and the menus, being local, still respond.
+That was reported as "half the buttons don't work" after returning from Recents (`logcat` showed
+`native (no Flutter host)` every five seconds). `onCreate` now checks `MainActivity.instance` and,
+without a host, starts `MainActivity` (`NEW_TASK | CLEAR_TOP`) and finishes — a cold app start, with
+its profile PIN gate, beats a player whose chrome cannot act. `logNative` correspondingly falls back
+to `logcat` (`iptvs.hdr`) when the host is gone: the exportable diagnostics log needs Dart, so the
+one line that explained this outage used to disappear with it.
+
 **Two of those buttons also answer a long press**, on touch and on a remote: the **channel list**
 opens the quick list one rung higher, on its *categories* mode with the current category selected
 (`zap:categories`), and the **bolt** opens the auto-switch **pace** menu (`zap:dwell:<seconds>`).

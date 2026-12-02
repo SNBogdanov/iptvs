@@ -315,9 +315,10 @@ class HdrPlayerActivity : ComponentActivity() {
             // Every control that crosses into Dart (CH+/-, random zapping, the
             // zap modes) dies here, while play/PiP — both local — keep working.
             // Named in the log so "the buttons stopped working" is answerable.
-            logNative("zap dropped, no Flutter host: $command")
+            logNative("zap dropped, no Flutter host (and the Dart route is gone): $command")
             return
         }
+        android.util.Log.d(TAG, "sendZap $command")
         host.requestZap(command)
     }
 
@@ -412,7 +413,16 @@ class HdrPlayerActivity : ComponentActivity() {
      * export verbatim — never a URL, header or provider reply.
      */
     private fun logNative(note: String) {
-        MainActivity.instance?.get()?.logPlaybackDiagnostic(
+        val host = MainActivity.instance?.get()
+        if (host == null) {
+            // The exportable log needs the Flutter host, so without one this
+            // line used to vanish — and the case it exists to answer ("the
+            // buttons stopped working") is exactly the one where the host is
+            // gone. Fall back to logcat, where adb can still read it.
+            android.util.Log.w(TAG, "native (no Flutter host): $note")
+            return
+        }
+        host.logPlaybackDiagnostic(
             "native $note ms=${SystemClock.elapsedRealtime() - startedAtMs}",
         )
     }
@@ -428,6 +438,29 @@ class HdrPlayerActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // A cold process restored **only** this Activity: the system recreated
+        // the task's top activity after killing the app in the background, and
+        // MainActivity below it has not been recreated. The Flutter route that
+        // owns every Dart-driven control — next/previous, random zapping, the
+        // pace menu, the resume position — does not exist then, so the player
+        // runs with dead buttons and no way to zap while play/pause (local)
+        // still works. That is the reported "часть кнопок не работает" after
+        // leaving the player in Recents; the local logcat showed
+        // `native (no Flutter host)` every 5 s. Hand back to the app instead:
+        // a live session cannot be re-opened onto its channel list from here,
+        // and a working app beats a player with half its chrome dead.
+        if (MainActivity.instance?.get() == null) {
+            Log.w(TAG, "player restored without a Flutter host: relaunching the app")
+            startActivity(
+                Intent(this, MainActivity::class.java).apply {
+                    addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP,
+                    )
+                },
+            )
+            finish()
+            return
+        }
         instance = WeakReference(this)
         startedAtMs = SystemClock.elapsedRealtime()
         // Gesture navigation and Android's system Back dispatcher terminate at

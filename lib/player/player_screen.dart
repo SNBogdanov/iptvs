@@ -2826,7 +2826,19 @@ class _PlayerScreenState extends State<PlayerScreen>
       final args = call.arguments;
       final raw = args is Map ? args['command']?.toString() : null;
       final command = parseZapCommand(raw);
-      if (command != null) _handleZapCommand(command);
+      if (command == null) {
+        _logPlayback('native zap $raw: unknown command');
+        return;
+      }
+      if (!_handleZapCommand(command)) {
+        // The diagnostic for "the buttons stopped working": the command got
+        // here, so the break is above the wire, and this names which of the
+        // two conditions declined it. Never logged for a handled command —
+        // zapping is hot, and a line per press would bury the export.
+        _logPlayback(
+          'native zap $raw declined (zap=${_zap != null} live=$_isLive)',
+        );
+      }
     } else if (call.method == 'nativeResync') {
       // The overlay asks for its state again after a background cycle: the copy
       // of random zapping / auto-switch / pace it holds was seeded from the
