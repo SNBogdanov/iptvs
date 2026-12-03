@@ -634,6 +634,13 @@ class LivePreviewController extends ChangeNotifier {
     // change). The request id makes the stale attempt's completions no-ops.
     final requestId = ++_requestId;
     this.muted = muted;
+    // The preview must be silent on every platform; when a report says it is
+    // audible, this line (with the native `audio open`/`audio detach` lines)
+    // is what says whether the mute never arrived or was reverted later.
+    DiagnosticsLog.instance.add(
+      'library',
+      'preview mute start muted=$muted channel=${channel.name}',
+    );
     if (_activeChannel?.id != channel.id ||
         !identical(_activeRepo, activeRepo)) {
       // A genuinely new selection, not an EOF-triggered restart of the same
@@ -767,6 +774,7 @@ class LivePreviewController extends ChangeNotifier {
     // Settings → Proxy ("Streams: Live"): the shared preview engine fetches the
     // stream itself, so it needs the route before it builds or reuses an engine.
     final route = await streamProxyEndpointFor(StreamKind.live);
+    DiagnosticsLog.instance.add('library', 'preview native open muted=$muted');
     try {
       final opened = await _nativeChannel.invokeMethod<bool>('open', {
         'url': resolved.url,
@@ -960,6 +968,7 @@ class LivePreviewController extends ChangeNotifier {
   /// Mute/unmute whichever engine is previewing (and remember the state).
   Future<void> setMuted(bool value) async {
     muted = value;
+    DiagnosticsLog.instance.add('library', 'preview mute gesture muted=$value');
     if (nativeActive) {
       try {
         await _nativeChannel.invokeMethod('setVolume', {

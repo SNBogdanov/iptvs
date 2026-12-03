@@ -127,6 +127,18 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        // The browsing UI is in front again. A fullscreen visit that never came
+        // back through `fullscreenDetached` would leave the shared engine at the
+        // fullscreen level, and the preview already drawn in the pane would play
+        // with sound until the next start. Put the preview's own silence back —
+        // or detach an adoption whose player Activity is gone.
+        SharedEngine.reassertPreviewVolume(
+            fullscreenGone = HdrPlayerActivity.instance?.get() == null,
+        )
+    }
+
     override fun onDestroy() {
         if (instance?.get() === this) instance = null
         pendingInstallPermissionResult?.success(false)

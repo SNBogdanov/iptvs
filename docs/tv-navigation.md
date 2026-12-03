@@ -460,7 +460,11 @@ Three refusals are load-bearing:
   spend a provider connection on video nobody can see.
 - **Never unmuted.** Muted on every platform, Android's deliberate preview included — the rule is
   about *previews*, not about how they were started: unprompted sound is a worse failure than a
-  silent picture, and the preview panel's own mute button is the one way up.
+  silent picture, and the preview panel's own mute button is the one way up. The level is not only
+  applied at start: `SharedEngine` applies it before the stream loads, re-applies it when the pane's
+  surface (re)attaches, and `MainActivity.onResume` re-asserts it (detaching an adopted engine whose
+  player Activity is gone), so a mute that was left at fullscreen's level cannot survive a return to
+  the list — the shape of the reported "preview has sound on the TV" that a restart cleared.
 
 Two implementation notes that are easy to get wrong:
 

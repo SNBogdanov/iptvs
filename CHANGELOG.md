@@ -13,6 +13,16 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **A preview cannot keep the fullscreen level on an Android TV.** Reported as the live preview
+  playing with sound on every start (first OK, returning from fullscreen, app launch) and going
+  quiet after a restart — a **stuck** volume rather than a missing mute. The shared engine now applies
+  the preview's zero *before* the stream loads (a reused engine can no longer play its first buffer
+  at the last fullscreen level), re-applies it when the preview surface (re)attaches, and re-asserts
+  it whenever the channel list comes back to the foreground; an engine still marked adopted with no
+  player Activity behind it is handed back through the normal detach leg. Preview audio decisions are
+  now in the exportable log (`preview mute start`, `audio open/detach/set/reassert volume`,
+  `preview return mute`), so a recurrence can be diagnosed instead of guessed.
+
 - **The Windows updater says when it is done.** The app closed, the helper installed the MSI and
   started the app again with no word on whether the update worked — and no way to tell when it was
   safe to open the app. The helper now ends with a message box naming the installed version and

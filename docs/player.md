@@ -924,6 +924,21 @@ by `openPreview`'s `muted` argument and by `setPreviewVolume`) and re-applies it
 `fullscreenDetached`; `LivePreviewController.play()` does the same on the embedded engine and on the
 native channel, so a paused-then-resumed preview cannot inherit fullscreen's level either way.
 
+**A start, a re-attach and a return to the foreground re-assert that level, not only a detach.**
+A field report had the preview audible on a TV on *every* start (first OK, returned-from-fullscreen,
+app launch), and it stopped after a restart — the shape of a **stuck** level rather than a missing
+one: an adoption that never came back through `fullscreenDetached` (a finished Activity the system
+destroyed, an engine left at the Activity's level) leaves a reused engine at unity, and the next
+`openPreview` used to set `previewVolume` only *after* `load`, so the new stream could play its first
+buffer at that level (and a re-attached pane applied no level at all). Now `openPreview` decides and
+applies `previewVolume` **before** the load (and again after it), `registerPreviewView` re-applies it
+when the pane's surface (re)appears, and `MainActivity.onResume` calls `SharedEngine.reassertPreviewVolume`:
+with the picker back in front that restores the pane's silence, and if the engine is still marked
+adopted while no player Activity exists it is handed back through `fullscreenDetached` instead. The
+log carries `preview mute start muted=…`, `preview native open muted=…`, `audio open/detach/set/
+reassert volume=…` and `preview return mute=… decision=…`, so an export can tell a mute that never
+arrived from one that was reverted.
+
 **A zap covers the old frame.** A `SurfaceView` keeps its last decoded image until the next frame is
 rendered, and `player.stop()` does not clear it — so a channel change showed the channel being left
 for as long as the new one took to start, which from the sofa reads as "the key did nothing".

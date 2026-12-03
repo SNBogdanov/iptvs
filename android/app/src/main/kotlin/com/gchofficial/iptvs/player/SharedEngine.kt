@@ -184,6 +184,13 @@ object SharedEngine {
             return
         }
         val existing = engine
+        // The preview's own level, decided **before** the load so it can be
+        // applied to the engine before one buffer of the new channel reaches
+        // the audio output. A reused engine may still carry fullscreen's level
+        // from an adoption that never detached (the exact shape that made a
+        // preview audible after a failed/abandoned fullscreen visit), and a
+        // load must never be the first thing that plays at that level.
+        previewVolume = if (muted) 0f else 1f
         // A changed preset needs a fresh engine for the same reason changed
         // headers do: `LoadControl` is baked in at construction, so reusing the
         // engine would silently keep the previous source's buffering. The proxy
@@ -195,6 +202,7 @@ object SharedEngine {
             preset == bufferPreset &&
             proxy == streamProxy
         ) {
+            existing.setVolume(previewVolume)
             url = streamUrl
             bindPreviewCallbacks(existing)
             previewSurface?.let { existing.attachPreviewSurface(it) }
@@ -220,11 +228,15 @@ object SharedEngine {
             proxy = streamProxy
             url = streamUrl
             previewSurface?.let { fresh.attachPreviewSurface(it) }
+            // Before the load, not only after it: a freshly built engine is at
+            // unity and the demuxer can start delivering audio as soon as
+            // prepare() runs.
+            fresh.setVolume(previewVolume)
             fresh.load(streamUrl, emptyList())
         }
-        previewVolume = if (muted) 0f else 1f
         engine?.setVolume(previewVolume)
         engine?.play()
+        previewDiagnostics("audio open muted=$muted volume=$previewVolume")
         startPreviewStats()
     }
 
@@ -364,6 +376,38 @@ object SharedEngine {
     fun setPreviewVolume(volume: Float) {
         previewVolume = volume.coerceIn(0f, 1f)
         engine?.setVolume(previewVolume)
+        previewDiagnostics("audio set volume=$previewVolume")
+    }
+
+    /**
+     * Re-asserts the preview's own level when the channel list returns to the
+     * foreground (or its view re-attaches after a route, a rebuild or a
+     * process-level surface change).
+     *
+     * The preview is **silent by design**, and every start already applies
+     * that. This is the guard for the state a start cannot see: an engine left
+     * at a fullscreen level by an adoption that never came back through
+     * [fullscreenDetached] (the Activity was finished by the system, the app was
+     * resumed without a player, ...). Without it the muted preview resumed at
+     * whatever level the last fullscreen session used — exactly the reported
+     * "the preview has sound on the TV" which a restart happened to clear.
+     * Refuses while the Activity really does hold the engine: its own volume is
+     * the live audible level then.
+     */
+    fun reassertPreviewVolume(fullscreenGone: Boolean = false) {
+        if (adoptedByFullscreen) {
+            if (!fullscreenGone) return
+            // Marked adopted with no player Activity behind it: the engine is
+            // orphaned at the fullscreen level. Hand it back through the normal
+            // detach leg, which re-applies the preview's own volume and
+            // re-attaches the pane's surface.
+            previewDiagnostics("audio orphaned adoption - detaching")
+            fullscreenDetached()
+            return
+        }
+        val e = engine ?: return
+        e.setVolume(previewVolume)
+        previewDiagnostics("audio reassert volume=$previewVolume")
     }
 
     /**
@@ -427,6 +471,7 @@ object SharedEngine {
         // back before the picture returns. (`setPreviewVolume` and every
         // `openPreview` keep [previewVolume] current.)
         e.setVolume(previewVolume)
+        previewDiagnostics("audio detach volume=$previewVolume")
         val surface = previewSurface
         previewDiagnostics("fullscreen detached surface=${surface != null}")
         if (surface == null) return
@@ -522,7 +567,15 @@ object SharedEngine {
         previewAspectFrame = aspectFrame
         applyPreviewAspectMode()
         previewDiagnostics("surface registered adopted=$adoptedByFullscreen")
-        if (!adoptedByFullscreen) engine?.attachPreviewSurface(surface)
+        if (!adoptedByFullscreen) {
+            engine?.attachPreviewSurface(surface)
+            // A view that (re)appears is a preview on screen, so its own level
+            // must hold from the first frame — an engine left at a fullscreen
+            // level by a detach that never ran would otherwise start talking
+            // under the list. `openPreview` covers the ordinary start; this
+            // covers a re-attach that no open precedes.
+            engine?.setVolume(previewVolume)
+        }
     }
 
     fun unregisterPreviewView(surface: SurfaceView) {

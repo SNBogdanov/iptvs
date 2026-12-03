@@ -3062,6 +3062,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           (decision.seamless || decision.stopsAndResolvesFresh) && previewMuted;
       DiagnosticsLog.instance.add(
         'library',
+        'preview return mute=$previewWasMuted decision=${decision.name}',
+      );
+      DiagnosticsLog.instance.add(
+        'library',
         'fullscreen open decision=${decision.name} linuxNative=$linuxNative '
             'hdr=$streamLikelyHdr crossEngine=$crossEngine',
       );
