@@ -258,4 +258,21 @@ void main() {
       'media.item.m$firstPage',
     );
   });
+
+  testWidgets('a touch/desktop window shows every loaded item at once', (
+    tester,
+  ) async {
+    // The phone and desktop pass `kAllMediaPages`: browsing is infinite scroll
+    // over the loaded window, so the next one is fetched near its real end
+    // instead of through a per-screen reveal that needed a nudge at the bottom.
+    final reported = <int>[];
+    await _mount(
+      tester,
+      visible: _items(300),
+      displayPages: kAllMediaPages,
+      reported: reported,
+    );
+
+    expect(reported.last, 300);
+  });
 }

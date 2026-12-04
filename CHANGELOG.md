@@ -13,6 +13,18 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **The VOD tab no longer stops at its first 240 titles on a phone, and no longer needs a nudge to
+  keep scrolling.** Two mistakes compounded. The touch auto-load path asked only for the next
+  *provider* page, while the default release-date order fetches the catalogue up front and pages
+  through cached windows (`kMediaWindow` = 240 rows), so it loaded the first window and never asked
+  for the next ("shows 240, the server has 2000+"). Then, revealing that window one screenful per
+  scroll event meant the user hit the bottom of the *display* window with the next one already
+  loaded behind it, and only scrolling back up and down produced another event. Touch and desktop
+  now browse the loaded window directly (`kAllMediaPages`) and fetch the next window/page only when
+  the scroll position reaches its real end — one fetch per ~240 rows consumed, no per-swipe fetch
+  and no nudge. Television keeps the screen-sized display window, because its paging gesture is the
+  D-pad.
+
 - **A preview cannot keep the fullscreen level on an Android TV.** Reported as the live preview
   playing with sound on every start (first OK, returning from fullscreen, app launch) and going
   quiet after a restart — a **stuck** volume rather than a missing mute. The shared engine now applies

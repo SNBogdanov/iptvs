@@ -186,6 +186,15 @@ double mediaTileTextBudget(BuildContext context) {
   return titleLine * 2 + yearLine + hintRow;
 }
 
+/// A display window that shows **every loaded item**.
+///
+/// Touch and desktop browsing are infinite scroll: the loaded window
+/// (`LibraryRepository.kMediaWindow`, 240 rows) is what the user scrolls
+/// through, and the next window is fetched when they approach its real end.
+/// A screen-sized display window is television-only - there the D-pad reveals
+/// one screenful per Down, because a remote has no scroll gesture.
+const int kAllMediaPages = 1 << 20;
+
 /// The movies/series browsing body: the grid/list of [MediaItem]s with paging,
 /// error/empty states, and D-pad focus. Extracted from `ChannelListScreen`'s
 /// State as a widget with an explicit input contract so it rebuilds
@@ -231,13 +240,13 @@ class MediaTabView extends StatelessWidget {
   final ScrollController scrollController;
   final FocusNode? firstFocusNode;
 
-  /// How many *screens* of items are revealed. The catalogue is loaded whole
-  /// (see `MediaTabController.load`'s `loadAll`, which global release-date
-  /// sorting requires), so paging is purely a display window: this counts
-  /// screenfuls, and the screenful size is computed from what actually fits the
-  /// viewport (columns × visible rows for the grid, visible rows for the list)
-  /// rather than a fixed item count. Defaults to one screen — an untouched call
-  /// site (tests included) shows the first screenful.
+  /// How many *screens* of items are revealed — a **television** paging control.
+  /// Phones and desktop pass [kAllMediaPages] and browse the loaded window as
+  /// one infinite list, so their next fetch happens at its real end. On a TV the
+  /// screenful size is computed from what actually fits the viewport (columns ×
+  /// visible rows for the grid, visible rows for the list) rather than a fixed
+  /// item count. Defaults to one screen — an untouched call site (tests included)
+  /// shows the first screenful.
   final int displayPages;
 
   /// A floor on the revealed item count (see

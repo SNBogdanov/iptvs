@@ -2502,11 +2502,22 @@ screen, logged as `media refresh check kind=… interval=… last=… due=…`, 
 ### Paging the media grid
 
 `ChannelListScreen._maybeAutoLoadMedia` listens to each media tab's
-`scrollController`: within 400 px of the end it reveals the next display window
-(`_mediaDisplayPages`) and, for provider-paged tabs, calls `loadMore()`. A 500 ms
-per-tab cooldown keeps one flick from revealing several windows at once, and
-`shownCountFloor`/`hasMore` stop it when nothing is left. This runs on every
-platform **except a television** — a TV has no scroll gesture.
+`scrollController`. On touch and desktop the **loaded window is the list**: the
+screen passes `kAllMediaPages`, so there is no screen-shaped display window to
+reveal, and the next window/provider page is fetched when the user gets within
+400 px of its **real** end. Fetching (and revealing a page) on every scroll
+event was the failure: the user hit the bottom, the next window appeared behind
+the display window they had already reached, and only a nudge up-and-down gave
+the scroll listener another event — the "it stops at 240 until you roll back"
+report. Now one fetch happens per ~240 rows consumed, and the list keeps
+scrolling without the nudge. (The older bug was the mirror image: the touch path
+asked only `hasMore`, the provider page, so the default sorted order — which has
+already fetched every page — never asked for its next **cached** window at all.)
+A 500 ms per-tab cooldown still keeps one flick from firing several fetches, and
+`shownCountFloor`/`mediaSnapshotHasMore` stop it when nothing is left.
+
+A **television** is the one place that keeps the screen-sized display window
+(`_mediaDisplayPages`), because its paging gesture is the D-pad, not a scroll.
 
 **A television pages with Down on the last row.** `MediaTabView.downPagerFor`
 attaches a key handler to the cards of the window's last row: ArrowDown there
@@ -2527,8 +2538,11 @@ flight (`_MediaLoadingTail`), and `pageLimit` is simply `firstScreen +
 range there is no scroll event, so the loader never runs and the tab dead-ends on
 whatever page 1 drew. The view therefore reports what it actually drew (`onShown` →
 `_onMediaWindowShown`), and that report re-runs the loader **without** the 500 ms
-cooldown (`fill: true`). Growth is monotonic — one page per report — and stops on
-the same `extentAfter > 400` / `shownCountFloor` guards.
+cooldown (`fill: true`). On touch/desktop, where the whole loaded window is
+visible, this only matters for a provider page shorter than the viewport: the
+report asks for the next page until the content overflows or the catalogue ends,
+and stops on the same `extentAfter > 400` / `shownCountFloor` guards. On a
+television the fill path is off (the D-pad owns paging).
 
 The geometry that made this visible: a 384x763 phone whose VOD body is 432 px with
 the Continue-watching rail taking 270 of them, where a shortened page 1 revealed

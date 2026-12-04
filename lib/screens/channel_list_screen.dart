@@ -58,6 +58,7 @@ import 'live_preview_controller.dart';
 import 'live_row_layout.dart';
 import 'live_tab_view.dart';
 import 'media_category_cache.dart';
+import 'media_paging.dart';
 import 'media_sort.dart';
 import 'media_tab_controller.dart';
 import 'media_tab_view.dart';
@@ -1590,17 +1591,28 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     if (!scroll.hasClients || scroll.position.extentAfter > 400) return;
     final visibleCount = _visibleMedia(kind).length;
     if (controller.shownCountFloor >= visibleCount &&
-        !snap.hasMore &&
-        !snap.hasMoreItems) {
+        !mediaSnapshotHasMore(
+          hasMore: snap.hasMore,
+          hasMoreItems: snap.hasMoreItems,
+        )) {
       return;
     }
     final now = DateTime.now().millisecondsSinceEpoch;
     if (!fill && now - (_mediaAutoLoadAt[kind] ?? 0) < 500) return;
     _mediaAutoLoadAt[kind] = now;
-    setState(() {
-      _mediaDisplayPages[kind] = (_mediaDisplayPages[kind] ?? 1) + 1;
-    });
-    if (snap.hasMore) unawaited(controller.loadMore());
+    // The loaded window **is** the visible list on touch/desktop (the screen
+    // passes `kAllMediaPages`), so there is no screen-shaped display window to
+    // reveal here. The only "more" is the next window/page, and it is fetched
+    // when the scroll position reaches its real end. Revealing one screen per
+    // scroll event is what dead-ended the list at the bottom - the user had to
+    // nudge it up and down to get another event - and fetching a whole window
+    // per swipe.
+    if (mediaSnapshotHasMore(
+      hasMore: snap.hasMore,
+      hasMoreItems: snap.hasMoreItems,
+    )) {
+      unawaited(controller.loadMore());
+    }
   }
 
   /// One "Load more" press: the next screenful.
@@ -1623,7 +1635,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     setState(() {
       _mediaDisplayPages[kind] = (_mediaDisplayPages[kind] ?? 1) + 1;
     });
-    if (snap.hasMore || snap.hasMoreItems) {
+    if (mediaSnapshotHasMore(
+      hasMore: snap.hasMore,
+      hasMoreItems: snap.hasMoreItems,
+    )) {
       unawaited(controller.loadMore());
     }
   }
@@ -4026,9 +4041,17 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     final snap = _media(kind).snapshot;
     final label = kind == ContentKind.movie ? 'movies' : 'series';
     final searching = _query.trim().length >= 2;
+    // `count` is what is loaded right now; `itemsTotal` is what the cache holds
+    // for this category. Saying just "Showing 240" read as "the catalogue has
+    // 240" when the loaded window was all the list held so far, so name the
+    // total when there is more (and never "of 0": provider-paged snapshots do
+    // not carry one).
+    final total = searching ? 0 : (snap?.itemsTotal ?? 0);
     final b = StringBuffer(
       searching
           ? 'Found ${_fmt(count)} $label'
+          : total > count
+          ? 'Showing ${_fmt(count)} of ${_fmt(total)} $label'
           : 'Showing ${_fmt(count)} $label',
     );
     final categoryId = _media(kind).categoryId;
@@ -5017,7 +5040,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
             onJumpRevealed: (screen) => _mediaJumpRevealed(_tab, screen),
             scrollController: _media(_tab).scrollController,
             firstFocusNode: _media(_tab).firstFocusNode,
-            displayPages: _mediaDisplayPages[_tab] ?? 1,
+            displayPages: isTelevision
+                ? (_mediaDisplayPages[_tab] ?? 1)
+                : kAllMediaPages,
             minShown: _media(_tab).shownCountFloor,
             onShown: (count) => _onMediaWindowShown(_tab, count),
             isFavorite: (id) => _isFavorite(_tab, id),
