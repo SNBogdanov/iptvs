@@ -25,6 +25,13 @@ each release's notes also appear on GitHub Releases. New work lands under
   and no nudge. Television keeps the screen-sized display window, because its paging gesture is the
   D-pad.
 
+- **The Sources screen keeps its D-pad cursor after a fullscreen return.** After watching a channel
+  fullscreen and backing out, opening Sources could leave the screen drawn with its focus still on
+  the hidden channel list underneath, so Left/Right moved nothing visible — the "restart fixes it"
+  shape. The first source card now re-claims focus once its data is loaded and again on resume while
+  Sources is the current route, and Right falls back to ordinary traversal when the primary focus is
+  not one of the card's action nodes.
+
 - **A preview cannot keep the fullscreen level on an Android TV.** Reported as the live preview
   playing with sound on every start (first OK, returning from fullscreen, app launch) and going
   quiet after a restart — a **stuck** volume rather than a missing mute. The shared engine now applies

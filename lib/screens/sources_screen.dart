@@ -43,10 +43,22 @@ class SourcesScreen extends StatefulWidget {
   State<SourcesScreen> createState() => _SourcesScreenState();
 }
 
-class _SourcesScreenState extends State<SourcesScreen> {
+class _SourcesScreenState extends State<SourcesScreen>
+    with WidgetsBindingObserver {
   List<SourceConfig> _sources = const [];
   String? _activeId;
   bool _loading = true;
+
+  /// Whether the first successful load has already placed the D-pad cursor.
+  ///
+  /// The first card's `autofocus` normally does this, but a focus request
+  /// scheduled by the route **underneath** (the channel list's post-playback
+  /// `restoreSelection`, or Flutter's own route-pop restoration) can land after
+  /// the card does and leave this screen drawn with its focus on the hidden
+  /// list: the arrow keys then move a list nobody can see, which reads as
+  /// "left/right do nothing" until the app is restarted. Re-claiming the card
+  /// after the data is in hand runs after those stale requests.
+  bool _didInitialFocus = false;
 
   // One focus node per source row, so we can land focus back on a specific
   // card after returning from the edit/add route (otherwise Navigator restores
@@ -56,15 +68,32 @@ class _SourcesScreenState extends State<SourcesScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _reload();
   }
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     for (final node in _cardFocus.values) {
       node.dispose();
     }
     super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) return;
+    if (!mounted) return;
+    // A native fullscreen player is a second Activity; on some TV boxes its
+    // return leaves this route's focus scope unfocused even though the screen
+    // is drawn. Re-claim the cursor only when this route is the visible one -
+    // a sheet or editor above it owns focus otherwise.
+    if (ModalRoute.of(context)?.isCurrent != true) return;
+    final id = _activeId != null && _cardFocus.containsKey(_activeId)
+        ? _activeId
+        : (_sources.isNotEmpty ? _sources.first.id : null);
+    _focusCard(id);
   }
 
   FocusNode _focusNodeFor(String id) =>
@@ -73,7 +102,11 @@ class _SourcesScreenState extends State<SourcesScreen> {
   void _focusCard(String? id) {
     if (id == null) return;
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) _cardFocus[id]?.requestFocus();
+      if (!mounted) return;
+      // Only while this route is the one in front: a delayed callback after the
+      // user pushed the editor must not pull focus back to the list.
+      if (ModalRoute.of(context)?.isCurrent == false) return;
+      _cardFocus[id]?.requestFocus();
     });
   }
 
@@ -86,6 +119,10 @@ class _SourcesScreenState extends State<SourcesScreen> {
       _activeId = active;
       _loading = false;
     });
+    if (!_didInitialFocus && list.isNotEmpty) {
+      _didInitialFocus = true;
+      _focusCard(active ?? list.first.id);
+    }
   }
 
   Future<void> _add() async {
@@ -582,8 +619,13 @@ class _SourceCardState extends State<_SourceCard> {
       case TraversalDirection.right:
         if (idx >= 0 && idx < chain.length - 1) {
           chain[idx + 1]?.requestFocus();
+        } else if (idx == -1) {
+          // The primary focus is not one of the chain nodes (an inner button
+          // node, or focus restored from another route). Falling back to normal
+          // traversal beats swallowing the key and leaving Right dead.
+          focused?.focusInDirection(intent.direction);
         }
-        // On the last button there is nothing further right — consume.
+        // On the last button there is nothing further right - consume.
         return null;
       case TraversalDirection.left:
         if (idx > 0) {

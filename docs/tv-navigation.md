@@ -81,6 +81,15 @@ navigation code.
   tore the player down (docs/player.md, "hands focus to play/pause before it disappears"). Any new
   *contextual* control — one whose visibility depends on state the control itself changes — owes the
   same treatment.
+- **A screen reached after a native player must re-claim its cursor.** A native fullscreen
+  player is a second Activity; on some TV boxes the return leaves the Flutter route's focus on the
+  channel list underneath, while the screen that the user opens next (Sources) is drawn with no
+  cursor of its own. Left/Right then move the hidden list and read as dead. Sources now re-claims
+  its first card once the data is loaded, again on `resumed` while that route is current, and its
+  Left/Right chain falls back to normal traversal when the primary focus is not one of the card's
+  action nodes. This is the same "restart fixes it" family as the post-player black screen: prefer
+  re-claiming focus over asking the user to relaunch.
+
 - **Content-kind selector** (`channel_list_chrome.dart` `ChannelContentTabs`) is a focusable chip
   strip (not
   `SegmentedButton`), the natural top of the focus order — reached by Up or the Back ladder. The
