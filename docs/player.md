@@ -272,6 +272,14 @@ hiding the slider left mute alone on a row of its own — "a whole strip of pict
 `VolumeSlider` is the track alone; landscape draws it inline after the transport at the same 120 dp.
 The compact breakpoint is unchanged at 560 dp (`PlayerDimens.compactWidth`).
 
+**The live cluster's seventh control fits the row in portrait.** Six 44 dp buttons plus the aspect
+chip already fill a 384 dp phone body inside the edge padding; the live cluster also carries the
+shuffle and bolt buttons, so the bolt wrapped onto a row of its own (the reported "last button
+alone"). The compact branch now provides `PlayerDimens.CompactButtonSize` (40 dp) and
+`PlayerDimens.CompactGap` (6 dp) through `LocalControlSize`/`LocalControlTextPad`, which the icon
+and text controls read; 7 × 40 + 6 × 6 = 316 dp fits the ~336 dp body, and the text chips get a
+10 dp horizontal padding instead of 14. Landscape and television keep 44 dp / 8 dp.
+
 **Holding "Go to live" catches up at double speed (Android).** A tap keeps the shipped behaviour —
 reload to the edge. A hold **resumes** the stream if it is paused (a raised speed on a paused player
 would move nothing), plays at `CATCH_UP_SPEED` (2×) while the finger stays down, and restores 1× on

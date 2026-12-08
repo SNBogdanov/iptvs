@@ -47,6 +47,22 @@ val InterFontFamily = FontFamily(
 /** Shared geometry so the overlay reads consistently across phone and TV. */
 object PlayerDimens {
     val ButtonSize = 44.dp
+
+    /**
+     * Control-button size for a **compact phone in portrait**.
+     *
+     * Seven controls share one row on a live channel (list, guide, favourite,
+     * aspect, orientation, PiP, shuffle, bolt - whichever are enabled). At
+     * [ButtonSize] plus 8 dp gaps the seven exceed a 384 dp-wide phone's body
+     * after [EdgePadding], so the last one wrapped onto a row of its own and
+     * read as an afterthought. 40 dp with [CompactGap] puts the bolt back in
+     * the row (7 x 40 + 6 x 6 = 316 dp inside the 336 dp body), while keeping
+     * the buttons comfortably tappable.
+     */
+    val CompactButtonSize = 40.dp
+
+    /** Inter-button gap for the compact phone control rows. */
+    val CompactGap = 6.dp
     val ButtonCorner = 10.dp
     val BarCorner = 14.dp
     val MenuCorner = 14.dp

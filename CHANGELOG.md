@@ -13,6 +13,12 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **The player's live control cluster fits one row in phone portrait.** Six 44 dp buttons plus the
+  aspect chip already filled the body; the live cluster's extra shuffle/bolt buttons pushed the
+  bolt (auto-switch) onto a row of its own, which read as an afterthought. The compact branch now
+  uses 40 dp buttons and 6 dp gaps (a 10 dp text-chip padding) so the seven controls share one row;
+  landscape and television keep the 44 dp / 8 dp geometry.
+
 - **The VOD tab no longer stops at its first 240 titles on a phone, and no longer needs a nudge to
   keep scrolling.** Two mistakes compounded. The touch auto-load path asked only for the next
   *provider* page, while the default release-date order fetches the catalogue up front and pages

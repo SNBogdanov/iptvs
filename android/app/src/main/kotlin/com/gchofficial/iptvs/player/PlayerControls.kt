@@ -66,9 +66,11 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableFloatStateOf
@@ -103,6 +105,18 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import android.os.SystemClock
 import kotlin.math.roundToInt
+
+/**
+ * Control-button size and text-chip padding for the current layout.
+ *
+ * The compact phone branch provides [PlayerDimens.CompactButtonSize] / a
+ * narrower chip padding so seven controls fit one row; everywhere else the
+ * defaults are the normal television/landscape geometry. A composition local
+ * (rather than threading two Dp values through every `IconControlButton` call)
+ * keeps the large cluster readable and applies to the transport row too.
+ */
+private val LocalControlSize = compositionLocalOf { PlayerDimens.ButtonSize }
+private val LocalControlTextPad = compositionLocalOf { 14.dp }
 
 /** Player actions the overlay invokes; implemented by the Activity over ExoPlayer. */
 class PlayerCallbacks(
@@ -1151,34 +1165,39 @@ private fun BottomBar(
         BoxWithConstraints {
             val compact = maxWidth < 560.dp
             if (compact) {
-                Column(Modifier.fillMaxWidth()) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        // Uniform gaps come from the parent, so TransportControls
-                        // omits its own spacers (`spread = true`).
-                        TransportControls(state, callbacks, playFocus, onInteract, spread = true)
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        if (state.showsVolume) {
-                            // A fixed lane, not `weight`: inside a FlowRow a
-                            // weighted child has no row to distribute against,
-                            // and 120dp is the same width landscape uses.
-                            VolumeSlider(
-                                state,
-                                callbacks,
-                                onInteract,
-                                Modifier.width(120.dp),
-                            )
+                CompositionLocalProvider(
+                    LocalControlSize provides PlayerDimens.CompactButtonSize,
+                    LocalControlTextPad provides 10.dp,
+                ) {
+                    Column(Modifier.fillMaxWidth()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(PlayerDimens.CompactGap),
+                            verticalArrangement = Arrangement.spacedBy(PlayerDimens.CompactGap),
+                        ) {
+                            // Uniform gaps come from the parent, so TransportControls
+                            // omits its own spacers (`spread = true`).
+                            TransportControls(state, callbacks, playFocus, onInteract, spread = true)
                         }
-                        // The parent supplies the gaps, so skip the cluster's own
-                        // inter-button spacers (`spread = true`).
-                        RightCluster(state, callbacks, playFocus, zapFocus, onInteract, spread = true)
+                        Spacer(Modifier.height(10.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(PlayerDimens.CompactGap),
+                            verticalArrangement = Arrangement.spacedBy(PlayerDimens.CompactGap),
+                        ) {
+                            if (state.showsVolume) {
+                                // A fixed lane, not `weight`: inside a FlowRow a
+                                // weighted child has no row to distribute against,
+                                // and 120dp is the same width landscape uses.
+                                VolumeSlider(
+                                    state,
+                                    callbacks,
+                                    onInteract,
+                                    Modifier.width(120.dp),
+                                )
+                            }
+                            // The parent supplies the gaps, so skip the cluster's own
+                            // inter-button spacers (`spread = true`).
+                            RightCluster(state, callbacks, playFocus, zapFocus, onInteract, spread = true)
+                        }
                     }
                 }
             } else {
@@ -1579,8 +1598,9 @@ fun IconControlButton(
     // On screen under this key, whatever holds the ring — so a bar rebuilt from
     // scratch can restore the viewer's place (see [PlayerFocusMemory]).
     SideEffect { PlayerFocusMemory.register(contentDescription, requester) }
+    val controlSize = LocalControlSize.current
     val base = modifier
-        .size(PlayerDimens.ButtonSize)
+        .size(controlSize)
         .clip(RoundedCornerShape(PlayerDimens.ButtonCorner))
         .background(if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg)
     val withFocus = base.focusRequester(requester)
@@ -1644,7 +1664,7 @@ fun IconControlButton(
                 active -> PlayerColors.Accent
                 else -> PlayerColors.TextHi
             },
-            modifier = Modifier.size(22.dp),
+            modifier = Modifier.size(controlSize * 0.5f),
         )
     }
 }
@@ -1686,6 +1706,8 @@ fun TextControlButton(
     // Own requester, remembered here like [IconControlButton]'s: the focus
     // memory must survive this control leaving composition.
     val ownRequester = remember { FocusRequester() }
+    val controlSize = LocalControlSize.current
+    val textPad = LocalControlTextPad.current
     SideEffect { PlayerFocusMemory.register(contentDescription, ownRequester) }
     // Handlers as *updated state*, so the pointer detectors can key on nothing:
     // they must survive the recomposition that a hold causes (the label changes
@@ -1734,7 +1756,7 @@ fun TextControlButton(
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
-            .height(PlayerDimens.ButtonSize)
+            .height(controlSize)
             .clip(RoundedCornerShape(PlayerDimens.ButtonCorner))
             .background(if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg)
             .focusRequester(ownRequester)
@@ -1758,7 +1780,7 @@ fun TextControlButton(
                 onFocusChanged?.invoke(it.isFocused)
             }
             .then(press)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = textPad),
     ) {
         Text(
             text = label,
