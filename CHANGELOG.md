@@ -13,6 +13,15 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **A category the provider adds later stays hidden once the user hides categories.** A single hidden-id
+  set cannot hide a category it has never seen, so a new Xtream category appeared next to the ones
+  the user kept. Hiding a category now also records the **visible** category ids for that kind
+  (`settings['visibleCategories']`); any current id outside that allowlist reads as hidden, and the
+  allowlist is refreshed on every Show/Hide (showing everything clears it, so later categories are
+  visible again). Existing hidden-category configurations get an allowlist on the first loaded
+  catalog, in Source settings or the channel list; a category that was already synced before that
+  migration is visible until hidden once.
+
 - **The player's live control cluster fits one row in phone portrait.** Six 44 dp buttons plus the
   aspect chip already filled the body; the live cluster's extra shuffle/bolt buttons pushed the
   bolt (auto-switch) onto a row of its own, which read as an afterthought. The compact branch now

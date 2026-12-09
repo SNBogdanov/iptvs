@@ -610,6 +610,17 @@ Two predicates decide instead, both pure and both unit-tested
   label (`displayName`, printed by the player badge and the zap banner) *are* baked in by `build()`,
   so those reuse the repository but hand it a freshly built source.
 
+**Hiding a category also records what stays visible.** `settings['hiddenCategories'][kind]` alone
+cannot hide a category the provider adds later: its id was never seen, so it cannot be in the hidden
+set. The first hide therefore also writes `settings['visibleCategories'][kind]` — the ids visible at
+that moment — and `effectiveHiddenCategoryIds` (`lib/data/category_visibility.dart`) treats any
+current id outside that allowlist as hidden. Every Show/Hide in Source settings refreshes the
+allowlist through `SourceConfig.withCategoryVisibility`; showing everything clears it, so later
+categories are visible again, and showing a new category adds it. Existing configurations are
+migrated on the first loaded catalog (Source settings or the channel list) by recording the then
+visible ids; a category already synced before that migration is visible until hidden once, because
+the app kept no history of which ids the provider had before.
+
 **A reused repository's old source is retired, not disposed** (`HomeShell._retiredSources`). A
 source's `dispose()` force-closes its HTTP client, and an in-flight channel load or streamed guide
 fetch still holds the repository that was reading through it; retiring one immediately would abort

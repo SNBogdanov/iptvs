@@ -382,6 +382,23 @@ class SourceConfig {
     return list.map((e) => e.toString()).toSet();
   }
 
+  /// Category ids the user left **visible** for [kind] when they hid something.
+  ///
+  /// `null` is the normal "no allowlist" state: nothing has been hidden, so
+  /// every category the provider offers is visible. A set (including an empty
+  /// one) means the user has configured hiding, and a category id absent from
+  /// it is treated as hidden - that is what makes a **new** provider category
+  /// stay hidden instead of quietly appearing. See
+  /// `effectiveHiddenCategoryIds` in `lib/data/category_visibility.dart`.
+  Set<String>? visibleCategoryIds(ContentKind kind) {
+    final allow = settings['visibleCategories'];
+    if (allow is! Map) return null;
+    if (!allow.containsKey(kind.name)) return null;
+    final list = allow[kind.name];
+    if (list is! List) return <String>{};
+    return list.map((e) => e.toString()).toSet();
+  }
+
   /// Section names this source hides — Live / Movies / Series
   /// (`settings['hiddenSections']`, a list of `ContentKind.name`). Empty when
   /// every section is shown, which is the default.
@@ -463,6 +480,38 @@ class SourceConfig {
       next['hiddenCategories'] = hidden;
     }
     return copyWith(settings: next);
+  }
+
+  /// A copy with [kind]'s hidden set **and** its visible-category allowlist.
+  ///
+  /// Passing an empty [hidden] clears the allowlist: with nothing hidden, a
+  /// category the provider adds later is visible (there is no configuration
+  /// that says otherwise). With anything hidden, [visible] is persisted exactly
+  /// - including an empty set when every current category is hidden - so a new
+  /// id is not in the allowlist and stays hidden.
+  SourceConfig withCategoryVisibility(
+    ContentKind kind, {
+    required Set<String> hidden,
+    required Set<String>? visible,
+  }) {
+    var next = withHiddenCategories(kind, hidden);
+    final existing = next.settings['visibleCategories'];
+    final allow = <String, dynamic>{
+      if (existing is Map)
+        for (final entry in existing.entries) entry.key.toString(): entry.value,
+    };
+    if (hidden.isEmpty) {
+      allow.remove(kind.name);
+    } else {
+      allow[kind.name] = ((visible ?? const <String>{}).toList()..sort());
+    }
+    final settingsNext = <String, dynamic>{...next.settings};
+    if (allow.isEmpty) {
+      settingsNext.remove('visibleCategories');
+    } else {
+      settingsNext['visibleCategories'] = allow;
+    }
+    return next.copyWith(settings: settingsNext);
   }
 
   Map<String, dynamic> toJson() => {

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../data/app_database.dart';
+import '../data/category_visibility.dart';
 import '../data/net.dart' show looksLikeValidUrl;
 import '../player/buffer_preset.dart';
 import '../player/channel_dwell.dart';
@@ -158,6 +159,33 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
       _filteredCacheQuery = null;
       _loading = false;
     });
+    await _migrateCategoryAllowlists();
+  }
+
+  /// Gives an existing hidden-category configuration an allowlist.
+  ///
+  /// Before the allowlist existed, a new provider category was simply absent
+  /// from the hidden set and therefore visible. On the first load after this
+  /// change, the categories visible **now** are recorded as the allowlist;
+  /// every category added later is outside it and stays hidden. The category
+  /// that prompted the change may already have been synced by then - hiding it
+  /// once puts it in the hidden set.
+  Future<void> _migrateCategoryAllowlists() async {
+    var next = _config;
+    for (final kind in ContentKind.values) {
+      final hidden = next.hiddenCategoryIds(kind);
+      if (hidden.isEmpty || next.visibleCategoryIds(kind) != null) continue;
+      final ids = _all(kind).map((c) => c.id);
+      if (ids.isEmpty) continue;
+      next = next.withCategoryVisibility(
+        kind,
+        hidden: hidden,
+        visible: categoryAllowlistFor(hidden: hidden, currentIds: ids),
+      );
+    }
+    if (identical(next, _config)) return;
+    setState(() => _config = next);
+    await widget.store.save(next);
   }
 
   /// All categories for [kind] as a uniform (id, title) list.
@@ -198,9 +226,45 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   }
 
   Future<void> _toggle(ContentKind kind, String categoryId) async {
-    final hidden = _config.hiddenCategoryIds(kind).toSet();
+    final hidden = _effectiveHidden(kind).toSet();
     if (!hidden.add(categoryId)) hidden.remove(categoryId);
-    await _save(_config.withHiddenCategories(kind, hidden));
+    await _saveCategoryVisibility(kind, hidden);
+  }
+
+  /// The ids hidden for [kind], including a provider category that appeared
+  /// after the user configured hiding.
+  ///
+  /// The explicit hidden set cannot name an id it has never seen, so once an
+  /// allowlist exists every current id outside it reads as hidden. That is what
+  /// keeps a new provider category hidden instead of quietly showing up next
+  /// to the categories the user chose to keep.
+  Set<String> _effectiveHidden(ContentKind kind) => effectiveHiddenCategoryIds(
+    hidden: _config.hiddenCategoryIds(kind),
+    visible: _config.visibleCategoryIds(kind),
+    currentIds: _all(kind).map((c) => c.id),
+  );
+
+  /// Persists [hidden] together with the resulting allowlist.
+  ///
+  /// The allowlist is "what is visible among the categories we know now", so a
+  /// category the provider adds later is absent from it and stays hidden. An
+  /// empty hidden set clears the allowlist: with nothing hidden, new
+  /// categories are visible again.
+  Future<void> _saveCategoryVisibility(
+    ContentKind kind,
+    Set<String> hidden,
+  ) async {
+    final visible = categoryAllowlistFor(
+      hidden: hidden,
+      currentIds: _all(kind).map((c) => c.id),
+    );
+    await _save(
+      _config.withCategoryVisibility(
+        kind,
+        hidden: hidden,
+        visible: hidden.isEmpty ? null : visible,
+      ),
+    );
   }
 
   /// Shows or hides one **section** (Live / Movies / Series) for this source.
@@ -230,12 +294,8 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   /// categories keep their state (the helper merges rather than replaces).
   Future<void> _bulkSection(ContentKind kind, {required bool hide}) async {
     final ids = _filtered(kind).map((c) => c.id);
-    final next = bulkToggleHidden(
-      _config.hiddenCategoryIds(kind),
-      ids,
-      hide: hide,
-    );
-    await _save(_config.withHiddenCategories(kind, next));
+    final next = bulkToggleHidden(_effectiveHidden(kind), ids, hide: hide);
+    await _saveCategoryVisibility(kind, next);
   }
 
   /// Show/Hide the filtered categories across all three kinds in one save.
@@ -243,9 +303,23 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     var next = _config;
     for (final kind in ContentKind.values) {
       final ids = _filtered(kind).map((c) => c.id);
-      next = next.withHiddenCategories(
+      final hidden = bulkToggleHidden(
+        effectiveHiddenCategoryIds(
+          hidden: next.hiddenCategoryIds(kind),
+          visible: next.visibleCategoryIds(kind),
+          currentIds: _all(kind).map((c) => c.id),
+        ),
+        ids,
+        hide: hide,
+      );
+      final visible = categoryAllowlistFor(
+        hidden: hidden,
+        currentIds: _all(kind).map((c) => c.id),
+      );
+      next = next.withCategoryVisibility(
         kind,
-        bulkToggleHidden(next.hiddenCategoryIds(kind), ids, hide: hide),
+        hidden: hidden,
+        visible: hidden.isEmpty ? null : visible,
       );
     }
     await _save(next);
@@ -959,7 +1033,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   List<Widget> _sectionSlivers(String title, ContentKind kind) {
     final items = _filtered(kind);
     final total = _all(kind).length;
-    final hidden = _config.hiddenCategoryIds(kind);
+    final hidden = _effectiveHidden(kind);
     const horizontal = EdgeInsets.symmetric(horizontal: 12);
     return [
       SliverPadding(

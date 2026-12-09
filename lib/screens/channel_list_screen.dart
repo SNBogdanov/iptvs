@@ -9,6 +9,7 @@ import 'package:flutter/services.dart'
 import 'package:media_kit/media_kit.dart';
 
 import '../data/app_settings_store.dart';
+import '../data/category_visibility.dart';
 import '../data/device_class.dart';
 import '../data/diagnostics_log.dart';
 import '../data/last_channel_store.dart';
@@ -644,6 +645,17 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   // preview sheet, which drive it.
   late LivePreviewController _preview;
 
+  /// The source config this screen is drawing with.
+  ///
+  /// Normally [widget.config]. It is local so the category-allowlist migration
+  /// below can persist an updated config without waiting for the parent to
+  /// rebuild this route: the allowlist must be in force for the catalog the
+  /// screen is already holding.
+  late SourceConfig _config;
+
+  /// Kinds whose pre-allowlist hidden configuration has been migrated.
+  final Set<ContentKind> _allowlistMigratedKinds = {};
+
   /// A typed channel number was confirmed while the **list** had the D-pad.
   ///
   /// Two surfaces can be showing a channel here, and the jump answers both: the
@@ -966,6 +978,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   @override
   void initState() {
     super.initState();
+    _config = widget.config;
     // The VOD card shape lives in a global notifier that is toggled from a
     // Settings route pushed *over* this screen, so nothing here rebuilds on its
     // own. The grid listens for its own tiles, but the **page window** is
@@ -1225,7 +1238,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// The [SourceConfig] that owns [channel] — the active source's, or a
   /// cross-source favorite's own.
   SourceConfig _configForChannel(Channel channel) =>
-      _crossSourceFavoriteFor(channel)?.config ?? widget.config;
+      _crossSourceFavoriteFor(channel)?.config ?? _config;
 
   /// Stops a preview whose channel the **current profile no longer offers**.
   ///
@@ -1242,10 +1255,22 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     final previewed = _preview.channelId;
     if (previewed == null) return;
     final channel = _findChannelById(previewed);
-    final hidden = channel == null
-        ? const <String>{}
-        : _configForChannel(channel).hiddenCategoryIds(ContentKind.live);
-    if (channel != null && !hidden.contains(channel.categoryId)) return;
+    final config = channel == null ? null : _configForChannel(channel);
+    final hidden = config?.hiddenCategoryIds(ContentKind.live) ?? const <String>{};
+    final visible = config?.visibleCategoryIds(ContentKind.live);
+    if (channel != null) {
+      final categoryId = channel.categoryId;
+      // A channel with no category id cannot be matched by a category filter;
+      // it was visible before and stays visible.
+      if (categoryId == null) return;
+      if (!isCategoryHidden(
+        hidden: hidden,
+        visible: visible,
+        id: categoryId,
+      )) {
+        return;
+      }
+    }
     unawaited(_preview.stop(clearSelection: true));
   }
 
@@ -1433,6 +1458,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     if (forceRefresh) _noteManualRefresh();
     await _live.load(forceRefresh: forceRefresh);
     if (!mounted) return;
+    await _migrateCategoryAllowlists();
+    if (!mounted) return;
     _focus.clampSelection();
     await _loadFavorites(ContentKind.live);
     if (!mounted) return;
@@ -1457,6 +1484,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   @override
   void didUpdateWidget(covariant ChannelListScreen old) {
     super.didUpdateWidget(old);
+    if (!identical(old.config, widget.config)) {
+      _config = widget.config;
+      _allowlistMigratedKinds.clear();
+    }
     if (!identical(old.repo, widget.repo)) {
       _previewTimer?.cancel();
       _previewTimer = null;
@@ -1553,6 +1584,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   void _onMediaWindowShown(ContentKind kind, int count) {
     _media(kind).noteShownCount(count);
     _maybeAutoLoadMedia(kind, fill: true);
+    // The first build with a loaded catalog is also when the category
+    // allowlist can be seeded for an existing hidden configuration.
+    unawaited(_migrateCategoryAllowlists());
   }
 
   /// Android/pointer infinite scroll: when the last visible card is close, the
@@ -1894,9 +1928,68 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     );
   }
 
-  /// Category ids the user disabled for [kind] in source settings.
-  Set<String> _hiddenCategories(ContentKind kind) =>
-      widget.config.hiddenCategoryIds(kind);
+  /// Category ids not visible for [kind]: the user's explicit hidden set, plus
+  /// any current category outside the allowlist.
+  ///
+  /// The second half is what hides a category the provider added **after** the
+  /// user hid something. `hiddenCategoryIds` alone could never name a new id;
+  /// `visibleCategoryIds` records what was visible when hiding was configured,
+  /// and a new category is not in it.
+  Set<String> _hiddenCategories(ContentKind kind) => effectiveHiddenCategoryIds(
+    hidden: _config.hiddenCategoryIds(kind),
+    visible: _config.visibleCategoryIds(kind),
+    currentIds: switch (kind) {
+      ContentKind.live => _live.categories.map((c) => c.id),
+      _ =>
+        (_media(kind).snapshot?.categories ?? const <MediaCategory>[])
+            .map((c) => c.id),
+    },
+  );
+
+  /// Gives a pre-allowlist hidden-category configuration its allowlist.
+  ///
+  /// Before the allowlist existed, a provider category added after the user
+  /// hid categories was simply absent from the hidden set and therefore
+  /// visible. On the first loaded catalog, record the categories visible
+  /// **now** as the allowlist; every category added after that is outside it
+  /// and stays hidden. (A category already synced by the time this runs is in
+  /// that snapshot; hiding it once adds it to the hidden set.) Runs per kind
+  /// because Live and Movies/Series load independently, and only writes when
+  /// it actually migrates something.
+  Future<void> _migrateCategoryAllowlists() async {
+    var next = _config;
+    var changed = false;
+    for (final kind in const [
+      ContentKind.live,
+      ContentKind.movie,
+      ContentKind.series,
+    ]) {
+      if (_allowlistMigratedKinds.contains(kind)) continue;
+      final hidden = next.hiddenCategoryIds(kind);
+      if (hidden.isEmpty || next.visibleCategoryIds(kind) != null) {
+        _allowlistMigratedKinds.add(kind);
+        continue;
+      }
+      final ids = switch (kind) {
+        ContentKind.live => _live.categories.map((c) => c.id).toList(),
+        _ =>
+          (_media(kind).snapshot?.categories ?? const <MediaCategory>[])
+              .map((c) => c.id)
+              .toList(),
+      };
+      if (ids.isEmpty) continue;
+      next = next.withCategoryVisibility(
+        kind,
+        hidden: hidden,
+        visible: categoryAllowlistFor(hidden: hidden, currentIds: ids),
+      );
+      _allowlistMigratedKinds.add(kind);
+      changed = true;
+    }
+    if (!changed || !mounted) return;
+    setState(() => _config = next);
+    await widget.store.save(next);
+  }
 
   Set<String> _favoriteIds(ContentKind kind) => _favorites.ids(kind);
 
