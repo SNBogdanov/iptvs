@@ -18,6 +18,7 @@ import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -738,6 +739,15 @@ class HdrPlayerActivity : ComponentActivity() {
         // surface allocation, not scheduling. See docs/player.md.
         setContent {
             engineState.value?.let { active ->
+                // A VOD title that reaches its end reports one event to Dart,
+                // which owns the auto-advance decision and asks this Activity to
+                // load the next sibling through `zapTo`. Live never takes this
+                // path (its EOF is a reconnect, not "the next programme").
+                LaunchedEffect(uiState.ended) {
+                    if (uiState.ended && !uiState.isLive && !isFinishing) {
+                        MainActivity.instance?.get()?.reportVodEnded()
+                    }
+                }
                 PlayerScreen(
                     state = uiState,
                     videoView = active.view,
@@ -1211,11 +1221,25 @@ class HdrPlayerActivity : ComponentActivity() {
     fun applyZap(args: Map<*, *>): Map<String, Any> {
         val refused = mapOf<String, Any>("engineRebuilt" to false)
         if (!::uiState.isInitialized || isFinishing || isDestroyed) return refused
-        // A zap is a new stream: it never inherits a raised catch-up speed.
-        stopCatchUp()
+        val nextIsLive = args["isLive"] as? Boolean ?: uiState.isLive
+        // A live zap is a new channel: it never inherits a raised catch-up
+        // speed. A **VOD step/auto-advance** is the same film session moving to
+        // the next file, so the viewer's chosen speed (1.25x, 1.5x, …) must
+        // stay in force; resetting it here was "speed falls back to 1x on the
+        // next episode".
+        val keepVodSpeed = if (!nextIsLive) uiState.speed else 1f
+        if (nextIsLive) {
+            stopCatchUp()
+        } else {
+            uiState.catchingUp = false
+        }
         val nextUrl = (args["url"] as? String)?.takeIf { it.isNotBlank() } ?: return refused
         val nextHeaders = headerMapFrom(args["headers"])
         val nextPreset = BufferPreset.fromName(args["bufferPreset"] as? String)
+        // A VOD step onto a partly-watched sibling carries its saved position
+        // here (Dart owns the store). Applied below once the new stream is
+        // loading, the same way the launch resume is; 0 means "from the top".
+        val resumeMs = (args["resumeMs"] as? Number)?.toLong() ?: 0L
 
         // A re-resolve in flight describes the channel we are leaving, and its
         // continuation ends in `engine.load(url)` — letting it settle after
@@ -1295,6 +1319,21 @@ class HdrPlayerActivity : ComponentActivity() {
             // stream opens.
             engine?.load(url, subtitles)
             engine?.applyAspect(uiState.aspect)
+        }
+        // A rebuilt engine starts at 1x, and a reused one may still have been
+        // reset by the load; put the viewer's VOD speed back for the new file.
+        if (!nextIsLive && keepVodSpeed != 1f) {
+            uiState.speed = keepVodSpeed
+            engine?.setSpeed(keepVodSpeed)
+            logNative("zap kept vod speed=$keepVodSpeed")
+        }
+        // Same pattern as the launch resume (see onCreate): ExoPlayer remembers
+        // a seek issued right after load/prepare. Without this every
+        // step-to-next/previous started the incoming file at 0:00.
+        if (!nextIsLive && resumeMs > 0L) {
+            uiState.positionMs = resumeMs
+            engine?.seekTo(resumeMs)
+            logNative("zap resumed vod positionMs=$resumeMs")
         }
         // Keep the adoption key in step, or a later `adoptForFullscreen` keys
         // off the channel this session was launched on. A no-op after a

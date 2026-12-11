@@ -103,6 +103,74 @@ void main() {
     });
   });
 
+  group('the position a manual step reopens at', () {
+    // Reported from the Note: moving to the previous clip dropped the viewer at
+    // 0:00 instead of the position that title was left at.
+    test('a backward step restores the title its own position', () {
+      expect(
+        vodStepResumePosition(
+          previous: true,
+          action: NextVideoAction.playFromStart,
+          fullyWatched: false,
+          saved: const Duration(minutes: 12),
+        ),
+        const Duration(minutes: 12),
+      );
+    });
+
+    test('a finished title is never resumed, in either direction', () {
+      for (final previous in [false, true]) {
+        expect(
+          vodStepResumePosition(
+            previous: previous,
+            action: NextVideoAction.resume,
+            fullyWatched: true,
+            saved: const Duration(minutes: 45),
+          ),
+          isNull,
+          reason: 'previous: $previous',
+        );
+      }
+    });
+
+    test('a forward step obeys the policy it was handed', () {
+      const saved = Duration(minutes: 8);
+      expect(
+        vodStepResumePosition(
+          previous: false,
+          action: NextVideoAction.resume,
+          fullyWatched: false,
+          saved: saved,
+        ),
+        saved,
+      );
+      expect(
+        vodStepResumePosition(
+          previous: false,
+          action: NextVideoAction.playFromStart,
+          fullyWatched: false,
+          saved: saved,
+        ),
+        isNull,
+      );
+    });
+
+    test('no saved position or a zero one means from the top', () {
+      for (final saved in [null, Duration.zero]) {
+        expect(
+          vodStepResumePosition(
+            previous: true,
+            action: NextVideoAction.playFromStart,
+            fullyWatched: false,
+            saved: saved,
+          ),
+          isNull,
+          reason: 'saved: $saved',
+        );
+      }
+    });
+  });
+
   group('the shared forward walk', () {
     // One rule behind both "move on to the next one" paths: auto-advance at the
     // end of a title and the player's Next button. A regression here is the

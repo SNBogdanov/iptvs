@@ -859,6 +859,19 @@ class MainActivity : FlutterActivity() {
     }
 
     /**
+     * The fullscreen player reached the end of a VOD title.
+     *
+     * Dart owns the auto-advance decision — the setting, the watched-sibling
+     * policy, the sibling list and the provider resolve — so the Activity only
+     * reports the event. The Dart route then either asks this Activity to load
+     * the next sibling (`zapTo`) or leaves the ended picture in place.
+     */
+    fun reportVodEnded() {
+        if (!::nativeHdrChannel.isInitialized) return
+        nativeHdrChannel.invokeMethod("vodEnded", null)
+    }
+
+    /**
      * Live audio level/mute report from the native player (the mute button),
      * so Dart's session is right even if the process dies before `finish`.
      */

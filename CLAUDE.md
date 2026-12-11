@@ -43,6 +43,21 @@ flutter run -d android --flavor development --dart-define=DISTRIBUTION_CHANNEL=d
 flutter build apk --debug --flavor development --dart-define-from-file=dart_define.android.json --dart-define=DISTRIBUTION_CHANNEL=development
 ```
 
+**One command per action (project root, PowerShell).** These wrap the commands above with the
+build lock, the version from `pubspec.yaml`, the cloud defines and the freshness checks, so a local
+build does not have to re-derive any of it:
+
+```powershell
+.\build-android.ps1                 # iteration APK (debug, githubDirect, IPTVS_DEV_BUILD) + copy to Y:\Install
+.\build-android.ps1 -Install        # ...and `adb install -r` on the Note and the TV box
+.\build-android.ps1 -Release        # the signed githubDirect release APK
+.\build-windows.ps1                 # Windows release payload + verification gate (app.so vs content-keyed AOT)
+.\build-installer.ps1 -BuildFirst   # Windows payload, then the MSI in build\msi\ (needs WiX v4 on PATH)
+```
+
+Each takes `-Tests test/a.dart,test/b.dart` for the targeted suite and `-SkipAnalyze`; the build lock
+is taken and released by the script itself, so two of them can never overlap.
+
 **The cloud server is a per-device setting** (`cloud/runtime-server.md`). Shipped and CI builds
 carry **no** `SUPABASE_*` or `PANEL_URL` defines: the first launch shows the connect form, and a
 server is normally discovered from a panel's `/.well-known/iptvs-cloud.json` (enter the panel's

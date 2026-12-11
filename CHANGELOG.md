@@ -13,6 +13,26 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **A VOD step keeps the playback speed and restores the next title's position.** Moving to the next
+  or previous film/episode — the transport pair, auto-advance, or a double tap — reloads the stream
+  inside the same viewing session, and both "belongs to the session" facts were being dropped:
+  the chosen speed fell back to 1× (`HdrPlayerActivity.applyZap` resets catch-up speed for a live zap
+  and used to do the same for a title; the embedded/Windows reopen had the same gap), and the incoming
+  title started at 0:00 instead of its saved position (Android's `zapTo` never carried one).
+  The speed now survives on all three surfaces, and the position is decided by the pure
+  `vodStepResumePosition`: a **forward** step follows the "Next video already watched" policy, a
+  **backward** step restores that title's own position (Previous still stays a literal move — it just
+  no longer forgets where you were), and a finished title is never resumed into its own end.
+
+- **Double tap = Previous / Next steps a VOD title that was opened outside the grid.** The step
+  session's siblings came from the tab's loaded catalogue snapshot, so a film opened from **Continue
+  watching** or from a **search result** had no list to walk — Next and a right-half double tap did
+  nothing at all, reported as "double tap - next does not move to the next clip on VOD". The
+  neighbours now come from the list the viewer is actually looking at (current category, All, search
+  or favourites, with "hide watched" applied), and only fall back to the snapshot when the item is not
+  in it. Android's native player also reports its own end-of-title (`vodEnded`), so the same advance
+  now starts the sibling there instead of leaving the finished frame on screen.
+
 - **A category the provider adds later stays hidden once the user hides categories.** A single hidden-id
   set cannot hide a category it has never seen, so a new Xtream category appeared next to the ones
   the user kept. Hiding a category now also records the **visible** category ids for that kind

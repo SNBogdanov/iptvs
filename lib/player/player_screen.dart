@@ -1750,7 +1750,11 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// `ZapEntry` (no channel fields: title/EPG/favorite all belong to the old
   /// concept). The native `applyZap` only needs the locator and presentation,
   /// so the same `zapTo` method carries both a live zap and a film step.
-  Future<void> _invokeNativeReload(StreamInfo stream, String title) async {
+  Future<void> _invokeNativeReload(
+    StreamInfo stream,
+    String title, {
+    Duration? resume,
+  }) async {
     try {
       await _nativeHdrPlayer.invokeMethod<Map<Object?, Object?>>('zapTo', {
         'url': stream.url,
@@ -1764,6 +1768,11 @@ class _PlayerScreenState extends State<PlayerScreen>
         'globalAspect': playerAspectLabel.value ?? '',
         'canFavorite': false,
         'isFavorite': false,
+        // The step landed on a title with a saved position: the Activity seeks
+        // there once the new stream loads, exactly like launching it from the
+        // list does through `EXTRA_RESUME_MS`. Dropping it here made every
+        // step-to-next/previous start from 0:00 on Android. 0 = from the top.
+        'resumeMs': resume?.inMilliseconds ?? 0,
       });
     } on MissingPluginException {
       _logPlayback('vod step unsupported by native player (zapTo missing)');
@@ -1983,7 +1992,11 @@ class _PlayerScreenState extends State<PlayerScreen>
     // with the skip walk below this now covers several database reads as well.
     _steppingVod = true;
     try {
-      final watched = (!previous && playback != null)
+      // Read for **both** directions: forward needs them for the skip walk,
+      // backward for the one question it does ask about them — whether the
+      // title it lands on is already finished, in which case there is nothing
+      // to resume into (see the resume rule below).
+      final watched = playback != null
           ? await playback.db.readWatchedIds(
               playback.sourceId,
               playback.kind,
@@ -1991,7 +2004,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           : const <String>{};
       // An ignored title never played, but it is done as far as moving on goes
       // — otherwise a broken episode is offered again on every press.
-      final ignored = (!previous && playback != null)
+      final ignored = playback != null
           ? await playback.db.readIgnoredIds(
               playback.sourceId,
               playback.kind,
@@ -2041,13 +2054,23 @@ class _PlayerScreenState extends State<PlayerScreen>
       }
       final item = session.items[target];
       final action = await decide(target);
-      final resume = action == NextVideoAction.resume && playback != null
-          ? await playback.db.readPlaybackPosition(
+      // The saved position is honoured in **both** directions, for different
+      // reasons — the rule itself lives in [vodStepResumePosition], which pins
+      // "a forward step obeys the policy, a backward one restores the title's
+      // own position, a finished title is never resumed".
+      final saved = playback == null
+          ? null
+          : await playback.db.readPlaybackPosition(
               playback.sourceId,
               playback.kind,
               item.id,
-            )
-          : null;
+            );
+      final resume = vodStepResumePosition(
+        previous: previous,
+        action: action,
+        fullyWatched: watched.contains(item.id) || ignored.contains(item.id),
+        saved: saved?.position,
+      );
       _logPlayback(
         'vod step ${previous ? 'previous' : 'next'} target=${item.id}'
         ' (${action.name})',
@@ -2082,7 +2105,7 @@ class _PlayerScreenState extends State<PlayerScreen>
       await _reopenOnCurrentSurface(
         stream,
         item.title,
-        resume: resume?.position,
+        resume: resume,
       );
     } finally {
       _steppingVod = false;
@@ -2112,10 +2135,12 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// such vocabulary yet, and passes none — which is why it can be absent.
   ///
   /// [resume] seeks the newly opened stream to a saved position once its
-  /// duration is known — the auto-advance "continue" behaviour. It reaches the
+  /// duration is known — the auto-advance "continue" behaviour, and the
+  /// per-title resume a manual next/previous step carries. It reaches the
   /// surfaces that share this `_player` (embedded and the Windows native HWND)
-  /// through [_pendingEmbeddedResume], exactly like the launch resume; a live
-  /// zap passes none.
+  /// through [_pendingEmbeddedResume], exactly like the launch resume, and
+  /// Android's Activity through the `resumeMs` field of `zapTo`; a live zap
+  /// passes none.
   Future<void> _reopenOnCurrentSurface(
     StreamInfo stream,
     String title, {
@@ -2144,8 +2169,9 @@ class _PlayerScreenState extends State<PlayerScreen>
         await _invokeNativeZapTo(stream, entry);
       } else if (Platform.isAndroid) {
         // A film/episode step: no channel fields, but `applyZap` is generic
-        // enough and the Activity keeps playing the new locator in place.
-        await _invokeNativeReload(stream, title);
+        // enough and the Activity keeps playing the new locator in place. The
+        // saved position rides along - the Activity cannot read the store.
+        await _invokeNativeReload(stream, title, resume: resume);
       } else {
         // iOS's presented controller has no generic reload; reopening the Dart
         // engine behind it would put two engines on one stream.
@@ -2187,12 +2213,19 @@ class _PlayerScreenState extends State<PlayerScreen>
       _pendingEmbeddedResume = (resume != null && resume > Duration.zero)
           ? resume
           : null;
+      // A VOD step/auto-advance is the same viewing session moving to the next
+      // file: the viewer's chosen speed (1.25x, 1.5x, …) must survive the
+      // reopen. A live zap starts at normal speed by design.
+      final keepRate = stream.isLive ? 1.0 : _player.state.rate;
       await _player.open(
         Media(
           stream.url,
           httpHeaders: stream.headers.isEmpty ? null : stream.headers,
         ),
       );
+      if (!stream.isLive && keepRate != 1.0) {
+        await _player.setRate(keepRate);
+      }
     }
     if (!mounted) return;
     setState(() {});
@@ -2836,7 +2869,8 @@ class _PlayerScreenState extends State<PlayerScreen>
         // two conditions declined it. Never logged for a handled command —
         // zapping is hot, and a line per press would bury the export.
         _logPlayback(
-          'native zap $raw declined (zap=${_zap != null} live=$_isLive)',
+          'native zap $raw declined (zap=${_zap != null} live=$_isLive '
+          'vod=${_vodStep != null})',
         );
       }
     } else if (call.method == 'nativeResync') {
@@ -2940,6 +2974,11 @@ class _PlayerScreenState extends State<PlayerScreen>
           // Flutter's lifecycle plumbing (see [_handleIosHostVisibility]).
           _handleIosHostVisibility(args);
       }
+    } else if (call.method == 'vodEnded') {
+      // Android's Activity owns the engine, so this route's own `completed`
+      // never fires; the Activity reports the end instead. Dart still owns the
+      // auto-advance decision (setting, watched policy, sibling resolve).
+      unawaited(_handleVodCompletion(fromNative: true));
     } else if (call.method == 'nativeClosed') {
       // The native Activity reports its final VOD position on exit; persist it
       // as the resume point (live playback sends no args).
@@ -2952,11 +2991,15 @@ class _PlayerScreenState extends State<PlayerScreen>
           if (positionMs != null && durationMs != null && durationMs > 0) {
             _recordLearnedMediaDuration(Duration(milliseconds: durationMs));
             // Awaited — the caller (_playMedia) reloads "Continue watching"
-            // right after this route pops, so the write must land first.
+            // right after this route pops, so the write must land first. The
+            // cursor, not the launch item: a step or auto-advance has already
+            // moved the route onto a sibling (or an episode).
+            final itemId = _currentVodItem?.id ?? playback.itemId;
+            final kind = _currentVodItem?.kind ?? playback.kind;
             await playback.db.savePlaybackPosition(
               playback.sourceId,
-              playback.kind,
-              playback.itemId,
+              kind,
+              itemId,
               position: Duration(milliseconds: positionMs),
               duration: Duration(milliseconds: durationMs),
             );
@@ -5104,7 +5147,11 @@ class _PlayerScreenState extends State<PlayerScreen>
     // a VOD step needs, because the outgoing title never sees `nativeClosed`.
     if ((Platform.isAndroid || Platform.isIOS) && _nativePlaybackLaunched) {
       if (Platform.isAndroid) {
-        await _persistNativeAndroidPosition(playback, finish: finish);
+        await _persistNativeAndroidPosition(
+          playback,
+          finish: finish,
+          completed: completed,
+        );
       }
       return;
     }
@@ -5161,6 +5208,7 @@ class _PlayerScreenState extends State<PlayerScreen>
   Future<void> _persistNativeAndroidPosition(
     PlaybackContext playback, {
     bool finish = false,
+    bool completed = false,
   }) async {
     Map<String, Object?>? map;
     try {
@@ -5185,8 +5233,9 @@ class _PlayerScreenState extends State<PlayerScreen>
       playback.sourceId,
       kind,
       itemId,
-      position: Duration(milliseconds: positionMs),
+      position: completed ? duration : Duration(milliseconds: positionMs),
       duration: duration,
+      completed: completed,
     );
     if (finish) playback.db.requestWatchSync();
   }
@@ -5799,12 +5848,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// The finished title is persisted **first**, so its full bar and the Continue
   /// watching rail are already correct even when nothing follows it or the next
   /// resolve fails.
-  Future<void> _handleVodCompletion() async {
+  Future<void> _handleVodCompletion({bool fromNative = false}) async {
     if (!mounted || _isLive || _advancingVod || _steppingVod) return;
     // A separate native engine owns the stream and reports its completion by
-    // its own route; this `_player` is idle, so its `completed` describes
-    // nothing and there is nothing here to advance.
-    if (_separateEngineOwnsPlayback) return;
+    // its own route (`vodEnded`); a plain `completed` on this idle player would
+    // describe nothing. The native event passes `fromNative`, which is the one
+    // case where the advance is still this route's job.
+    if (_separateEngineOwnsPlayback && !fromNative) return;
     final playback = widget.playback;
     if (playback == null) return;
     await _persistPlaybackPosition(completed: true, finish: true);

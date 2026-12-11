@@ -3184,9 +3184,14 @@ stays null for VOD, catch-up, and every route that isn't channel-list-borne, so 
   film carries the tab's loaded snapshot in the current sort. **Movies only** on that second path: a
   series card's meaningful siblings are its episodes, and inventing a "next series" would be a
   feature nobody asked for. The snapshot is passed by reference — `vodStepIndex` is an index
-  computation, so a 29k-item catalogue costs nothing to carry. It is the **active** tab's, so an item
-  not in it finds no match, yields a null session, and therefore draws no pair: a foreign item gets
-  no neighbours rather than the wrong provider's.
+  computation, so a 29k-item catalogue costs nothing to carry. **What it is taken from is the list
+  the viewer is actually looking at**: `_movieSiblings` prefers the visible rows of the current
+  category/All/search/favourites view (with "hide watched" already applied) and only falls back to the
+  tab's snapshot. It used to be the snapshot alone, which meant a film opened from the Continue
+  watching rail or from a search had no session at all — so **Next and a double tap did nothing**,
+  reported as "double tap - next does not move to the next clip on VOD". A foreign item (one the
+  active source does not own) still finds no match, yields a null session, and therefore draws no
+  pair: it gets no neighbours rather than the wrong provider's.
 - **VOD stepping reuses the zap command vocabulary rather than a new one.** The native surfaces
   send `zap:down`/`zap:up`, which `parseZapCommand` already maps to `channelDown`/`channelUp`;
   `_handleZapCommand` diverts exactly those two kinds to the step handlers when a VOD session is
@@ -3198,8 +3203,28 @@ stays null for VOD, catch-up, and every route that isn't channel-list-borne, so 
   live is untouched so the step handlers can still call back in without recursing. Pinned by
   `test/vod_step_session_test.dart` and `test/player_overlay_test.dart`.
 
-- **A step persists the outgoing title first.** `_stepVodEntry` awaits
-  `_persistPlaybackPosition()` between "the neighbour resolved" and "the cursor moves", because the
+- **A step keeps the viewer's playback speed.** Next, Previous, auto-advance and a double tap all move
+  within one viewing session, so 1.25×/1.5×/2× must survive the file change; dropping it back to 1× was
+  reported as "the speed is not preserved when moving to the next file". The three surfaces carry it
+  themselves, each in the place that owns the reopen: `HdrPlayerActivity.applyZap` keeps `uiState.speed`
+  for a step (and re-applies it after a rebuild, which starts at 1×) while a **live** zap still resets
+  catch-up speed, and `_reopenOnCurrentSurface` reads `_player.state.rate` for the embedded/Windows
+  surface and re-applies it after the open.
+
+- **A step restores the target's saved position — in both directions.** The rule is the pure
+  `vodStepResumePosition` (`lib/player/next_video_policy.dart`): forward it follows the policy verdict
+  (`nextVideoActionFor`'s `resume`/`playFromStart`), backward it restores that title's own position
+  even though Previous itself stays a literal move, and a **finished** title is never resumed — its row
+  sits at the end, which would complete it on the first frame and, with auto-advance on, bounce the
+  viewer straight back. Stepping back used to land at 0:00 ("the position is not restored when I go to
+  the previous clip"), and on Android the position was dropped on the way out for *both* directions:
+  `zapTo` now carries `resumeMs` and `applyZap` seeks once the new stream is loading, the same
+  post-load seek the launch `EXTRA_RESUME_MS` does.
+
+- **The Android Activity is asked for its position before the swap** — Dart owns the store, the
+  Activity owns the engine, so the outgoing title's position is *asked for* rather than read from this
+  route's idle engine. A step persists the outgoing title first: `_persistPlaybackPosition()`
+  between "the neighbour resolved" and "the cursor moves", because the
   position store otherwise only learns about a title when the *route* closes (`nativeClosed` on
   Android, `dispose`/pop elsewhere) — and a step never closes it: the next stream replaces the
   current one inside the same session. Reported as "the position is not remembered when I press
@@ -3253,13 +3278,13 @@ Two device-wide settings, both off-absent, and one decision function shared by a
 
 **The trigger is a clean `completed` on the route's *own* engine** (`_player.stream.completed`,
 `_handleVodCompletion`), the same signal an EOF-based live drop comes from — so it fires on **embedded,
-the Windows native HWND and Linux's embedded fallback**, and nowhere else. On Android and iOS a
-*separate* native engine owns the stream and reports completion through its own route; this `_player`
-is idle, so `_separateEngineOwnsPlayback` bails at the top. That is the **same gap the manual
-Previous/Next pair has there** — a VOD step on a separate engine is deliberately not wired
-(`_reopenOnCurrentSurface` logs `warn vod step on a separate native engine is not wired` rather than
-opening a second engine onto one stream) — so auto-advance is neither better nor worse than the
-buttons beside it.
+the Windows native HWND and Linux's embedded fallback**, plus **Android's separate native engine**,
+which reports its own EOF over the `vodEnded` method (`HdrPlayerActivity`'s
+`LaunchedEffect(uiState.ended)` → `MainActivity.reportVodEnded()` → `_handleVodCompletion(fromNative:
+true)`); Dart still owns the decision and the resolve, and asks the Activity to load the sibling
+through the same `zapTo` a manual step uses. iOS's presented controller is the one surface that is
+still not wired (`_reopenOnCurrentSurface` logs `warn vod step on a separate native engine is not
+wired` rather than opening a second engine onto one stream).
 
 - **The finished title is persisted *first*, before anything is resolved.**
   `savePlaybackPosition(completed: true)` marks it watched regardless of the last polled position —
@@ -3286,7 +3311,8 @@ buttons beside it.
   over and a partly-watched one resumes; the setting is **not** auto-play-only (the tile said so and
   the button ignored it — reported as "next ignored skip watched" right after a title failed to
   open, when Next is the only way forward). Previous stays a literal move: "the one before this",
-  never a skip. `firstVodStepIndex` walks forward only and answers null at the end of the list.
+  never a skip — but it does **resume** that title's own saved position, which is the one thing the
+  step used to lose. `firstVodStepIndex` walks forward only and answers null at the end of the list.
 - **Both settings are device-wide and stored keychain-side, never on `SourceConfig.settings`** — the
   source blob rides the cloud, and a per-source playback preference would push a rewrite and hand a
   paired device the television's taste. `channel_list_screen._playMedia` reads them once at open and
@@ -3296,11 +3322,15 @@ buttons beside it.
   re-emitted `completed` from cascading into a second advance off a cursor that already moved; the
   second exists because a manual Previous/Next pressed during the advance's `resolveMedia` would race
   the single provider connection exactly as two manual steps would.
-- **A resumed sibling seeks through `_pendingEmbeddedResume`**, the launch-resume path, once its
-  duration is known — so `resume` reaches the two surfaces that share this `_player` (embedded and the
-  Windows native HWND). The **Linux-native mpv process cannot be reached** by that field, so a resumed
-  sibling plays from the top there — the same limitation the manual step has on that surface, and HDR
-  VOD on Wayland is the only way to reach it at all.
+- **A resumed sibling seeks through the resume field of the reopen** — the launch-resume path, once
+  its duration is known — so `resume` reaches the two surfaces that share this `_player` (embedded and
+  the Windows native HWND) through `_pendingEmbeddedResume`, and Android's Activity through
+  `resumeMs` in `zapTo`. Which position that is (policy verdict forward, the title's own saved
+  position backward, never for a finished title) is the pure `vodStepResumePosition`, the same
+  function the manual pair uses — auto-advance and Next cannot disagree about it. The **Linux-native
+  mpv process cannot be reached** by either field, so a resumed sibling plays from the top there —
+  the same limitation the manual step has on that surface, and HDR VOD on Wayland is the only way to
+  reach it at all.
 - **The rail's resume opens with siblings.** The Continue watching rail's `onResume` passes
   `_movieSiblings(item)` so a film started from the rail carries a VOD step session and can therefore
   auto-advance like one started from the grid; a series-tab rail entry is an episode and finds no movie
@@ -3799,7 +3829,10 @@ platform whose native half hasn't landed yet is expected and logged, never fatal
   `title`, `sourceName`, `channelNumber` (if numbered), `channelName`, `logoUrl` (if any), `isLive`,
   `bufferPreset`, `aspect`, `canFavorite`, `isFavorite`, plus the EPG now/next pair
   (`epgNowTitle`/`epgNowStartMs`/`epgNowStopMs`/`epgNowDesc`, `epgNextTitle`/`epgNextStartMs`/
-  `epgNextStopMs`). **Never logged** — it's a provider locator plus its headers. On Android,
+  `epgNextStopMs`). **Never logged** — it's a provider locator plus its headers. A **VOD step** sends
+  the same call through `_invokeNativeReload` (no channel fields; `canFavorite`/`isFavorite` false) with
+  one extra field, **`resumeMs`** — the position the step should reopen at, or 0 for "from the top".
+  On Android,
   `HdrPlayerActivity.applyZap` is the receiving end and replies `{engineRebuilt: bool}` — see
   "Android native input + banner (Phase 2)" below for what it does with the call.
 - **`setZapBanner`** (`LiveZapController.bannerPayload`, pushed by `_pushZapBanner` for the surfaces
@@ -4024,6 +4057,13 @@ otherwise be wrong the moment the stream underneath changes:
   `lastReconnectMs`, `reconnectAttempt` and `stallKind` all cleared. A zap is a deliberate stop, not
   a drop, so the new channel gets a full stall threshold and a full backoff budget, exactly like
   the Dart spine's own re-arm.
+- **A VOD step is a zap with two extra fields.** The same `zapTo` carries a film step (no channel
+  fields), and `applyZap` then keeps what belongs to the *viewing session* rather than to the file:
+  the viewer's **speed** (`uiState.speed` is carried into the reload; a live zap still resets catch-up
+  speed to 1×) and the incoming title's **saved position** (`resumeMs`, applied with the same
+  post-load `seekTo` the launch `EXTRA_RESUME_MS` uses — ExoPlayer remembers a seek issued right after
+  load/prepare). Both log one line each (`zap kept vod speed=…`, `zap resumed vod positionMs=…`), so a
+  "it went back to 1×" or "it started from the beginning" report is answerable from the export.
 - **Presentation fields** (title, source name, channel name/number, EPG now/next, `canFavorite`/
   `isFavorite`, aspect) are applied from the payload, and `SharedEngine.noteFullscreenZap` keeps the
   shared engine's adoption key (`url`/`headers`/`preset`) in step — a no-op after a rebuild, which

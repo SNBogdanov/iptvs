@@ -89,6 +89,33 @@ NextVideoAction nextVideoActionFor({
   return hasResume ? NextVideoAction.resume : NextVideoAction.playFromStart;
 }
 
+/// The position a **manual step** should reopen its target at, or null for
+/// "from the top".
+///
+/// A forward step carries the verdict the policy already reached
+/// ([NextVideoAction.resume] or not), so Next and auto-advance cannot disagree.
+/// A backward step does not walk that policy — Previous is the literal one
+/// before — but it still lands on a title the viewer may have left part-way, so
+/// that title's own saved position is restored: stepping back used to drop the
+/// viewer at 0:00 ("the position is not restored when I go to the previous
+/// clip").
+///
+/// The one case that is never resumed is a title that is **finished**: its
+/// saved row sits at the end, so resuming there would complete it on the first
+/// frame and — with auto-advance on — hand the viewer straight back to where
+/// they came from.
+Duration? vodStepResumePosition({
+  required bool previous,
+  required NextVideoAction action,
+  required bool fullyWatched,
+  required Duration? saved,
+}) {
+  if (saved == null || saved <= Duration.zero) return null;
+  if (fullyWatched) return null;
+  if (previous) return saved;
+  return action == NextVideoAction.resume ? saved : null;
+}
+
 /// The first index at or after [from] whose decision is not
 /// [NextVideoAction.skip], or null when the walk reaches the end of the list.
 ///

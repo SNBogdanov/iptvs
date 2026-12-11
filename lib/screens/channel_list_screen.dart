@@ -3917,6 +3917,16 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// can mean.
   List<MediaItem>? _movieSiblings(MediaItem item) {
     if (item.kind != ContentKind.movie) return null;
+    // The list the viewer is actually looking at — category, All, a search, a
+    // set of favourites, with "hide watched" already applied — is the list
+    // "next" must walk. The snapshot behind it can be a different (or wider)
+    // view, and a rail item (Continue watching) may not be in the current
+    // category at all; using it made stepping *and* the double-tap/auto-advance
+    // pair silently unavailable for those titles.
+    final visible = _visibleMedia(item.kind);
+    if (visible.length >= 2 && visible.any((m) => m.id == item.id)) {
+      return visible;
+    }
     final items = _media(item.kind).snapshot?.items;
     if (items == null || items.length < 2) return null;
     return items;
