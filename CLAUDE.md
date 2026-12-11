@@ -48,6 +48,7 @@ build lock, the version from `pubspec.yaml`, the cloud defines and the freshness
 build does not have to re-derive any of it:
 
 ```powershell
+.\setup-build-env.ps1               # detect (and install) the whole toolchain; -CheckOnly to report only
 .\build-android.ps1                 # iteration APK (debug, githubDirect, IPTVS_DEV_BUILD) + copy to Y:\Install
 .\build-android.ps1 -Install        # ...and `adb install -r` on the Note and the TV box
 .\build-android.ps1 -Release        # the signed githubDirect release APK

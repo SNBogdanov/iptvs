@@ -1,6 +1,6 @@
 ---
 name: git
-description: "Git iptvs: ветка local, remotes origin/upstream, LFS для Android, правила коммита. Use when committing, pushing or inspecting git history in iptvs."
+description: "Git iptvs: ветка main, remotes origin/upstream, LFS для Android, правила коммита. Use when committing, pushing or inspecting git history in iptvs."
 ---
 
 # Git — iptvs
@@ -11,7 +11,9 @@ description: "Git iptvs: ветка local, remotes origin/upstream, LFS для A
 
 - `origin` = https://github.com/SNBogdanov/iptvs.git (форк).
 - `upstream` = https://github.com/GCHOfficial/iptvs.git.
-- Рабочая ветка: `local` (upstream `origin/local`). Проверяй:
+- Рабочая ветка: `main` (upstream `origin/main`) — в форке работа идёт прямо в
+  `main`; локальная ветка `local` осталась от старой схемы и отстаёт. Всегда
+  проверяй, куда коммитишь:
   `git branch --show-current`, `git rev-parse --abbrev-ref --symbolic-full-name @{u}`.
 
 ## Жёсткие правила

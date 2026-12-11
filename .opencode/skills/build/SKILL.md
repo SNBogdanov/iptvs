@@ -17,8 +17,10 @@ description: "Сборка iptvs (Flutter): Windows/Android/Linux, pub get, anal
 - Не редактируй исходники и не делай commit/push.
 - Android требует Git LFS: `git lfs install && git lfs pull` — иначе
   `android/app/libs/libmpv-dovi.aar` не слинкуется.
-- CI пин — Flutter 3.44.5; установленный SDK может быть новее — проверяй
-  `flutter --version`, но пин не меняй.
+- CI пин — Flutter 3.47.5 (`FLUTTER_VERSION` в `.github/workflows/build.yml`,
+  и то же в `README.md`); установленный SDK может быть новее — проверяй
+  `flutter --version`, но пин не меняй. Окружение целиком проверяет и ставит
+  `.\setup-build-env.ps1` (в корне проекта).
 - Windows: запущенная **установленная** копия `iptvs.exe` не блокирует сборку в
   `build\...\Release` — не убивай её. Если заблокирован сам Release-exe
   (запущен из Release), сообщи и не убивай процесс без согласия.
