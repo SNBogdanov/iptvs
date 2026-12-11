@@ -220,6 +220,25 @@ class PlayerUiState(
     var durationMs by mutableStateOf(0L)
     var bufferedMs by mutableStateOf(0L)
 
+    /**
+     * The length the **store** knows for this title (the saved position's
+     * duration), drawn until the engine reports one of its own.
+     *
+     * Opening a partly-watched film applies the saved position immediately, so
+     * without this the scrubber had a position and no total: reported as
+     * "the progress is drawn as 2 minutes out of 0". A provider stream that
+     * never reports a duration left the whole session without one. 0 = unknown.
+     */
+    var knownDurationMs by mutableStateOf(0L)
+
+    /**
+     * The total the chrome draws: the engine's own the moment it arrives,
+     * otherwise what the store already knew. Everything that needs a duration
+     * (the scrubber, its labels, the times pill) reads this, never [durationMs].
+     */
+    val playbackDurationMs: Long
+        get() = if (durationMs > 0L) durationMs else knownDurationMs
+
     var volume by mutableStateOf(1f) // 0..1
     var muted by mutableStateOf(false)
 

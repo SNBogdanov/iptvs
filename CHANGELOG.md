@@ -11,7 +11,19 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.9] - 2026-12-11
+
 ### Fixed
+
+- **A resumed VOD title draws its known length instead of `2:00 / 0:00`.** Opening a film with a saved
+  position applied that position immediately, but the native chrome had no total until the incoming
+  stream reported one — and a provider stream that never reports a duration left the whole session
+  without it, with the scrubber showing the resume point against `0:00`. The store already knows the
+  length, so it now rides along with the resume point (`PlaybackContext.resumeDuration` on the open
+  payload as `EXTRA_DURATION_MS`, and `durationMs` in the `zapTo` step payload): the scrubber, its
+  labels and the times pill draw the engine's own duration the moment it arrives and the stored one
+  until then, and `playerPosition` reports the same value so a position/duration pair is still saved
+  when the provider never exposes a duration.
 
 - **A VOD step keeps the playback speed and restores the next title's position.** Moving to the next
   or previous film/episode — the transport pair, auto-advance, or a double tap — reloads the stream
@@ -937,7 +949,8 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.8...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.9...main
+[1.0.9]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.9
 [1.0.8]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.8
 [1.0.7]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.7
 [1.0.6]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.6

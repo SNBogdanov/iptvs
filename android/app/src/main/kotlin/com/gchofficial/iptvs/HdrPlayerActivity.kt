@@ -579,6 +579,15 @@ class HdrPlayerActivity : ComponentActivity() {
         // unused/absent for our purposes on most TVs. That's a platform limitation, not a bug:
         // the button below simply won't show on devices that report the feature missing.
         uiState.supportsPip = supportsPip()
+        // The length the store already knew for this title (the saved position's
+        // duration), drawn until the engine reports its own - see
+        // [PlayerUiState.knownDurationMs]. Applies to a fresh state and to an
+        // adopted preview state alike; live never needs it.
+        uiState.knownDurationMs = if (uiState.isLive) {
+            0L
+        } else {
+            intent.getLongExtra(EXTRA_DURATION_MS, 0L).coerceAtLeast(0L)
+        }
         // Device-wide chrome preferences, set once here so they apply to both the
         // fresh PlayerUiState and an adopted preview state. Absent extras keep the
         // field's default (true) — i.e. an older Dart build that doesn't send them
@@ -1144,7 +1153,11 @@ class HdrPlayerActivity : ComponentActivity() {
         }
         return mapOf(
             "positionMs" to uiState.positionMs.coerceAtLeast(0L),
-            "durationMs" to uiState.durationMs.coerceAtLeast(0L),
+            // The drawn total, i.e. with the store's known length as the
+            // fallback: a stream that never reports a duration still saves a
+            // consistent position/duration pair (without it the whole row was
+            // skipped, so the resume point was silently lost).
+            "durationMs" to uiState.playbackDurationMs.coerceAtLeast(0L),
         )
     }
 
@@ -1263,6 +1276,14 @@ class HdrPlayerActivity : ComponentActivity() {
 
         uiState.title = (args["title"] as? String).orEmpty()
         (args["isLive"] as? Boolean)?.let { uiState.isLive = it }
+        // A VOD step carries the incoming title's known length with it (the
+        // store's saved position holds one); live clears it. The engine's own
+        // duration still wins as soon as it reports one.
+        uiState.knownDurationMs = if (uiState.isLive) {
+            0L
+        } else {
+            (args["durationMs"] as? Number)?.toLong()?.coerceAtLeast(0L) ?: 0L
+        }
         uiState.sourceName = args["sourceName"] as? String
         uiState.channelName = (args["channelName"] as? String)?.takeIf { it.isNotBlank() }
             ?: uiState.title.takeIf { it.isNotBlank() }
@@ -2229,6 +2250,12 @@ class HdrPlayerActivity : ComponentActivity() {
 
         /** VOD resume: start playback at this position (ms), 0 = from the top. */
         const val EXTRA_RESUME_MS = "resume_ms"
+    /**
+     * Length the store already knows for a VOD title, in ms (0 = unknown).
+     * Only a placeholder for the chrome: the engine's own duration wins the
+     * moment it arrives (`PlayerUiState.playbackDurationMs`).
+     */
+    const val EXTRA_DURATION_MS = "duration_ms"
 
         /**
          * Debug-only: auto-`finish()` this many ms after open, so an

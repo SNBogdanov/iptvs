@@ -360,6 +360,14 @@ class MainActivity : FlutterActivity() {
                             HdrPlayerActivity.EXTRA_RESUME_MS,
                             (args["resumeMs"] as? Number)?.toLong() ?: 0L,
                         )
+                        // Length the store already knows for that title (0 =
+                        // unknown). The native chrome draws it until the engine
+                        // reports its own, so a resumed title is never shown as
+                        // "2:00 / 0:00".
+                        putExtra(
+                            HdrPlayerActivity.EXTRA_DURATION_MS,
+                            (args["durationMs"] as? Number)?.toLong() ?: 0L,
+                        )
                         // Favorite toggle (live channels): whether to show the
                         // star, and its seed state from the Dart favorites store.
                         putExtra(

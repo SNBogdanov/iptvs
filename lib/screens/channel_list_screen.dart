@@ -4022,6 +4022,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
               kind: item.kind,
               itemId: item.id,
               resumeFrom: resume?.position,
+              resumeDuration: resume?.duration,
               autoPlayNext: autoPlayNext,
               nextBehavior: nextBehavior,
             ),

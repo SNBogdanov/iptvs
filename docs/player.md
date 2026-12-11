@@ -1112,6 +1112,19 @@ that really do own playback receive the resume point up front instead — Androi
 open payload, Linux native mpv as `--start=` — and must not be seeked here. Pinned by
 `test/reconnect_policy_test.dart`.
 
+**The known duration rides along with the resume point.** A resumed title applies its saved position
+immediately, so the native scrubber had a position and no total — `2:00 / 0:00` until the incoming
+stream reported a length of its own, and a provider stream that never reports one left the whole
+session without it (reported as "the known duration isn't taken into account, the progress is drawn as
+2 minutes out of 0"). The store already knows the length: `PlaybackContext.resumeDuration` carries the
+saved position's `duration` from `channel_list_screen`, and a manual step or auto-advance carries the
+incoming sibling's row the same way. Android receives it as `EXTRA_DURATION_MS` on the open Intent and
+as `durationMs` in the `zapTo` step payload, keeps it in `PlayerUiState.knownDurationMs`, and the
+chrome draws `PlayerUiState.playbackDurationMs` — the engine's own duration when it has one, the
+store's otherwise — in the scrubber, its labels and the times pill. `playerPosition` reports the same
+value, so a stream that never reports a duration still saves a consistent position/duration pair
+instead of skipping the write entirely.
+
 Control state is mirrored
 to native via `setControlState` (Dart→C++) / `nativeControl` (C++→Dart commands); the GDI overlay
 (`windows/runner/flutter_window.cpp`) draws the **same control set, badges, live EPG strip,

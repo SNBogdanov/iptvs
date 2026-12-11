@@ -410,6 +410,15 @@ class PlaybackContext {
   /// player); null/zero plays from the top.
   final Duration? resumeFrom;
 
+  /// Length of that title as the store knows it (the saved position's own
+  /// duration), or null when nothing is stored.
+  ///
+  /// The chrome draws this total until the engine reports one of its own: a
+  /// resumed title used to show its saved position against `0:00` while the
+  /// incoming stream was still being prepared — reported as "the known duration
+  /// isn't taken into account, the progress is drawn as 2 minutes out of 0".
+  final Duration? resumeDuration;
+
   /// Whether to automatically advance to the next sibling (VOD/series only).
   final bool autoPlayNext;
 
@@ -422,6 +431,7 @@ class PlaybackContext {
     required this.kind,
     required this.itemId,
     this.resumeFrom,
+    this.resumeDuration,
     this.autoPlayNext = false,
     this.nextBehavior = NextVideoPlayedBehavior.resumeOrSkip,
   });
@@ -1754,6 +1764,7 @@ class _PlayerScreenState extends State<PlayerScreen>
     StreamInfo stream,
     String title, {
     Duration? resume,
+    Duration? duration,
   }) async {
     try {
       await _nativeHdrPlayer.invokeMethod<Map<Object?, Object?>>('zapTo', {
@@ -1773,6 +1784,9 @@ class _PlayerScreenState extends State<PlayerScreen>
         // list does through `EXTRA_RESUME_MS`. Dropping it here made every
         // step-to-next/previous start from 0:00 on Android. 0 = from the top.
         'resumeMs': resume?.inMilliseconds ?? 0,
+        // ...and the length that row carries, so the scrubber shows a total
+        // before the new stream reports one.
+        'durationMs': duration?.inMilliseconds ?? 0,
       });
     } on MissingPluginException {
       _logPlayback('vod step unsupported by native player (zapTo missing)');
@@ -2106,6 +2120,7 @@ class _PlayerScreenState extends State<PlayerScreen>
         stream,
         item.title,
         resume: resume,
+        duration: saved?.duration,
       );
     } finally {
       _steppingVod = false;
@@ -2141,11 +2156,16 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// through [_pendingEmbeddedResume], exactly like the launch resume, and
   /// Android's Activity through the `resumeMs` field of `zapTo`; a live zap
   /// passes none.
+  ///
+  /// [duration] is that saved position's own length, carried for the **chrome**:
+  /// the native scrubber draws it as the total until the new stream reports one
+  /// of its own, instead of showing a resumed position against `0:00`.
   Future<void> _reopenOnCurrentSurface(
     StreamInfo stream,
     String title, {
     ZapEntry? entry,
     Duration? resume,
+    Duration? duration,
   }) async {
     if (!mounted) return;
     _stream = stream;
@@ -2170,8 +2190,14 @@ class _PlayerScreenState extends State<PlayerScreen>
       } else if (Platform.isAndroid) {
         // A film/episode step: no channel fields, but `applyZap` is generic
         // enough and the Activity keeps playing the new locator in place. The
-        // saved position rides along - the Activity cannot read the store.
-        await _invokeNativeReload(stream, title, resume: resume);
+        // saved position rides along - the Activity cannot read the store - and
+        // so does the length that row carries, for the scrubber.
+        await _invokeNativeReload(
+          stream,
+          title,
+          resume: resume,
+          duration: duration,
+        );
       } else {
         // iOS's presented controller has no generic reload; reopening the Dart
         // engine behind it would put two engines on one stream.
@@ -2457,6 +2483,9 @@ class _PlayerScreenState extends State<PlayerScreen>
               ),
             },
             'resumeMs': widget.playback?.resumeFrom?.inMilliseconds ?? 0,
+            // The length the store already knows for that title, so the native
+            // scrubber has a total while the stream is still being prepared.
+            'durationMs': widget.playback?.resumeDuration?.inMilliseconds ?? 0,
             'canFavorite': _canFavorite,
             'isFavorite': _favorite,
             // Whether this route has a zap session at all — what gates the
@@ -5919,6 +5948,7 @@ class _PlayerScreenState extends State<PlayerScreen>
           stream,
           candidate.title,
           resume: action == NextVideoAction.resume ? resume!.position : null,
+          duration: action == NextVideoAction.resume ? resume!.duration : null,
         );
         return;
       }

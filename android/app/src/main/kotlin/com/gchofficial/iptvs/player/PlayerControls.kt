@@ -967,16 +967,17 @@ private fun PersistentHud(state: PlayerUiState, nowMillis: Long) {
                 Badge(if (state.isTv) formatClock(nowMillis) else clockHm(nowMillis))
             }
         }
-        // VOD only, and only once the engine knows the duration: a `0:00 / 0:00`
-        // pill on a stream that is still resolving would claim a position that
-        // does not exist yet.
-        if (!state.isLive && state.showPlaybackTimes && state.durationMs > 0) {
+        // VOD only, and only once the total is known — the engine's own
+        // duration or the one the store carried in (`knownDurationMs`): a
+        // `0:00 / 0:00` pill on a stream that is still resolving would claim a
+        // position that does not exist yet.
+        if (!state.isLive && state.showPlaybackTimes && state.playbackDurationMs > 0) {
             Box(
                 Modifier
                     .align(Alignment.BottomEnd)
                     .padding(bottom = 18.dp + outerVertical, end = edge),
             ) {
-                Badge("${formatTime(state.positionMs)} / ${formatTime(state.durationMs)}")
+                Badge("${formatTime(state.positionMs)} / ${formatTime(state.playbackDurationMs)}")
             }
         }
     }
@@ -1533,7 +1534,10 @@ private fun Scrubber(
     callbacks: PlayerCallbacks,
     onInteract: () -> Unit,
 ) {
-    val duration = state.durationMs.coerceAtLeast(1)
+    // The engine's duration once it knows one, otherwise the length the store
+    // carried in with the saved position - a resumed title is never drawn as
+    // "2:00 / 0:00" while the incoming stream is still being prepared.
+    val duration = state.playbackDurationMs.coerceAtLeast(1)
     Row(verticalAlignment = Alignment.CenterVertically) {
         // The labels are hidden rather than the row dropped, and the slider keeps
         // its weight — a hidden readout leaves the bar exactly where it was, so
@@ -1558,7 +1562,7 @@ private fun Scrubber(
         )
         if (state.showPlaybackTimes) {
             Text(
-                formatTime(state.durationMs),
+                formatTime(state.playbackDurationMs),
                 color = PlayerColors.TextLo,
                 fontFamily = InterFontFamily,
                 fontSize = 13.sp,
