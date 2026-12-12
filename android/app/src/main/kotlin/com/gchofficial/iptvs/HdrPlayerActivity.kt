@@ -1793,14 +1793,18 @@ class HdrPlayerActivity : ComponentActivity() {
         packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)
 
     private fun pipParams(): PictureInPictureParams {
+        // The **display** aspect, not the coded one: an anamorphic `720×576`
+        // 16:9 channel made a 1.25-wide PiP window that letterboxed the picture
+        // (reported as "PiP is shown in 4:3").
+        val aspect = uiState.videoAspectRatio
         val w = uiState.videoWidth
         val h = uiState.videoHeight
         // Android rejects extreme ratios; clamp to its allowed band, default 16:9.
-        val ratio = if (w > 0 && h > 0) {
-            Rational(w, h).coerceRatio()
-        } else {
-            Rational(16, 9)
-        }
+        val ratio = when {
+            aspect > 0f -> Rational((aspect * 1000f).toInt().coerceAtLeast(1), 1000)
+            w > 0 && h > 0 -> Rational(w, h)
+            else -> Rational(16, 9)
+        }.coerceRatio()
         return PictureInPictureParams.Builder()
             .setAspectRatio(ratio)
             // The system provides expand/close; these are the transport actions

@@ -306,6 +306,31 @@ class PlayerUiState(
     // Stream-info readout (resolution / fps / HDR / codecs).
     var videoWidth by mutableStateOf(0)
     var videoHeight by mutableStateOf(0)
+
+    /**
+     * Coded pixel aspect ratio (**SAR**), 1 = square pixels.
+     *
+     * Anamorphic SD is the reason it exists: a 16:9 channel is often coded
+     * 720×576 with SAR 16:11, so `videoWidth / videoHeight` (1.25) is **not**
+     * the shape of the picture (1.78). Dividing the coded size directly was the
+     * "PiP is shown in 4:3" report — the PiP window took 720:576 while the
+     * picture inside was 16:9, so it letterboxed, and the fullscreen frame was
+     * squashed the same way until Fill's crop hid part of it.
+     */
+    var videoSar by mutableStateOf(1f)
+
+    /**
+     * Display aspect ratio (width / height) of the picture, SAR-corrected;
+     * 0 while nothing is known. Every aspect decision reads this, never the raw
+     * coded size.
+     */
+    val videoAspectRatio: Float
+        get() {
+            if (videoWidth <= 0 || videoHeight <= 0) return 0f
+            val sar = if (videoSar > 0f) videoSar else 1f
+            return videoWidth * sar / videoHeight
+        }
+
     var fps by mutableStateOf(0f)
     var dynamicRange by mutableStateOf("") // already-formatted label, e.g. "HDR10 · PQ"
     var videoCodec by mutableStateOf("")

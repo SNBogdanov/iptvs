@@ -639,9 +639,18 @@ class ExoPlayerEngine(
         override fun onVideoSizeChanged(videoSize: VideoSize) {
             if (videoSize.width > 0) state.videoWidth = videoSize.width
             if (videoSize.height > 0) state.videoHeight = videoSize.height
+            // Anamorphic SD (`720×576` carrying a 16:9 picture) states its real
+            // shape only here; the coded size alone is 1.25.
+            if (videoSize.pixelWidthHeightRatio > 0f) {
+                state.videoSar = videoSize.pixelWidthHeightRatio
+            }
             if (videoSize.width > 0 && videoSize.height > 0) {
+                // The preview frame wants the ratio, not the coded size, so the
+                // SAR is folded in here rather than widening the callback.
+                val displayWidth =
+                    (videoSize.width * state.videoSar).toInt().coerceAtLeast(1)
                 this@ExoPlayerEngine.onVideoSizeChanged
-                    ?.invoke(videoSize.width, videoSize.height)
+                    ?.invoke(displayWidth, videoSize.height)
             }
             updateStreamInfo()
             playerView.post { applyAspect(state.aspect) }
@@ -877,6 +886,9 @@ class ExoPlayerEngine(
         player.videoFormat?.let { v ->
             if (v.width != Format.NO_VALUE) state.videoWidth = v.width
             if (v.height != Format.NO_VALUE) state.videoHeight = v.height
+            // Declared pixel aspect (SAR); `NO_VALUE` means "square", which is
+            // also what an absent value means, so only a positive one is taken.
+            if (v.pixelWidthHeightRatio > 0f) state.videoSar = v.pixelWidthHeightRatio
             // The container-declared rate, when present, is authoritative —
             // prefer it outright and skip/cancel the measurement below so it
             // can't later overwrite a good value with a merely-measured one.
@@ -990,11 +1002,9 @@ class ExoPlayerEngine(
 
     override fun applyAspect(mode: AspectMode) {
         val frame = contentFrame ?: return
-        val videoRatio = if (state.videoHeight > 0) {
-            state.videoWidth.toFloat() / state.videoHeight.toFloat()
-        } else {
-            16f / 9f
-        }
+        // SAR-corrected: a `720×576` anamorphic channel is 16:9 on screen, and
+        // dividing the coded size drew it 1.25 wide.
+        val videoRatio = state.videoAspectRatio.takeIf { it > 0f } ?: (16f / 9f)
         val ratio = when (mode) {
             AspectMode.Fit, AspectMode.Fill, AspectMode.Stretch -> videoRatio
             AspectMode.Ratio16x9 -> 16f / 9f

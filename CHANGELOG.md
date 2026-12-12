@@ -11,6 +11,16 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Fixed
+
+- **PiP (and the fullscreen frame) use the picture's real shape, not the coded one.** A 16:9 channel
+  coded 720×576 — anamorphic SD, which most providers still send — states its shape only in the
+  stream's pixel aspect ratio, so dividing the coded size gave 1.25: the PiP window came up in that
+  shape and letterboxed the 16:9 picture inside it (reported as "on Android PiP is shown in 4:3"),
+  and the fullscreen frame was squashed the same way until Fill's crop hid part of it. The SAR from
+  media3 now multiplies the coded size into a display aspect that both the frame and the PiP window
+  read; mpv needs nothing (`dwidth`/`dheight` are already display-sized).
+
 ## [1.0.9] - 2026-12-11
 
 ### Fixed

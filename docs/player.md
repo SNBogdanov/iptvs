@@ -676,6 +676,17 @@ otherwise), and the embedded surface gets the mode's `BoxFit` plus mpv
 fullscreen player reaches the preview that is still running underneath through
 `ChannelListScreen._syncPreviewAspect`, which the persist paths call.
 
+**The picture's shape is the SAR-corrected one, everywhere.** `PlayerUiState.videoAspectRatio`
+multiplies the coded size by the stream's **pixel aspect ratio** (media3's
+`VideoSize.pixelWidthHeightRatio` / `Format.pixelWidthHeightRatio`), and both the fullscreen frame
+(`ExoPlayerEngine.applyAspect`) and the **PiP window** (`HdrPlayerActivity.pipParams`) read it instead
+of dividing `videoWidth / videoHeight`. Anamorphic SD is why: a 16:9 channel is commonly coded 720×576
+with SAR 16:11, so the coded ratio is 1.25 — the PiP window came up in that shape and letterboxed the
+16:9 picture inside it, reported as "on Android PiP is shown in 4:3", and the fullscreen frame was
+squashed the same way until Fill's crop hid part of it. The shared preview gets the SAR folded into the
+size it is handed (`onVideoSizeChanged`), and mpv needs none of it — `dwidth`/`dheight` are already
+display-sized. `videoWidth`/`videoHeight` stay **coded** for the info panel's "W × H" readout.
+
 **The default is chosen by the shape of the container, not by taste.** `defaultAspectModeIndex()`
 returns **Fill on a television**, **Fit on a desktop**, and on a **handset or tablet** whichever
 the window's own shape asks for. A TV is a fixed 16:9 panel that never rotates and usually matches

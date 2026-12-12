@@ -312,12 +312,19 @@ class MpvController(
 
     private fun refreshMediaInfo() {
         val mpv = mpv ?: return
-        (mpv.getPropertyInt("dwidth") ?: mpv.getPropertyInt("width"))?.let {
+        // `dwidth`/`dheight` are mpv's **display** size, i.e. already
+        // SAR-corrected - the coded `width`/`height` are the 720×576 half of an
+        // anamorphic 16:9 stream. When the display pair answered, the pixels are
+        // square by definition, so no extra SAR applies.
+        val displayWidth = mpv.getPropertyInt("dwidth")
+        val displayHeight = mpv.getPropertyInt("dheight")
+        (displayWidth ?: mpv.getPropertyInt("width"))?.let {
             if (it > 0) state.videoWidth = it
         }
-        (mpv.getPropertyInt("dheight") ?: mpv.getPropertyInt("height"))?.let {
+        (displayHeight ?: mpv.getPropertyInt("height"))?.let {
             if (it > 0) state.videoHeight = it
         }
+        state.videoSar = 1f
         (mpv.getPropertyDouble("container-fps")
             ?: mpv.getPropertyDouble("estimated-vf-fps"))?.let {
             if (it > 0) state.fps = it.toFloat()
