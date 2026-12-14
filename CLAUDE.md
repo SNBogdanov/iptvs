@@ -23,8 +23,9 @@ work is considered done.
 
 ## What this is
 
-`iptvs` is a cross-platform Flutter IPTV player (Windows, Linux AppImage, Android incl. Android TV, plus the
-usual Flutter targets). It connects to user-configured IPTV providers, caches their
+`iptvs` is a cross-platform Flutter IPTV player (**Windows** and **Android incl. Android TV** are the
+supported, built and published targets; the usual Flutter targets exist in the tree, and Linux is
+explicitly unsupported — no CI job builds or tests it). It connects to user-configured IPTV providers, caches their
 channel/VOD/EPG data locally, enriches movie/series metadata from public APIs, and plays streams
 with libmpv (via `media_kit`) so it handles HEVC / AC-3 / MPEG-TS that an HTML video element
 can't. There is no backend for playback — the app talks directly to user-supplied provider panels
@@ -81,13 +82,13 @@ rebuilt — see "Verification gate" below. `flutter test` proves the logic, not 
 user actually runs.**
 
 Lints: `package:flutter_lints`. CI ([`.github/workflows/build.yml`](.github/workflows/build.yml)):
-analyze + test + the Lua OSD gate (`luac5.1 -p` and `linux/mpv/overlay_layout_test.lua` — the only
-thing that executes the Linux native overlay outside a Wayland+HDR session) + the panel's
-`npm test` (`pages.yml` is deploy-only and post-merge, so this job is the panel suite's only
-pull-request gate), then Windows and an Android APK. The Windows libmpv DLL is fetched at
-configure time by `windows/CMakeLists.txt`; the Android libdovi AAR comes from **Git LFS**
-(`android/app/libs/libmpv-dovi.aar`), so a clone needs LFS to build Android. The Windows runner
-compiles `/utf-8` (non-ASCII literals trip C4066 under `/WX`). A fixed public debug keystore is
+analyze + test **on Windows** (the platform this fork ships; there is no Linux job any more — the
+suite used to run on ubuntu with `libmpv-dev`, which exercised Linux-only paths that no supported
+platform has) + the panel's `npm test` (`pages.yml` is deploy-only and post-merge, so this job is
+the panel suite's only pull-request gate), then Windows and an Android APK. The Windows libmpv DLL
+is fetched at configure time by `windows/CMakeLists.txt`; the Android libdovi AAR comes from **Git
+LFS** (`android/app/libs/libmpv-dovi.aar`), so a clone needs LFS to build Android. The Windows
+runner compiles `/utf-8` (non-ASCII literals trip C4066 under `/WX`). A fixed public debug keystore is
 committed for non-distributable debug builds. Release builds fail closed unless protected signing
 environment variables are present, and the release workflow verifies the resulting certificate.
 PR CI also runs one release build signed with that public debug key — solely so release lint
@@ -96,12 +97,10 @@ see `docs/android-signing.md` before touching package identity or signing.
 Direct in-app updates read an **unsigned `update.json`** from the latest release
 (`SNBogdanov/iptvs`, `releases/latest/download/update.json`) — one URL + byte size + SHA-256 per
 platform, the `tremotesf` model — and fail closed on any mismatch; the Windows artifact is a signed
-MSI that the helper installs with `msiexec` into `C:\Program Files\IPTVS`, and GitHub-direct Linux updates
-replace a writable running AppImage via a detached helper. See `docs/updates.md` before changing
-release assets.
-The Linux AppImage does **not** bundle mpv (CI installs `mpv`/`libmpv-dev` only for the embedded
-fallback build/link) — native Linux playback runtime-discovers and version-gates the host's mpv
-(>= 0.40 required); see `docs/player.md`.
+MSI that the helper installs with `msiexec` into `C:\Program Files\IPTVS`. See `docs/updates.md`
+before changing release assets.
+Linux is **not a build target and not published**: no CI job builds or tests it, `update.json`
+carries no `linux` key, and the AppImage packaging script exists only for a local build.
 
 ## Release cycle
 

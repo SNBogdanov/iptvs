@@ -22,9 +22,16 @@ env:
 jobs:
   # Fast gate: static analysis + the pure-logic / persistence unit tests. Always
   # runs (incl. doc-only commits) so it stays a stable required status check.
+  #
+  # **Windows, because Windows is a supported platform.** This used to run on
+  # ubuntu with `libmpv-dev` installed, which meant the suite exercised its
+  # Linux-only paths (a real mpv preview inside the channel-list focus tests that
+  # then failed on every run since 2026-12-01) on a platform this fork does not
+  # ship. Linux is gone from the build entirely; the runner is the platform the
+  # tests are written for.
   analyze-test:
     name: Analyze & test
-    runs-on: ubuntu-latest
+    runs-on: windows-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
@@ -32,22 +39,9 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      # The persistence tests use sqflite_common_ffi, which loads the system
-      # libsqlite3 at runtime; the channel-list focus tests build a media_kit
-      # preview player, which needs libmpv (MediaKit.ensureInitialized). Lua 5.1
-      # is mpv's own dialect, for the OSD layout test below.
-      - name: Install native test deps
-        run: sudo apt-get update && sudo apt-get install -y libsqlite3-0 libmpv-dev lua5.1
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test
-      # The Linux native OSD is ASS rendered inside mpv on the Wayland+HDR path
-      # only, so nothing else here ever executes it — without this a syntax error
-      # or a layout regression in the script would ship unnoticed.
-      - name: Lua OSD layout test
-        run: |
-          luac5.1 -p linux/mpv/iptvs_overlay.lua
-          lua5.1 linux/mpv/overlay_layout_test.lua
       # The panel's pure-logic suite (crypto, validation, E2EE marks, pairing
       # links). `pages.yml` only builds the panel, and only on pushes to main
       # that touch it — so until this step existed these tests ran nowhere in
@@ -115,7 +109,6 @@ jobs:
               - 'android/**'
               - 'windows/**'
               - 'ios/**'
-              - 'linux/**'
               - 'macos/**'
               - 'web/**'
               - 'pubspec.yaml'
@@ -237,53 +230,7 @@ jobs:
           path: iptvs-windows-x64.zip
           if-no-files-found: error
 
-  build-linux:
-    name: Build Linux AppImage
-    needs: [analyze-test, changes]
-    # Not on push-to-main: "require branches up to date" means the PR already
-    # built this exact tree, and these platform builds aren't required checks, so
-    # rebuilding them on the merge commit is pure duplication. analyze-test still
-    # runs on main as the required health check.
-    if: needs.changes.outputs.code == 'true' && github.event_name != 'push'
-    # The AppImage no longer bundles mpv (Noble's system mpv is 0.37, which has
-    # no Wayland HDR and exits on --target-colorspace-hint=auto, added in 0.41)
-    # — LinuxNativeSession discovers and version-gates the *host's* mpv at
-    # runtime (>=0.40 required, 0.41 recommended) and falls back to the
-    # embedded media_kit/libmpv SDR path otherwise. `mpv` stays installed here
-    # only so the embedded fallback build has libmpv-dev to link against.
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
-        with:
-          flutter-version: ${{ env.FLUTTER_VERSION }}
-          channel: stable
-          cache: true
-      - name: Install Linux build dependencies
-        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev libmpv-dev mpv libsecret-1-dev libepoxy-dev
-      - run: flutter config --enable-linux-desktop
-      - run: flutter pub get
-      - name: Build release (Linux x86-64)
-        run: flutter build linux --release --build-number ${{ github.run_number }} --dart-define=DISTRIBUTION_CHANNEL=development
-      - name: Fetch pinned linuxdeploy
-        run: |
-          curl -fL --retry 3 -o "$RUNNER_TEMP/linuxdeploy-x86_64.AppImage" https://github.com/linuxdeploy/linuxdeploy/releases/download/1-alpha-20250213-2/linuxdeploy-x86_64.AppImage
-          echo '4648f278ab3ef31f819e67c30d50f462640e5365a77637d7e6f2ad9fd0b4522a  '${RUNNER_TEMP}'/linuxdeploy-x86_64.AppImage' | sha256sum --check
-          chmod +x "$RUNNER_TEMP/linuxdeploy-x86_64.AppImage"
-          curl -fL --retry 3 -o "$RUNNER_TEMP/appimagetool-x86_64.AppImage" https://github.com/AppImage/AppImageKit/releases/download/12/appimagetool-x86_64.AppImage
-          echo 'd918b4df547b388ef253f3c9e7f6529ca81a885395c31f619d9aaf7030499a13  '${RUNNER_TEMP}'/appimagetool-x86_64.AppImage' | sha256sum --check
-          chmod +x "$RUNNER_TEMP/appimagetool-x86_64.AppImage"
-          curl -fL --retry 3 -o "$RUNNER_TEMP/runtime-x86_64" https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64
-          echo '2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  '${RUNNER_TEMP}'/runtime-x86_64' | sha256sum --check
-      - name: Package AppImage smoke artifact
-        env:
-          APPIMAGE_EXTRACT_AND_RUN: '1'
-          LINUXDEPLOY: ${{ runner.temp }}/linuxdeploy-x86_64.AppImage
-          APPIMAGETOOL: ${{ runner.temp }}/appimagetool-x86_64.AppImage
-          APPIMAGE_RUNTIME_FILE: ${{ runner.temp }}/runtime-x86_64
-        run: ./tool/package_linux_appimage.sh 0.0.0 build/linux/x64/release/bundle
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
-        with:
-          name: iptvs-linux-x86_64
-          path: iptvs-0.0.0-linux-x86_64.AppImage
-          if-no-files-found: error
+  # There is deliberately **no Linux job**: this fork ships and supports only
+  # Windows and Android. `tool/package_linux_appimage.sh` still exists for a local
+  # build, and the `linux/` platform code is still in the tree, but nothing Linux
+  # is built, tested or published — `release.yml` carries no Linux job either.

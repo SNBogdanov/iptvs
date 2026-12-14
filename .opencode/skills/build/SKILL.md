@@ -1,6 +1,6 @@
 ---
 name: build
-description: "Сборка iptvs (Flutter): Windows/Android/Linux, pub get, analyze, test, release и проверка app.so. Use when building the iptvs app."
+description: "Сборка iptvs (Flutter): Windows/Android, pub get, analyze, test, release и проверка app.so. Use when building the iptvs app."
 ---
 
 # Сборка iptvs
@@ -12,7 +12,9 @@ description: "Сборка iptvs (Flutter): Windows/Android/Linux, pub get, anal
 ## Правила
 
 - Собери **все** переданные цели за один запуск (`windows` по умолчанию,
-  `android`, `linux`); не возвращай управление после первой.
+  `android`); не возвращай управление после первой.
+- **Linux не собирается:** не цель сборки, не публикуется и не тестируется в CI
+  (`tool/package_linux_appimage.sh` остаётся только для локальной сборки).
 - Если цели не переданы — уточни их и подтверди полную сборку.
 - Не редактируй исходники и не делай commit/push.
 - Android требует Git LFS: `git lfs install && git lfs pull` — иначе
@@ -82,8 +84,6 @@ flutter analyze
 flutter build windows --release --no-pub
 # Android
 flutter build apk --release
-# Linux
-flutter build linux --release
 ```
 
 **Не используй `--no-pub` для первого Android-билда после debug-сборки.** `flutter
@@ -150,7 +150,6 @@ Release-сборка для установки на телефон — `--flavor
 
 - Windows: `build\windows\x64\runner\Release\` (проверяй `data\app.so`).
 - Android: `build\app\outputs\flutter-apk\`.
-- Linux: `build\linux\x64\release\bundle\`.
 
 ## Verification gate (Windows)
 

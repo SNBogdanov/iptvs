@@ -11,6 +11,15 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Changed
+
+- **Linux is out of the build entirely.** No CI job builds, tests or packages it any more: the
+  `Build Linux AppImage` job is gone, the required `Analyze & test` gate now runs on **Windows** (the
+  platform this fork ships) instead of ubuntu, and the Lua OSD layout check that only existed for the
+  Linux overlay went with it — that overlay had no build to test. The `linux/` code and
+  `tool/package_linux_appimage.sh` stay in the tree for a local build; nothing Linux is published and
+  `update.json` carries no `linux` key, exactly as `release.yml` already documented.
+
 ### Fixed
 
 - **An in-app Windows update no longer ends with the old version still running.** Two things broke

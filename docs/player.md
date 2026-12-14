@@ -392,10 +392,10 @@ can't collide with the taller bar at any size.
 three mpv modules the script requires, renders a frame per scenario and asserts on the emitted ASS
 events — row order, the badge order, the strip clearing the transport row, no raw `1920×1080` or
 `50.00 FPS`, VOD keeping its scrubber. `lua linux/mpv/overlay_layout_test.lua` runs anywhere Lua 5.1
-does (mpv's own dialect), and CI now runs it plus `luac5.1 -p` in `analyze-test`: before this,
-nothing anywhere executed the script, so a syntax error or a layout regression could ship. It proves
-the geometry is *ordered and clear*, not that it *looks right* — the Wayland+HDR session check is
-still outstanding.
+does (mpv's own dialect). **CI no longer runs it** — Linux left the build entirely (no Linux job, and
+the `Analyze & test` gate runs on Windows), so this harness is now a local check only; run it by hand
+after touching `linux/mpv/*`. It proves the geometry is *ordered and clear*, not that it *looks right*
+— the Wayland+HDR session check is still outstanding.
 
 **FPS** comes from `Format.frameRate` when present (container-declared, authoritative); otherwise
 it's derived **once** from a short burst of real frame-presentation timestamps

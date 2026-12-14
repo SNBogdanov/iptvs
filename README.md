@@ -4,11 +4,12 @@
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 [![Releases](https://img.shields.io/badge/downloads-GitHub%20Releases-7b6cf6)](https://github.com/SNBogdanov/iptvs/releases)
 
-A cross-platform **IPTV player** for Windows, Linux, and Android (including **Android TV**),
+A cross-platform **IPTV player** for Windows and Android (including **Android TV**),
 built with Flutter and libmpv. It connects to your own IPTV provider, caches its
 channel/VOD/EPG data locally, enriches movie/series metadata from public APIs, and
 plays streams with **true HDR** — handling HEVC / AC-3 / MPEG-TS that a plain video
-element can't.
+element can't. A Linux build exists in the tree but is **not supported**: it is not
+built, tested or published here (see the platform table below).
 
 > iptvs ships no provider channels or playlists and is not affiliated with any
 > IPTV provider. A credential-free **Demo** source links to public protocol
@@ -89,7 +90,6 @@ Requires the **Flutter `3.47.5`** stable toolchain (the version CI pins).
 ```bash
 flutter pub get
 flutter run -d windows
-flutter run -d linux
 flutter run -d android --flavor development \
   --dart-define=DISTRIBUTION_CHANNEL=development
 ```
@@ -103,10 +103,9 @@ Platform notes:
 - **Windows** fetches a libplacebo/Dolby-Vision `libmpv-2.dll` automatically at
   CMake configure time (hash-verified); drop your own in `windows/libmpv/` to
   override. See [`windows/libmpv/README.md`](windows/libmpv/README.md).
-- **Linux** ships a native `mpv`/libplacebo presenter for Wayland and X11 with
-  an mpv GPU-rendered IPTV-specific overlay matching the Windows control
-  contract. It falls back to the shared Flutter/libmpv overlay when native
-  presentation is unavailable; HDR remains display-stack dependent.
+- **Linux is not supported and not built.** The `linux/` platform code and
+  `tool/package_linux_appimage.sh` remain for anyone building it locally, but no CI job
+  compiles or tests it and no Linux artifact is published.
 
 CI expectation: `flutter analyze` is clean and `flutter test` is green.
 

@@ -163,7 +163,7 @@ from a Linux unit-test run.
 
 | ID | Target | Hardware/OS | Memory | Display/input | Status |
 |---|---|---|---:|---|---|
-| CI-Linux | Analyze/unit tests | GitHub-hosted Ubuntu | Runner-dependent | None | Existing |
+| CI-Windows | Analyze/unit tests | GitHub-hosted Windows | Runner-dependent | None | Existing |
 | DEV-Linux-1 | Host ingestion baseline | Linux 7.1.3, Ryzen 7 7840HS | 14 GiB | None | Captured 2026-07-14 |
 | TV-Low-AVD-1 | Android TV API 36 emulator | 2 virtual cores | 2 GiB | 1920×1080, 320 dpi, D-pad | Captured 2026-07-15 |
 | Phone-AVD-1 | Android phone | Pixel-class emulator, 4 virtual cores | 2 GiB | Touch + system Back | Captured 2026-07-15 |
