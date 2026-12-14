@@ -11,6 +11,8 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.10] - 2026-12-14
+
 ### Fixed
 
 - **The live list stays ordered by channel number after a catalogue refresh.** A cached start reads
@@ -980,7 +982,8 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.9...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.10...main
+[1.0.10]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.10
 [1.0.9]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.9
 [1.0.8]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.8
 [1.0.7]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.7
