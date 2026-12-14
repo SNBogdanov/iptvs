@@ -20,8 +20,6 @@ each release's notes also appear on GitHub Releases. New work lands under
   the same rule (`compareChannelsForListing`) before it is returned or stored, so a refresh looks
   exactly like a restart, and the category filter can only hide rows, never reorder them.
 
-### Fixed
-
 - **The profile-PIN keypad no longer highlights a digit on a phone.** The pad exists because a
   television's `TextField` would open an alphabetic IME that traps D-pad focus, and `1` was
   autofocused so the remote had somewhere to start — which put the focus ring on `1` on a handset too,
@@ -29,16 +27,12 @@ each release's notes also appear on GitHub Releases. New work lands under
   highlighted digit at PIN entry). The cursor now follows `isTelevision`: a TV keeps it, a phone's
   keypad starts unfocused, and the dialog's own focus node still carries a hardware keyboard's digits.
 
-### Fixed
-
 - **The library screen no longer crashes on startup for a source with several live categories
   selected.** `LateInitializationError: Field '_live' has not been initialized` — `initState` restored
   the remembered live category *before* it built the repository controllers, and restoring a
   multi-category selection asks the hidden-category allowlist to resolve the provider's current
   category ids, which reads the live catalogue off the controller. The controllers are now built
   first; pinned by a widget test that pumps the screen with a two-category selection.
-
-### Fixed
 
 - **PiP (and the fullscreen frame) use the picture's real shape, not the coded one.** A 16:9 channel
   coded 720×576 — anamorphic SD, which most providers still send — states its shape only in the
