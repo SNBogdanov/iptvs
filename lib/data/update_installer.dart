@@ -26,6 +26,14 @@ enum InstallOutcome {  /// The OS installer (Android) or update helper (Windows)
   /// be replaced.
   launched,
 
+  /// Windows only: the elevated helper never started — the UAC prompt was
+  /// declined, or elevation is unavailable for this account. **Nothing was
+  /// installed**, so the caller must stay open and say so instead of exiting:
+  /// before this existed, the app reported "Updating - the app will restart",
+  /// closed, and left the old build in place with no explanation (reported as
+  /// "the version does not change when I update from the app").
+  needsElevation,
+
   /// Android only: the app lacks the "install unknown apps" permission — the
   /// caller should prompt the user (see [requestInstallPermission]) and retry.
   needsPermission,
@@ -152,8 +160,9 @@ class UpdateInstaller {
             : InstallOutcome.launched;
       }
       if (Platform.isWindows) {
-        await _launchWindowsMsiUpdater(file);
-        return InstallOutcome.launched;
+        return await _launchWindowsMsiUpdater(file)
+            ? InstallOutcome.launched
+            : InstallOutcome.needsElevation;
       }
       if (Platform.isLinux) {
         await _launchLinuxUpdater(file);
@@ -196,11 +205,18 @@ class UpdateInstaller {
   /// `C:\Program Files\IPTVS` in place (`msiexec /i … /qn`), so there is no
   /// certificate to trust and no package identity to keep stable — only the
   /// MSI `UpgradeCode`, which the package itself carries.
-  Future<void> _launchWindowsMsiUpdater(File msi) async {
+  Future<bool> _launchWindowsMsiUpdater(File msi) async {
     final dir = await getTemporaryDirectory();
+    final marker = File(p.join(dir.path, windowsUpdateMarkerName));
+    // A marker left by an earlier attempt must not read as this one starting.
+    if (await marker.exists()) await marker.delete();
     final script = File(p.join(dir.path, 'iptvs_update.ps1'));
     await script.writeAsString(
-      windowsMsiUpdateScript(pid: pid, msiPath: msi.path),
+      windowsMsiUpdateScript(
+        pid: pid,
+        msiPath: msi.path,
+        startedMarkerPath: marker.path,
+      ),
     );
     final launch = windowsUpdaterLaunch(script.path);
     await Process.start(
@@ -209,7 +225,20 @@ class UpdateInstaller {
       mode: ProcessStartMode.detached,
       workingDirectory: dir.path,
     );
+    // Long enough for a UAC prompt to be answered, short enough not to hang the
+    // flow behind one that never appears.
+    final attempts = windowsUpdateMarkerTimeout.inMilliseconds ~/ 250;
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      await Future<void>.delayed(const Duration(milliseconds: 250));
+      if (await marker.exists()) return true;
+    }
+    DiagnosticsLog.instance.add(
+      'update',
+      'Windows updater did not start (elevation refused?)',
+    );
+    return false;
   }
+
   /// Stages the verified AppImage beside the running one, then starts a
   /// detached helper which waits for this process, atomically swaps the files,
   /// relaunches, and restores the previous AppImage if launch fails.
@@ -328,6 +357,15 @@ class _DigestSink implements Sink<Digest> {
   void close() {}
 }
 
+/// Name of the file the elevated Windows helper drops into the temp dir as its
+/// **very first** act, so the app can tell "the helper is running" from "the UAC
+/// prompt was declined and nothing happened". See [_launchWindowsMsiUpdater].
+const String windowsUpdateMarkerName = 'iptvs_update.started';
+
+/// How long the app waits for that marker before it reports a refused
+/// elevation. Generous enough for a UAC prompt to be answered.
+const Duration windowsUpdateMarkerTimeout = Duration(seconds: 20);
+
 /// How the Windows installer helper is spawned.
 ///
 /// `Add-AppxPackage` and the certificate import both need elevation, so the
@@ -367,10 +405,20 @@ String windowsMsiUpdateScript({
   required int pid,
   required String msiPath,
   String installDir = r'C:\Program Files\IPTVS',
+  String startedMarkerPath = '',
 }) {
   String q(String s) => "'${s.replaceAll("'", "''")}'";
+  // The marker proves the *elevated* helper is alive: the app waits for it and
+  // reports a refused UAC prompt instead of exiting as if the install had
+  // started. Written before the transcript, so nothing can fail ahead of it.
+  final marker = startedMarkerPath.isEmpty
+      ? ''
+      : '''
+try { Set-Content -LiteralPath ${q(startedMarkerPath)} -Value \$PID -Encoding ASCII } catch {}
+''';
   return '''
 \$ErrorActionPreference = 'Stop'
+$marker
 \$msiPath = ${q(msiPath)}
 \$logPath = Join-Path ([System.IO.Path]::GetTempPath()) 'iptvs_update.log'
 try { Start-Transcript -Path \$logPath -Force -ErrorAction SilentlyContinue | Out-Null } catch {}

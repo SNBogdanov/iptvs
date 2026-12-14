@@ -167,6 +167,34 @@ void main() {
       expect(script, contains('Start-Transcript'));
       expect(script, contains("'iptvs_update.log'"));
     });
+
+    test('writes the started marker before it touches anything', () {
+      // The app waits for this file to tell a running helper from a declined
+      // UAC prompt. It has to be the first thing the script does, or a failure
+      // ahead of it reads as "the helper never started".
+      final withMarker = windowsMsiUpdateScript(
+        pid: 42,
+        msiPath: r'C:\Temp\update.msi',
+        startedMarkerPath: r"C:\Temp\iptvs_update.started",
+      );
+      expect(
+        withMarker,
+        contains(
+          r"Set-Content -LiteralPath 'C:\Temp\iptvs_update.started' -Value $PID",
+        ),
+      );
+      expect(
+        withMarker.indexOf('iptvs_update.started'),
+        lessThan(withMarker.indexOf(r'$msiPath =')),
+        reason: 'the marker must be written before the install begins',
+      );
+      // No marker path, no line: an older caller keeps a working script.
+      expect(windowsUpdateMarkerName, 'iptvs_update.started');
+      expect(
+        windowsMsiUpdateScript(pid: 42, msiPath: r'C:\Temp\update.msi'),
+        isNot(contains('iptvs_update.started')),
+      );
+    });
   });
 
   group('Windows MSI updater launch', () {

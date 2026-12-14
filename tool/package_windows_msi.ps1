@@ -127,7 +127,28 @@ foreach ($file in $files) {
   # Key the GUID on the install-relative path, not the enumeration order or the
   # source path, so it survives a moved build directory and a changed file order.
   $componentKey = (($relative + '\' + $file.Name).TrimStart('\'))
+  # **Unversioned files need an explicit removal before InstallFiles.**
+  # Windows Installer compares a packaged file with the one already on disk: a
+  # versioned file (`iptvs.exe`) is replaced when the package is newer, but an
+  # unversioned one (`data\app.so`, the icons and fonts) is compared by date and
+  # an installed copy that looks newer is kept. Verified on a real upgrade: the
+  # 1.0.10 MSI replaced `iptvs.exe` and left `data\app.so` at the 1.0.9 build, so
+  # the app still reported the old version ("the version does not change when I
+  # update from the app"). `RemoveFile On="install"` deletes the old copy at
+  # InstallValidate, before InstallFiles runs, so the package's file is written
+  # without a comparison — and it is rollback-capable, so a failed install puts
+  # the old file back.
+  $fileVersion = ''
+  try {
+    $fileVersion = [System.Diagnostics.FileVersionInfo]::GetVersionInfo($file.FullName).FileVersion
+  } catch {
+    $fileVersion = ''
+  }
+  $unversioned = [string]::IsNullOrWhiteSpace($fileVersion)
   [void]$componentXml.AppendLine('      <Component Id="C_' + $index.ToString('D4') + '" Directory="' + $directoryId + '" Guid="' + (New-StableComponentGuid $componentKey) + '">')
+  if ($unversioned) {
+    [void]$componentXml.AppendLine('        <RemoveFile Id="R_' + $index.ToString('D4') + '" Name="' + (ConvertTo-XmlText $file.Name) + '" On="install" />')
+  }
   [void]$componentXml.AppendLine('        <File Id="F_' + $index.ToString('D4') + '" Source="' + (ConvertTo-XmlText $file.FullName) + '" KeyPath="yes" />')
   [void]$componentXml.AppendLine('      </Component>')
 }

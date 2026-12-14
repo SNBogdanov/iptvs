@@ -11,6 +11,17 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Fixed
+
+- **An in-app Windows update no longer ends with the old version still running.** Two things broke
+  it: Windows Installer replaces a packaged file by version and keeps an unversioned one that looks
+  newer, so a 1.0.10 MSI replaced `iptvs.exe` and left `data\app.so` at 1.0.9 — the packaging script
+  now emits `<RemoveFile On="install">` for every file without a version resource, verified against
+  a real upgrade; and the updater treated the intermediate elevation wrapper as success even when
+  the UAC prompt was declined, so the app said "the app will restart", closed, and installed
+  nothing — the helper now writes a started marker as its first act, the app waits for it, and on a
+  refused elevation it stays open and says the update needs administrator approval.
+
 ## [1.0.10] - 2026-12-14
 
 ### Fixed

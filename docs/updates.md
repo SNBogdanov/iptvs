@@ -340,6 +340,24 @@ registry carried 1.0.6 while its files were 1.0.5, and from the build box re-run
 With the flag a same-version package replaces the installed one; genuinely older packages are still
 refused with that message.
 
+**The upgrade replaces the unversioned payload too, and the app checks that the elevated helper
+actually started.** Two failures made an in-app update end with "the version does not change":
+
+- Windows Installer replaces a packaged file over the installed copy by **version**, and for an
+  unversioned file (`data\app.so`, the icon font, `flutter_assets`) it falls back to dates — an
+  installed copy that looks newer stays. A real 1.0.10 MSI install replaced `iptvs.exe` and left
+  `data\app.so` at the 1.0.9 build, so the app kept running the old Dart code. The packaging script
+  now emits `<RemoveFile On="install">` for every file **without** a version resource
+  (`tool/package_windows_msi.ps1`), which deletes the old copy at `InstallValidate`, before
+  `InstallFiles` — rollback-capable, so a failed install restores it. Verified by installing the
+  rebuilt MSI over the stale one: `app.so` and the font were replaced.
+- `_launchWindowsMsiUpdater` returned success as soon as the intermediate `Start-Process -Verb RunAs`
+  wrapper started, even when the UAC prompt was declined and the elevated helper never ran. The app
+  then said "Updating — the app will restart", exited, and nothing was installed. The helper now
+  writes `%TEMP%\iptvs_update.started` as its first act, the app waits up to
+  `windowsUpdateMarkerTimeout` for it and reports `InstallOutcome.needsElevation` instead of exiting
+  — the flow shows "The update needs administrator approval — nothing was installed" and stays open.
+
 ## D-pad behaviour
 
 Each dialog's **primary action autofocuses** (so a TV remote's OK acts immediately — the modal's

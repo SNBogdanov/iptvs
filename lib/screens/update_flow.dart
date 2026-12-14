@@ -370,6 +370,16 @@ Future<bool> resumePendingUpdate(
           content: Text('Update ready — allow app installs to continue'),
         ),
       );
+    } else if (outcome == InstallOutcome.needsElevation && context.mounted) {
+      // Nothing was installed: keep the app open and say so, rather than the
+      // "updating" exit that left the old build in place.
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'The update needs administrator approval — nothing was installed',
+          ),
+        ),
+      );
     } else if (outcome == InstallOutcome.openedInBrowser) {
       await prefs.clearPendingUpdate();
     }
@@ -686,6 +696,17 @@ Future<void> _downloadAndInstall(
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text('Update downloaded — installation can be resumed'),
+          ),
+        );
+      case InstallOutcome.needsElevation:
+        // The UAC prompt was declined or never appeared: **nothing ran**, so the
+        // app must not exit — closing here is what made a failed update look
+        // like a finished one.
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'The update needs administrator approval — nothing was installed',
+            ),
           ),
         );
       case InstallOutcome.launched:
