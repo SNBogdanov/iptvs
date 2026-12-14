@@ -265,6 +265,28 @@ class Channel {
   bool get hasArchive => archiveDays > 0;
 }
 
+/// The catalogue's listing order: **channel number, then name** — the exact rule
+/// the `channels` table applies in `ORDER BY number, name`, with unnumbered
+/// channels first, which is how SQLite sorts a NULL.
+///
+/// Two paths feed the live list and they used to disagree: a cached start reads
+/// the table (already ordered), while a **fresh** load returns whatever the
+/// provider sent. That is not the same thing for a panel that serves channels
+/// category by category with a per-category `num` — the "All channels" list then
+/// ran `… 5039, 5040, 5041, 3000, 3001 …`, reported as "with all channels
+/// selected the list is not sorted by chno". Sorting the fetched list here makes
+/// a refresh indistinguishable from a restart.
+int compareChannelsForListing(Channel a, Channel b) {
+  final an = a.number;
+  final bn = b.number;
+  if (an != bn) {
+    if (an == null) return -1;
+    if (bn == null) return 1;
+    return an.compareTo(bn);
+  }
+  return a.name.compareTo(b.name);
+}
+
 /// Fallback archive window when a provider flags a channel as catch-up capable
 /// but doesn't report how many days it retains. A conservative value so the
 /// guide still offers catch-up (the archive URL is built from a programme's own

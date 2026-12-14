@@ -296,7 +296,14 @@ class LibraryRepository {
 
     final providerWatch = Stopwatch()..start();
     final categories = await source.categories();
-    final channels = await source.channels();
+    // **The fetched list has to arrive in the same order as the cached one.**
+    // A panel that serves channels category by category (each with its own
+    // `num`) hands back `… 5039, 5040, 5041, 3000, 3001 …`; the cached path
+    // reads `ORDER BY number, name` and looked right, so a refresh appeared to
+    // "break the sorting" until the next restart. See
+    // [compareChannelsForListing].
+    final channels = (await source.channels()).toList()
+      ..sort(compareChannelsForListing);
     providerWatch.stop();
     // A superseded load must never *overwrite* a cached catalog — but it must
     // still be allowed to **seed an empty one**, and the whole point of this

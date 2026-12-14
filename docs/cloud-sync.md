@@ -1214,6 +1214,14 @@ four digits deserve better than that. Desktop always has a keyboard attached, so
 mouse-only detour. Hardware digits work on **both** surfaces regardless: a remote's number keys
 bubble from whichever pad button holds focus up to the dialog's own handler.
 
+**The pad's cursor belongs to a remote, not to a finger.** On a television `1` starts focused, so
+the D-pad has somewhere to begin and the focus ring marks where Select lands. On a phone nothing is
+moved with arrows, and that ring on `1` read as "this digit is already selected" while the user still
+had to tap it — reported as the highlighted digit at PIN entry. `cursorOnPad` (`padDrawn &&
+isTelevision`) is the whole rule: without it no key autofocuses, and the dialog's own `Focus` node
+takes primary focus instead — it paints nothing and is what a hardware keyboard's digits bubble
+through, so the phone keeps every input path it had.
+
 **The pad fits the window; it never scrolls.** This is a modal the user cannot leave without typing
 four digits, and on a remote a key below the fold is simply unreachable — a D-pad does not scroll a
 dialog. So the lattice is laid out at its comfortable size inside `Flexible` + `FittedBox`
@@ -1223,7 +1231,8 @@ dropped below a 420 px viewport so the pad keeps that space, and the digit label
 platform text scale because the pad's size is already a layout fact. A landscape handset at a 2.0
 text scale is the case that forces all three.
 
-Pinned by `test/pin_entry_test.dart` (both surfaces, the full arrows-and-OK walk of the pad
+Pinned by `test/pin_entry_test.dart` (both surfaces, the phone's cursor-free pad, the full
+arrows-and-OK walk of the pad
 including the corner where Down from 7 has to find 0, the cooldown), the PIN group in
 `test/profile_pick_screen_test.dart` (the gate, the locked boot, manage mode operable with OK
 alone), and a sweep in `test/layout_overflow_test.dart` — 7 window sizes from 320x568 to 1920x1080

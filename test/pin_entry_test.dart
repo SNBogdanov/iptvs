@@ -13,6 +13,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import 'package:iptvs/data/device_class.dart' show debugIsTelevision;
 import 'package:iptvs/data/profile_pin.dart';
 import 'package:iptvs/widgets/pin_entry.dart';
 
@@ -42,6 +43,20 @@ void main() {
       await body();
     } finally {
       debugDefaultTargetPlatformOverride = null;
+    }
+  }
+
+  /// The same, on a **television**: the pad surface a remote drives, where `1`
+  /// starts focused so the D-pad has somewhere to begin.
+  Future<void> asTelevision(
+    TargetPlatform platform,
+    Future<void> Function() body,
+  ) async {
+    debugIsTelevision = true;
+    try {
+      await asPlatform(platform, body);
+    } finally {
+      debugIsTelevision = false;
     }
   }
 
@@ -171,6 +186,30 @@ void main() {
       });
     });
 
+    testWidgets('a phone shows no cursor on the pad', (tester) async {
+      // The reported bug: on a phone the `1` key came up with the focus ring,
+      // which reads as "this digit is chosen" when the user still has to tap
+      // it. Nothing on a touch pad takes focus; a television keeps its cursor
+      // (the two tests below, which walk the pad with arrows).
+      await asPlatform(TargetPlatform.android, () async {
+        final result = await pumpUnlock(
+          tester,
+          verifier: hashProfilePin('4821'),
+        );
+
+        expect(
+          FocusManager.instance.primaryFocus?.debugLabel,
+          isNot('FocusableCard'),
+          reason: 'no digit may start focused on a touch pad',
+        );
+
+        // Tapping still works, and the dialog's own focus node is what carries
+        // a hardware keyboard's digits on this surface.
+        await tapPin(tester, '4821');
+        expect(result(), isTrue);
+      });
+    });
+
     testWidgets('the whole pad is reachable with arrows and Select', (
       tester,
     ) async {
@@ -178,7 +217,7 @@ void main() {
       // walking the left column and then crossing to the bottom row, which is
       // the one move the lattice does not make obvious — the cell under 7 is
       // the empty corner, so Down from 7 has to find 0 in the middle column.
-      await asPlatform(TargetPlatform.android, () async {
+      await asTelevision(TargetPlatform.android, () async {
         final result = await pumpUnlock(
           tester,
           verifier: hashProfilePin('4821'),
@@ -205,7 +244,7 @@ void main() {
     });
 
     testWidgets('Right and Left cross the pad columns', (tester) async {
-      await asPlatform(TargetPlatform.android, () async {
+      await asTelevision(TargetPlatform.android, () async {
         await pumpUnlock(tester, verifier: hashProfilePin('4821'));
 
         Future<void> press(LogicalKeyboardKey key) async {

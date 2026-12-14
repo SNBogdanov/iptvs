@@ -992,6 +992,12 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // Open on the first **visible** section: with Live hidden there is no live
     // catalogue to build and no preview pane to draw.
     _tab = _visibleTabs.first;
+    // Controllers **before** the category restore: restoring a multi-category
+    // live selection consults the hidden-category allowlist, which resolves the
+    // provider's current category ids through `_live` — reading that field first
+    // threw `LateInitializationError: Field '_live' has not been initialized`
+    // at startup for anyone with several live categories selected.
+    _createRepositoryControllers();
     // The live category remembered for this source, read from the boot-time
     // cache so the first build already opens on it — a keychain `await` here
     // would paint "All" for a frame and then jump, and the sidebar cursor would
@@ -999,7 +1005,6 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // arrives (`_dropUnavailableLiveCategory`): a provider may have renamed or
     // dropped the group since, and the fallback is "All channels".
     _restoreLiveCategory();
-    _createRepositoryControllers();
     _focus = LiveFocusCoordinator(
       scrollController: _scrollController,
       categoryScrollController: _categoryScrollController,

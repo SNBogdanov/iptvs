@@ -651,6 +651,17 @@ background, one shot per screen — a launch must never show a spinner for a ref
 ask for. A failed background refresh leaves the cached list and its chrome untouched (fail soft); the
 live half goes through `LiveController.refreshCatalog`, which deliberately sets no `error`.
 
+**The list is ordered by channel number on both paths.** A cached start reads the `channels` table,
+whose `ORDER BY number, name` is the listing rule (unnumbered channels first, exactly as SQLite sorts
+a NULL); a **fresh** load used to return whatever the provider sent, and for a panel that serves
+channels category by category — each category numbering its own `num` — that order ran
+`… 5039, 5040, 5041, 3000, 3001 …`. The live list therefore looked unsorted right after a refresh and
+"fixed itself" on the next restart (which reads the cache), reported from the Note as "with all
+channels selected the list is not sorted by chno". `LibraryRepository._loadChannels` now sorts the
+fetched list with `compareChannelsForListing` (`lib/sources/source.dart`) before it is returned or
+written, so a refresh is indistinguishable from a restart. Pinned by
+`test/library_channel_order_test.dart`.
+
 **When the last refresh ran is device-local, never `settings`.** `settings` rides the source row into
 the cloud, so a last-run timestamp there would push a rewrite on every refresh, advance
 `profiles.updated_at`, and hand a paired device a clock reading that describes *this* device's

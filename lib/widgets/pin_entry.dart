@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../data/device_class.dart';
 import '../data/profile_pin.dart';
 import '../theme.dart';
 import 'focusable_card.dart';
@@ -322,6 +323,16 @@ class _PinDialogState extends State<_PinDialog> {
     // screen?", which an unreadable verifier turns off.
     final keypad = pinKeypadForPlatform(defaultTargetPlatform);
     final padDrawn = keypad && !_unreadable;
+    // **A cursor on the pad belongs to a remote, not to a finger.** On a
+    // television the pad needs a starting point for the D-pad, so `1` is
+    // autofocused and carries the focus ring. On a phone nothing is ever moved
+    // with arrows — the ring on `1` read as "this digit is already selected"
+    // when the user still has to tap it, reported as the highlighted digit at
+    // PIN entry. The dialogs' own `Focus` node takes that job there: it holds
+    // primary focus so a hardware keyboard's digits still bubble into [_onKey],
+    // and it paints nothing.
+    final cursorOnPad = padDrawn && isTelevision;
+    final hiddenFocus = padDrawn && !isTelevision;
     // **The pad must fit the window, not scroll inside it.** This dialog is
     // modal on a screen the user cannot leave without typing four digits, and
     // the keys are the only way to type them on a remote — a key below the fold
@@ -342,11 +353,12 @@ class _PinDialogState extends State<_PinDialog> {
       contentPadding: EdgeInsets.fromLTRB(24, short ? 8 : 16, 24, 0),
       title: Text(_title, maxLines: 2, overflow: TextOverflow.ellipsis),
       content: Focus(
-        // Holds focus itself only when there is no pad to hold it: with a pad,
-        // this node stays in the chain purely to catch digits bubbling up from
-        // the focused button.
-        canRequestFocus: !keypad,
-        autofocus: !keypad,
+        // Holds focus itself when there is no pad to hold it, and on a **touch**
+        // pad surface, where the cursor would be a lie (see [hiddenFocus]).
+        // With a television pad this node stays in the chain purely to catch
+        // digits bubbling up from the focused button.
+        canRequestFocus: !keypad || hiddenFocus,
+        autofocus: !keypad || hiddenFocus,
         onKeyEvent: _onKey,
         child: SizedBox(
           width: 240,
@@ -411,6 +423,7 @@ class _PinDialogState extends State<_PinDialog> {
                       fit: BoxFit.scaleDown,
                       child: _Keypad(
                         enabled: !_cooling,
+                        cursorOnPad: cursorOnPad,
                         onDigit: _append,
                         onBackspace: _backspace,
                       ),
@@ -497,8 +510,14 @@ class _Keypad extends StatelessWidget {
   final void Function(String digit) onDigit;
   final VoidCallback onBackspace;
 
+  /// Whether a digit starts focused, i.e. whether this device moves around the
+  /// pad with a D-pad. False on a touch phone: the ring would show a selection
+  /// that a tap does not need.
+  final bool cursorOnPad;
+
   const _Keypad({
     required this.enabled,
+    required this.cursorOnPad,
     required this.onDigit,
     required this.onBackspace,
   });
@@ -512,7 +531,7 @@ class _Keypad extends StatelessWidget {
         // The pad is a fixed lattice inside a dialog — there is no viewport to
         // scroll a focused key into.
         scrollOnFocus: false,
-        autofocus: label == '1',
+        autofocus: cursorOnPad && label == '1',
         semanticsLabel: label,
         onTap: enabled ? (onTap ?? () => onDigit(label)) : () {},
         child: Center(

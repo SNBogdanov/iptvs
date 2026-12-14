@@ -217,6 +217,27 @@ void main() {
       );
     });
 
+    testWidgets('a multi-category selection restores without touching the '
+        'live controller before it exists', (tester) async {
+      // The reported crash: `LateInitializationError: Field '_live' has not been
+      // initialized` on startup, for a source where several live categories were
+      // selected. Restoring that selection resolves the provider's category ids
+      // through the allowlist, and `initState` used to restore before it built
+      // the controllers.
+      await const AppSettingsStore().setLiveCategory(
+        sourceId,
+        '$kMultiLiveCategoryPrefix${['news', 'sport'].join(kLiveCategorySeparator)}',
+      );
+      await preloadTabCategoryPrefs([sourceId]);
+
+      await pumpNarrow(tester, find.text('1 - News One'));
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('1 - News One'), findsOneWidget);
+      expect(find.text('3 - Sport One'), findsOneWidget);
+      await unmount(tester);
+    });
+
     testWidgets('no remembered category means All channels', (tester) async {
       await preloadTabCategoryPrefs([sourceId]);
 
