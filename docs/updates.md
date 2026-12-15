@@ -369,6 +369,13 @@ behind it on a TV) and cycles them between the actions and a focusable, scrollab
 rendered by `ReleaseNotesView` (formatted, not raw markdown). The public `showUpdateDialog` /
 `UpdateChoice` exist so `test/update_dialog_test.dart` can pin the autofocus + focus-trap
 behaviour.
+**The screen behind the dialog must not grab the D-pad back.** The channel list autofocused with a
+plain `Focus(autofocus: true)`, which fires whenever the widget attaches — and at boot the update
+prompt opens while the live catalogue is still loading, so the list built *under* the dialog and
+pulled focus off it (reported on TV: "the focus lands on the channel list instead of the update
+window"). `RouteAutofocus` (`lib/widgets/route_autofocus.dart`) takes focus only while its route is
+current and hands it back when the covering route closes; the live channel list uses it. Pinned by
+`test/route_autofocus_test.dart`.
 The cached-update prompt follows the same primary-action rule: **Install** autofocuses, while
 **Later** keeps the verified pending record for the next resume.
 

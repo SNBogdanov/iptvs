@@ -31,6 +31,12 @@ each release's notes also appear on GitHub Releases. New work lands under
   nothing — the helper now writes a started marker as its first act, the app waits for it, and on a
   refused elevation it stays open and says the update needs administrator approval.
 
+- **On a TV the update prompt keeps the D-pad at startup.** The channel list autofocused with a
+  plain `Focus(autofocus: true)`, which fires whenever the widget attaches — and the boot-time check
+  opens the "Update available" dialog while the live catalogue is still loading, so the list built
+  *under* the dialog and pulled focus off it onto the rows behind. `RouteAutofocus` takes focus only
+  while its route is current and hands it back when the covering dialog closes.
+
 ## [1.0.10] - 2026-12-14
 
 ### Fixed

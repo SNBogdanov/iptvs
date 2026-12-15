@@ -13,6 +13,7 @@ import '../widgets/favorite_controls.dart';
 import '../widgets/focusable_card.dart';
 import '../widgets/artwork_cache.dart';
 import '../widgets/image_utils.dart';
+import '../widgets/route_autofocus.dart';
 import '../widgets/source_error_view.dart';
 import 'live_focus_coordinator.dart';
 import 'live_preview_controller.dart';
@@ -488,9 +489,8 @@ class LiveTabView extends StatelessWidget {
     required bool wide,
     EdgeInsets padding = const EdgeInsets.fromLTRB(12, 4, 12, 16),
   }) {
-    return Focus(
+    return RouteAutofocus(
       focusNode: focus.channelsFocusNode,
-      autofocus: true,
       onKeyEvent: focus.handleChannelsKey,
       child: ListenableBuilder(
         listenable: focus.channelSelection,
