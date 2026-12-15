@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/legal_screen.dart';
 import 'package:iptvs/widgets/focusable_card.dart';
 
@@ -13,7 +14,11 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MaterialApp(home: LegalScreen()));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const LegalScreen(),
+    ));
     await tester.pump();
 
     expect(find.text('Help & about'), findsOneWidget);
@@ -41,7 +46,11 @@ void main() {
   testWidgets('first link autofocuses so a D-pad user lands on a focus ring', (
     tester,
   ) async {
-    await tester.pumpWidget(const MaterialApp(home: LegalScreen()));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const LegalScreen(),
+    ));
     await tester.pump();
 
     final firstCard = tester.widget<FocusableCard>(
@@ -63,7 +72,11 @@ void main() {
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
-    await tester.pumpWidget(const MaterialApp(home: LegalScreen()));
+    await tester.pumpWidget(MaterialApp(
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: const LegalScreen(),
+    ));
     await tester.pump();
 
     expect(find.text('Updates'), findsOneWidget);
@@ -79,5 +92,28 @@ void main() {
     // the published updater.
     expect(find.text('Check for updates'), findsNothing);
     expect(find.text('GitHub update track'), findsNothing);
+  });
+
+  testWidgets('the screen renders in Russian under the ru locale', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(800, 1400);
+    tester.view.devicePixelRatio = 1.0;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const LegalScreen(),
+      ),
+    );
+    await tester.pump();
+    expect(find.text('Справка и о приложении'), findsOneWidget);
+    expect(find.text('Поддержка'), findsOneWidget);
+    expect(find.text('Политика конфиденциальности'), findsOneWidget);
+    expect(find.text('Вернуться на релиз'), findsOneWidget);
+    expect(find.text('Help & about'), findsNothing);
   });
 }

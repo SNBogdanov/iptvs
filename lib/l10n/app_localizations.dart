@@ -727,6 +727,168 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Downloading update'**
   String get downloadingUpdate;
+
+  /// Help & about screen app-bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Help & about'**
+  String get helpTitle;
+
+  /// Snackbar when launching the browser for a link fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open the web page.'**
+  String get helpOpenFailed;
+
+  /// First paragraph of the Help & about screen.
+  ///
+  /// In en, this message translates to:
+  /// **'IPTVS Player is a free, open-source player for the IPTV sources you already have access to. It ships no channels — bring your own Stalker portal, Xtream account, or M3U playlist, or try the built-in Demo (no account needed). Cloud sync is optional.'**
+  String get helpAboutBody;
+
+  /// Second paragraph of the Help & about screen.
+  ///
+  /// In en, this message translates to:
+  /// **'This build is a fork of the original IPTVS Player, maintained at github.com/SNBogdanov/iptvs. The original project lives at github.com/GCHOfficial/iptvs. Please report problems with this build in the fork, not upstream.'**
+  String get helpForkBody;
+
+  /// Section heading above the in-app update cards.
+  ///
+  /// In en, this message translates to:
+  /// **'Updates'**
+  String get helpUpdatesHeading;
+
+  /// Link card title: support / contacts page.
+  ///
+  /// In en, this message translates to:
+  /// **'Support'**
+  String get helpSupportTitle;
+
+  /// Link card subtitle under 'Support'.
+  ///
+  /// In en, this message translates to:
+  /// **'Troubleshooting and contact information'**
+  String get helpSupportSubtitle;
+
+  /// Link card title: guides and documentation site.
+  ///
+  /// In en, this message translates to:
+  /// **'Knowledge base'**
+  String get helpKnowledgeBaseTitle;
+
+  /// Link card subtitle under 'Knowledge base'.
+  ///
+  /// In en, this message translates to:
+  /// **'Guides for setup, pairing, and the TV remote'**
+  String get helpKnowledgeBaseSubtitle;
+
+  /// Link card title: this fork's repository.
+  ///
+  /// In en, this message translates to:
+  /// **'This fork on GitHub'**
+  String get helpForkLinkTitle;
+
+  /// Link card subtitle under 'This fork on GitHub'.
+  ///
+  /// In en, this message translates to:
+  /// **'Source code and issue tracker for this build'**
+  String get helpForkLinkSubtitle;
+
+  /// Link card title: the original upstream project.
+  ///
+  /// In en, this message translates to:
+  /// **'Original project'**
+  String get helpOriginalTitle;
+
+  /// Link card subtitle under 'Original project'.
+  ///
+  /// In en, this message translates to:
+  /// **'Upstream IPTVS Player, which this fork is based on'**
+  String get helpOriginalSubtitle;
+
+  /// Link card title: privacy policy page.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy policy'**
+  String get helpPrivacyTitle;
+
+  /// Link card subtitle under 'Privacy policy'.
+  ///
+  /// In en, this message translates to:
+  /// **'What the app stores and sends'**
+  String get helpPrivacySubtitle;
+
+  /// Link card title: delete the optional cloud account.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete cloud account'**
+  String get helpDeleteCloudTitle;
+
+  /// Link card subtitle under 'Delete cloud account'.
+  ///
+  /// In en, this message translates to:
+  /// **'Permanently remove an optional panel account and its cloud data'**
+  String get helpDeleteCloudSubtitle;
+
+  /// Accessibility label of a Help & about link card.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}. {subtitle}. Opens in your browser.'**
+  String helpLinkSemantics(String title, String subtitle);
+
+  /// Help & about tile and dialog title: Stable vs Beta update track.
+  ///
+  /// In en, this message translates to:
+  /// **'GitHub update track'**
+  String get updateTrackTitle;
+
+  /// Update-track dialog description.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable receives normal releases. Beta also receives signed GitHub prereleases intended for testing. Switching back to Stable never downgrades the app; it waits for a newer stable release.'**
+  String get updateTrackBody;
+
+  /// Update track name: stable releases.
+  ///
+  /// In en, this message translates to:
+  /// **'Stable'**
+  String get updateTrackStable;
+
+  /// Update track name: prereleases.
+  ///
+  /// In en, this message translates to:
+  /// **'Beta'**
+  String get updateTrackBeta;
+
+  /// Help & about tile title: manual update check.
+  ///
+  /// In en, this message translates to:
+  /// **'Check for updates'**
+  String get helpCheckUpdates;
+
+  /// Update tile subtitle while the running version is being read.
+  ///
+  /// In en, this message translates to:
+  /// **'Current version'**
+  String get helpCurrentVersion;
+
+  /// Update tile subtitle: the running app version.
+  ///
+  /// In en, this message translates to:
+  /// **'Version {version}'**
+  String helpVersion(String version);
+
+  /// Help & about tile title on a developer build: install the published release.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to release'**
+  String get helpReturnToRelease;
+
+  /// Subtitle under 'Return to release'.
+  ///
+  /// In en, this message translates to:
+  /// **'Developer build — install the published release'**
+  String get helpReturnToReleaseSubtitle;
 }
 
 class _AppLocalizationsDelegate

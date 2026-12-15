@@ -124,16 +124,20 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   assertions keep working; a widget test that pumps a screen using `AppLocalizations` must include
   `localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales:
   AppLocalizations.supportedLocales` in its `MaterialApp` (see `test/settings_screen_test.dart`).
-- **Settings and the update flow are migrated.** Settings: all tiles + the Proxy server dialog;
-  its enum labels (`NextVideoPlayedBehavior.label` / `ProxyMode.label` / `DoubleTapAction.label` /
-  `StreamKind.label` / `VodCardOrientation.label`) are mapped to localized ARB strings in the
-  screen, since the enums are shared with logic and tests. Its English strings in `app_en.arb`
-  must stay identical to the old literals — tests and `debugLabel: 'settings.$title'` selectors
-  (`settings.Auto-play…`, `settings.VOD seek step`, …) are written against them. Update flow
-  (`lib/screens/update_flow.dart`): every prompt, progress dialog, permission dialog and snackbar,
-  including the pure `developmentReleaseDialogText`, which now takes the `AppLocalizations`.
-  Update-flow tests (`update_dialog_test.dart`) must install the localization delegates in their
-  `MaterialApp`, and `route_autofocus_test.dart` pumps the real update dialog too.
+- **Settings, Help & about and the update flow are migrated.** Settings: all tiles + the Proxy
+  server dialog; its enum labels (`NextVideoPlayedBehavior.label` / `ProxyMode.label` /
+  `DoubleTapAction.label` / `StreamKind.label` / `VodCardOrientation.label`) are mapped to localized
+  ARB strings in the screen, since the enums are shared with logic and tests. Its English strings
+  in `app_en.arb` must stay identical to the old literals — tests and
+  `debugLabel: 'settings.$title'` selectors (`settings.Auto-play…`, `settings.VOD seek step`, …)
+  are written against them. Help & about (`legal_screen.dart`): paragraphs, link cards (title,
+  subtitle and `helpLinkSemantics`), update-track dialog, check-for-updates and return-to-release
+  cards; the update track names are localized (`updateTrackStable`/`updateTrackBeta`) rather than
+  read from `UpdateTrack.displayName`. Update flow (`lib/screens/update_flow.dart`): every prompt,
+  progress dialog, permission dialog and snackbar, including the pure
+  `developmentReleaseDialogText`, which takes the `AppLocalizations`. The widget tests that pump
+  these screens/dialogs (`settings_screen_test`, `legal_screen_test`, `update_dialog_test`,
+  `route_autofocus_test`) install the localization delegates in their `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

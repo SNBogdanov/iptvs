@@ -379,4 +379,97 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get downloadingUpdate => 'Загрузка обновления';
+
+  @override
+  String get helpTitle => 'Справка и о приложении';
+
+  @override
+  String get helpOpenFailed => 'Не удалось открыть веб-страницу.';
+
+  @override
+  String get helpAboutBody =>
+      'IPTVS Player — бесплатный плеер с открытым кодом для тех IPTV-источников, к которым у вас уже есть доступ. В нём нет каналов — подключите свой портал Stalker, аккаунт Xtream или плейлист M3U либо попробуйте встроенное демо (без аккаунта). Облачная синхронизация необязательна.';
+
+  @override
+  String get helpForkBody =>
+      'Эта сборка — форк оригинального IPTVS Player, поддерживается на github.com/SNBogdanov/iptvs. Оригинальный проект — github.com/GCHOfficial/iptvs. О проблемах этой сборки сообщайте в форк, а не в оригинальный проект.';
+
+  @override
+  String get helpUpdatesHeading => 'Обновления';
+
+  @override
+  String get helpSupportTitle => 'Поддержка';
+
+  @override
+  String get helpSupportSubtitle => 'Решение проблем и контакты';
+
+  @override
+  String get helpKnowledgeBaseTitle => 'База знаний';
+
+  @override
+  String get helpKnowledgeBaseSubtitle =>
+      'Руководства по настройке, привязке и пульту ТВ';
+
+  @override
+  String get helpForkLinkTitle => 'Этот форк на GitHub';
+
+  @override
+  String get helpForkLinkSubtitle =>
+      'Исходный код и трекер проблем этой сборки';
+
+  @override
+  String get helpOriginalTitle => 'Оригинальный проект';
+
+  @override
+  String get helpOriginalSubtitle =>
+      'Оригинальный IPTVS Player, на котором основан форк';
+
+  @override
+  String get helpPrivacyTitle => 'Политика конфиденциальности';
+
+  @override
+  String get helpPrivacySubtitle => 'Что приложение хранит и передаёт';
+
+  @override
+  String get helpDeleteCloudTitle => 'Удалить облачный аккаунт';
+
+  @override
+  String get helpDeleteCloudSubtitle =>
+      'Безвозвратно удалить необязательный аккаунт панели и его облачные данные';
+
+  @override
+  String helpLinkSemantics(String title, String subtitle) {
+    return '$title. $subtitle. Откроется в браузере.';
+  }
+
+  @override
+  String get updateTrackTitle => 'Канал обновлений GitHub';
+
+  @override
+  String get updateTrackBody =>
+      '«Стабильный» получает обычные релизы. «Бета» — ещё и подписанные GitHub-пререлизы для тестирования. Возврат на «Стабильный» не откатывает приложение — он ждёт более новый стабильный релиз.';
+
+  @override
+  String get updateTrackStable => 'Стабильный';
+
+  @override
+  String get updateTrackBeta => 'Бета';
+
+  @override
+  String get helpCheckUpdates => 'Проверить обновления';
+
+  @override
+  String get helpCurrentVersion => 'Текущая версия';
+
+  @override
+  String helpVersion(String version) {
+    return 'Версия $version';
+  }
+
+  @override
+  String get helpReturnToRelease => 'Вернуться на релиз';
+
+  @override
+  String get helpReturnToReleaseSubtitle =>
+      'Сборка для разработки — установить опубликованный релиз';
 }

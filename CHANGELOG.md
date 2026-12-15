@@ -19,12 +19,13 @@ each release's notes also appear on GitHub Releases. New work lands under
   is a device preference (`app_language`, default *System* = follow the device locale, English
   fallback): Settings has a **Language** tile that cycles System → English → Русский and switches the
   whole UI at once through the `appLanguage` notifier the root `MaterialApp` listens to; boot reads
-  it before the first frame. **The whole Settings screen and the update flow are localized** —
-  every Settings tile, its subtitle, the trailing values (On/Off, enum labels, the seek-step
-  seconds, the "n of m" player-controls count via ICU placeholders) and the Proxy server dialog;
-  plus every update prompt/dialog/snackbar (`update_flow.dart`, `developmentReleaseDialogText`
-  takes the `AppLocalizations`). The remaining screens, the Android Compose player and the Windows
-  overlay follow in the same branch.
+  it before the first frame. **The whole Settings screen, the Help & about screen and the update
+  flow are localized** — every Settings tile, its subtitle, the trailing values (On/Off, enum
+  labels, the seek-step seconds, the "n of m" player-controls count via ICU placeholders) and the
+  Proxy server dialog; Help & about (intro/fork paragraphs, every link card and its semantics label,
+  the update track/pick-update/return-to-release cards); plus every update prompt/dialog/snackbar
+  (`update_flow.dart`, `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
+  screens, the Android Compose player and the Windows overlay follow in the same branch.
 
 ### Changed
 

@@ -379,4 +379,97 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get downloadingUpdate => 'Downloading update';
+
+  @override
+  String get helpTitle => 'Help & about';
+
+  @override
+  String get helpOpenFailed => 'Could not open the web page.';
+
+  @override
+  String get helpAboutBody =>
+      'IPTVS Player is a free, open-source player for the IPTV sources you already have access to. It ships no channels — bring your own Stalker portal, Xtream account, or M3U playlist, or try the built-in Demo (no account needed). Cloud sync is optional.';
+
+  @override
+  String get helpForkBody =>
+      'This build is a fork of the original IPTVS Player, maintained at github.com/SNBogdanov/iptvs. The original project lives at github.com/GCHOfficial/iptvs. Please report problems with this build in the fork, not upstream.';
+
+  @override
+  String get helpUpdatesHeading => 'Updates';
+
+  @override
+  String get helpSupportTitle => 'Support';
+
+  @override
+  String get helpSupportSubtitle => 'Troubleshooting and contact information';
+
+  @override
+  String get helpKnowledgeBaseTitle => 'Knowledge base';
+
+  @override
+  String get helpKnowledgeBaseSubtitle =>
+      'Guides for setup, pairing, and the TV remote';
+
+  @override
+  String get helpForkLinkTitle => 'This fork on GitHub';
+
+  @override
+  String get helpForkLinkSubtitle =>
+      'Source code and issue tracker for this build';
+
+  @override
+  String get helpOriginalTitle => 'Original project';
+
+  @override
+  String get helpOriginalSubtitle =>
+      'Upstream IPTVS Player, which this fork is based on';
+
+  @override
+  String get helpPrivacyTitle => 'Privacy policy';
+
+  @override
+  String get helpPrivacySubtitle => 'What the app stores and sends';
+
+  @override
+  String get helpDeleteCloudTitle => 'Delete cloud account';
+
+  @override
+  String get helpDeleteCloudSubtitle =>
+      'Permanently remove an optional panel account and its cloud data';
+
+  @override
+  String helpLinkSemantics(String title, String subtitle) {
+    return '$title. $subtitle. Opens in your browser.';
+  }
+
+  @override
+  String get updateTrackTitle => 'GitHub update track';
+
+  @override
+  String get updateTrackBody =>
+      'Stable receives normal releases. Beta also receives signed GitHub prereleases intended for testing. Switching back to Stable never downgrades the app; it waits for a newer stable release.';
+
+  @override
+  String get updateTrackStable => 'Stable';
+
+  @override
+  String get updateTrackBeta => 'Beta';
+
+  @override
+  String get helpCheckUpdates => 'Check for updates';
+
+  @override
+  String get helpCurrentVersion => 'Current version';
+
+  @override
+  String helpVersion(String version) {
+    return 'Version $version';
+  }
+
+  @override
+  String get helpReturnToRelease => 'Return to release';
+
+  @override
+  String get helpReturnToReleaseSubtitle =>
+      'Developer build — install the published release';
 }

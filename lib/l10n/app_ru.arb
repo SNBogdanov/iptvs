@@ -133,5 +133,34 @@
   "openInBrowser": "Открыть в браузере",
   "openSettings": "Открыть настройки",
 
-  "downloadingUpdate": "Загрузка обновления"
+  "downloadingUpdate": "Загрузка обновления",
+
+  "helpTitle": "Справка и о приложении",
+  "helpOpenFailed": "Не удалось открыть веб-страницу.",
+  "helpAboutBody": "IPTVS Player — бесплатный плеер с открытым кодом для тех IPTV-источников, к которым у вас уже есть доступ. В нём нет каналов — подключите свой портал Stalker, аккаунт Xtream или плейлист M3U либо попробуйте встроенное демо (без аккаунта). Облачная синхронизация необязательна.",
+  "helpForkBody": "Эта сборка — форк оригинального IPTVS Player, поддерживается на github.com/SNBogdanov/iptvs. Оригинальный проект — github.com/GCHOfficial/iptvs. О проблемах этой сборки сообщайте в форк, а не в оригинальный проект.",
+  "helpUpdatesHeading": "Обновления",
+  "helpSupportTitle": "Поддержка",
+  "helpSupportSubtitle": "Решение проблем и контакты",
+  "helpKnowledgeBaseTitle": "База знаний",
+  "helpKnowledgeBaseSubtitle": "Руководства по настройке, привязке и пульту ТВ",
+  "helpForkLinkTitle": "Этот форк на GitHub",
+  "helpForkLinkSubtitle": "Исходный код и трекер проблем этой сборки",
+  "helpOriginalTitle": "Оригинальный проект",
+  "helpOriginalSubtitle": "Оригинальный IPTVS Player, на котором основан форк",
+  "helpPrivacyTitle": "Политика конфиденциальности",
+  "helpPrivacySubtitle": "Что приложение хранит и передаёт",
+  "helpDeleteCloudTitle": "Удалить облачный аккаунт",
+  "helpDeleteCloudSubtitle": "Безвозвратно удалить необязательный аккаунт панели и его облачные данные",
+  "helpLinkSemantics": "{title}. {subtitle}. Откроется в браузере.",
+
+  "updateTrackTitle": "Канал обновлений GitHub",
+  "updateTrackBody": "«Стабильный» получает обычные релизы. «Бета» — ещё и подписанные GitHub-пререлизы для тестирования. Возврат на «Стабильный» не откатывает приложение — он ждёт более новый стабильный релиз.",
+  "updateTrackStable": "Стабильный",
+  "updateTrackBeta": "Бета",
+  "helpCheckUpdates": "Проверить обновления",
+  "helpCurrentVersion": "Текущая версия",
+  "helpVersion": "Версия {version}",
+  "helpReturnToRelease": "Вернуться на релиз",
+  "helpReturnToReleaseSubtitle": "Сборка для разработки — установить опубликованный релиз"
 }

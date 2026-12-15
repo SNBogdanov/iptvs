@@ -5,6 +5,7 @@ import '../data/app_links.dart';
 import '../data/distribution_channel.dart';
 import '../data/update_service.dart' show appVersion;
 import '../data/update_store.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/focusable_card.dart';
 import 'update_flow.dart';
@@ -23,15 +24,16 @@ class LegalScreen extends StatelessWidget {
     );
     if (!opened && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not open the web page.')),
+        SnackBar(content: Text(AppLocalizations.of(context).helpOpenFailed)),
       );
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Help & about')),
+      appBar: AppBar(title: Text(l10n.helpTitle)),
       // Edge-to-edge (targetSdk 35+): the AppBar consumes the top inset, but the
       // body would otherwise run under the gesture/3-button bar — which in
       // landscape sits on the *side*, hiding the cards' trailing link icons.
@@ -47,20 +49,14 @@ class LegalScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
-                const Text(
-                  'IPTVS Player is a free, open-source player for the IPTV sources you '
-                  'already have access to. It ships no channels — bring your own '
-                  'Stalker portal, Xtream account, or M3U playlist, or try the '
-                  'built-in Demo (no account needed). Cloud sync is optional.',
-                  style: TextStyle(color: AppColors.textLo),
+                Text(
+                  l10n.helpAboutBody,
+                  style: const TextStyle(color: AppColors.textLo),
                 ),
                 const SizedBox(height: 10),
-                const Text(
-                  'This build is a fork of the original IPTVS Player, maintained at '
-                  'github.com/SNBogdanov/iptvs. The original project lives at '
-                  'github.com/GCHOfficial/iptvs. Please report problems with this '
-                  'build in the fork, not upstream.',
-                  style: TextStyle(color: AppColors.textLo),
+                Text(
+                  l10n.helpForkBody,
+                  style: const TextStyle(color: AppColors.textLo),
                 ),
                 const SizedBox(height: 16),
                 // The in-app update controls live here rather than on Sources:
@@ -73,9 +69,12 @@ class LegalScreen extends StatelessWidget {
                 // and the startup check use.
                 if (DistributionConfig.devBuild ||
                     DistributionConfig.channel.offersReleaseInstall) ...[
-                  const Text(
-                    'Updates',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  Text(
+                    l10n.helpUpdatesHeading,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   // A developer build — an iteration APK or a `.dev` build — is
@@ -86,9 +85,12 @@ class LegalScreen extends StatelessWidget {
                   const _ReleaseInstallCard(),
                   const SizedBox(height: 16),
                 ] else if (DistributionConfig.directUpdaterEnabled) ...[
-                  const Text(
-                    'Updates',
-                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                  Text(
+                    l10n.helpUpdatesHeading,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   const _UpdateTrackCard(),
@@ -101,42 +103,40 @@ class LegalScreen extends StatelessWidget {
                   // ring immediately, not on an unfocused scaffold.
                   autofocus: true,
                   icon: Icons.help_outline,
-                  title: 'Support',
-                  subtitle: 'Troubleshooting and contact information',
+                  title: l10n.helpSupportTitle,
+                  subtitle: l10n.helpSupportSubtitle,
                   onTap: () => _open(context, AppLinks.support),
                 ),
                 // Above the repository link on purpose: someone opening this
                 // screen for help wants the guides, not the source.
                 _LinkCard(
                   icon: Icons.menu_book_outlined,
-                  title: 'Knowledge base',
-                  subtitle: 'Guides for setup, pairing, and the TV remote',
+                  title: l10n.helpKnowledgeBaseTitle,
+                  subtitle: l10n.helpKnowledgeBaseSubtitle,
                   onTap: () => _open(context, AppLinks.website),
                 ),
                 _LinkCard(
                   icon: Icons.code,
-                  title: 'This fork on GitHub',
-                  subtitle: 'Source code and issue tracker for this build',
+                  title: l10n.helpForkLinkTitle,
+                  subtitle: l10n.helpForkLinkSubtitle,
                   onTap: () => _open(context, AppLinks.repository),
                 ),
                 _LinkCard(
                   icon: Icons.fork_right,
-                  title: 'Original project',
-                  subtitle:
-                      'Upstream IPTVS Player, which this fork is based on',
+                  title: l10n.helpOriginalTitle,
+                  subtitle: l10n.helpOriginalSubtitle,
                   onTap: () => _open(context, AppLinks.upstreamRepository),
                 ),
                 _LinkCard(
                   icon: Icons.privacy_tip_outlined,
-                  title: 'Privacy policy',
-                  subtitle: 'What the app stores and sends',
+                  title: l10n.helpPrivacyTitle,
+                  subtitle: l10n.helpPrivacySubtitle,
                   onTap: () => _open(context, AppLinks.privacyPolicy),
                 ),
                 _LinkCard(
                   icon: Icons.delete_outline,
-                  title: 'Delete cloud account',
-                  subtitle:
-                      'Permanently remove an optional panel account and its cloud data',
+                  title: l10n.helpDeleteCloudTitle,
+                  subtitle: l10n.helpDeleteCloudSubtitle,
                   onTap: () => _open(context, AppLinks.deleteCloudAccount),
                 ),
                 const SizedBox(height: 20),
@@ -173,7 +173,9 @@ class _LinkCard extends StatelessWidget {
       autofocus: autofocus,
       onTap: onTap,
       scrollOnFocus: false,
-      semanticsLabel: '$title. $subtitle. Opens in your browser.',
+      semanticsLabel: AppLocalizations.of(
+        context,
+      ).helpLinkSemantics(title, subtitle),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
@@ -254,27 +256,26 @@ class _UpdateTrackCardState extends State<_UpdateTrackCard> {
   Future<void> _choose() async {
     final selected = await showDialog<UpdateTrack>(
       context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.panelHi,
-        title: const Text('GitHub update track'),
-        content: const Text(
-          'Stable receives normal releases. Beta also receives signed GitHub '
-          'prereleases intended for testing. Switching back to Stable never '
-          'downgrades the app; it waits for a newer stable release.',
-        ),
-        actions: [
-          TextButton(
-            autofocus: _track == UpdateTrack.stable,
-            onPressed: () => Navigator.pop(context, UpdateTrack.stable),
-            child: const Text('Stable'),
-          ),
-          FilledButton(
-            autofocus: _track == UpdateTrack.beta,
-            onPressed: () => Navigator.pop(context, UpdateTrack.beta),
-            child: const Text('Beta'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: AppColors.panelHi,
+          title: Text(l10n.updateTrackTitle),
+          content: Text(l10n.updateTrackBody),
+          actions: [
+            TextButton(
+              autofocus: _track == UpdateTrack.stable,
+              onPressed: () => Navigator.pop(dialogContext, UpdateTrack.stable),
+              child: Text(l10n.updateTrackStable),
+            ),
+            FilledButton(
+              autofocus: _track == UpdateTrack.beta,
+              onPressed: () => Navigator.pop(dialogContext, UpdateTrack.beta),
+              child: Text(l10n.updateTrackBeta),
+            ),
+          ],
+        );
+      },
     );
     if (selected == null || selected == _track) return;
     await const UpdateStore().setTrack(selected);
@@ -283,6 +284,7 @@ class _UpdateTrackCardState extends State<_UpdateTrackCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: _choose,
       scrollOnFocus: false,
@@ -301,9 +303,12 @@ class _UpdateTrackCardState extends State<_UpdateTrackCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('GitHub update track'),
+                  Text(l10n.updateTrackTitle),
                   Text(
-                    _track.displayName,
+                    switch (_track) {
+                      UpdateTrack.stable => l10n.updateTrackStable,
+                      UpdateTrack.beta => l10n.updateTrackBeta,
+                    },
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textLo,
@@ -361,6 +366,7 @@ class _UpdateCardState extends State<_UpdateCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: _check,
       scrollOnFocus: false,
@@ -379,9 +385,11 @@ class _UpdateCardState extends State<_UpdateCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Check for updates'),
+                  Text(l10n.helpCheckUpdates),
                   Text(
-                    _version == null ? 'Current version' : 'Version $_version',
+                    _version == null
+                        ? l10n.helpCurrentVersion
+                        : l10n.helpVersion(_version!),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textLo,
@@ -438,6 +446,7 @@ class _ReleaseInstallCardState extends State<_ReleaseInstallCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: _install,
       scrollOnFocus: false,
@@ -456,9 +465,9 @@ class _ReleaseInstallCardState extends State<_ReleaseInstallCard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Return to release'),
+                  Text(l10n.helpReturnToRelease),
                   Text(
-                    'Developer build — install the published release',
+                    l10n.helpReturnToReleaseSubtitle,
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textLo,
