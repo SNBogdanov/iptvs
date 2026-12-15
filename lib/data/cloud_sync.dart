@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../sources/source_config.dart';
 import '../sources/source_identity.dart';
@@ -59,19 +60,25 @@ const _kGenericClientError =
 /// constraint types) — [redactText] scrubs URL-shaped credentials but cannot
 /// know that a bare token *is* a credential. `details`/`hint` are never read at
 /// all: for a failing-row constraint violation they contain the whole row.
-String friendlyCloudError(Object e) {
+String friendlyCloudError(Object e, {AppLocalizations? l10n}) {
   // Client-authored, static text — safe verbatim, and the only way the
   // locked/downgraded push explanation reaches the user.
-  if (e is CloudPushBlockedException) return e.message;
+  if (e is CloudPushBlockedException) {
+    if (l10n != null) {
+      if (e.message == kCloudE2eeDowngradedMessage) return l10n.cloudErrDowngraded;
+      if (e.message == kCloudE2eeLockedMessage) return l10n.cloudErrLocked;
+    }
+    return e.message;
+  }
   final String raw;
   if (e is PostgrestException) {
     final message = e.message;
     if (message.startsWith(_kServerMessagePrefix)) {
       raw = message.substring(_kServerMessagePrefix.length);
     } else if (_kPermissionErrorRe.hasMatch(message)) {
-      return 'Not allowed.';
+      return l10n?.cloudErrNotAllowed ?? 'Not allowed.';
     } else {
-      return _kGenericServerError;
+      return l10n?.cloudErrGenericServer ?? _kGenericServerError;
     }
   } else if (e is AuthException) {
     // GoTrue messages are a fixed, server-authored set ("Anonymous sign-ins are
@@ -80,7 +87,7 @@ String friendlyCloudError(Object e) {
     // (still redacted) on purpose — see test/cloud_sync_test.dart.
     raw = e.message;
   } else {
-    return _kGenericClientError;
+    return l10n?.cloudErrGenericClient ?? _kGenericClientError;
   }
   return redactText(raw);
 }

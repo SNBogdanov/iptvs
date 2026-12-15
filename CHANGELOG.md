@@ -31,8 +31,12 @@ each release's notes also appear on GitHub Releases. New work lands under
   Metadata settings screen); the per-source settings screen (`source_settings_screen.dart` — sections
   and categories with bulk buttons, catch-up overrides and their validation, buffer/dwell/refresh
   tiles with localized enum labels mapped in the screen, EPG guides editor, M3U→Xtream upgrade
-  offer, Xtream stream format/direct link tiles); plus every update prompt/dialog/snackbar
-  (`update_flow.dart`,
+  offer, Xtream stream format/direct link tiles); Cloud sync (`cloud_sync_screen.dart` — server
+  row/schema banners, server setup form, pairing/pairing-code UI, profile picker, E2EE status
+  lines, push/pull/forget/restart dialogs and the generic/cloud error messages via
+  `friendlyCloudError(..., l10n: ...)`), the authorise-another-device screen
+  (`connect_device_screen.dart`) and Diagnostics (`diagnostics_screen.dart`); plus every update
+  prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
 

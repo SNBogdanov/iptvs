@@ -1229,4 +1229,394 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get sourceSettingsNoCategoriesMatch =>
       'Нет категорий по вашему запросу.';
+
+  @override
+  String get cloudSyncTitle => 'Синхронизация с облаком';
+
+  @override
+  String get cloudSchemaLegacy =>
+      'Сервер не сообщает версию схемы (старый сервер). Примените миграции базы данных, чтобы включить резервное копирование настроек устройств.';
+
+  @override
+  String cloudSchemaOutdated(int version, int current) {
+    return 'Схема сервера $version; это приложение ожидает $current. Некоторые облачные функции отключены, пока сервер не будет обновлён.';
+  }
+
+  @override
+  String cloudSchemaNewer(int version, int current) {
+    return 'Схема сервера $version новее, чем у этого приложения ($current). Обновите приложение, чтобы использовать все облачные функции.';
+  }
+
+  @override
+  String get cloudEncryptionOffTitle => 'Шифрование отключено?';
+
+  @override
+  String get cloudEncryptionOffBody =>
+      'Продолжайте, только если вы сами отключили сквозное шифрование в панели. Если нет, это устройство начнёт отправлять учётные данные, которые сервер сможет прочитать.';
+
+  @override
+  String get cloudEncryptionOffConfirm => 'Я отключил его сам';
+
+  @override
+  String get cloudNoProfileToSync =>
+      'Нет профиля для синхронизации — создайте его в панели.';
+
+  @override
+  String get cloudPairedPrefix => 'Подключено — ';
+
+  @override
+  String cloudSyncedSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Синхронизировано $count источника',
+      many: 'Синхронизировано $count источников',
+      few: 'Синхронизировано $count источника',
+      one: 'Синхронизирован $count источник',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cloudMetadataUpdatedSuffix => ' · метаданные обновлены';
+
+  @override
+  String get cloudCodeCopied => 'Код скопирован';
+
+  @override
+  String get cloudNoPanelAddress =>
+      'Для этого сервера не настроен адрес панели.';
+
+  @override
+  String get cloudOpenLinkFailed =>
+      'Не удалось открыть ссылку — откройте её вручную';
+
+  @override
+  String get cloudNoProfileSelected => 'Профиль не выбран.';
+
+  @override
+  String get cloudPanelChangedTitle => 'Панель изменилась';
+
+  @override
+  String get cloudPanelChangedBody =>
+      'Этот профиль изменился в панели с момента последней синхронизации этого устройства. Отправка заменит эти более новые изменения.';
+
+  @override
+  String get cloudPanelChangedReplace => 'Заменить профиль в панели';
+
+  @override
+  String get cloudPushConfirmTitle => 'Отправить в панель?';
+
+  @override
+  String cloudPushConfirmBody(String profile) {
+    return 'Это заменит список источников, настройки метаданных и избранное выбранного профиля ($profile) тем, что есть на этом устройстве. Всё, чего нет на этом устройстве, будет удалено из профиля.';
+  }
+
+  @override
+  String get cloudPushAction => 'Отправить';
+
+  @override
+  String cloudPushedStatus(int count, String profile) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count источника',
+      many: '$count источников',
+      few: '$count источника',
+      one: '$count источник',
+    );
+    return 'Отправлено: $_temp0 · метаданные · избранное · прогресс → $profile.';
+  }
+
+  @override
+  String get cloudProfileFallbackName => 'профиль';
+
+  @override
+  String get cloudProfileFallbackThe => 'этот профиль';
+
+  @override
+  String get cloudServerEnterHttps => 'Введите адрес https://.';
+
+  @override
+  String get cloudServerNoConfig =>
+      'По этому адресу нет конфигурации облака IPTVS. Можно ввести URL и ключ вручную.';
+
+  @override
+  String get cloudServerPanelRequired =>
+      'Введите адрес панели — страницы, где вводится код подключения.';
+
+  @override
+  String get cloudServerCheckManual => 'Проверьте адрес и публикуемый ключ.';
+
+  @override
+  String get cloudServerReadFirst =>
+      'Сначала прочитайте конфигурацию сервера или введите её вручную.';
+
+  @override
+  String cloudServerSaveFailed(String error) {
+    return 'Не удалось сохранить сервер: $error';
+  }
+
+  @override
+  String get cloudForgetServerTitle => 'Забыть этот сервер?';
+
+  @override
+  String get cloudForgetServerBody =>
+      'Устройство будет отвязано, а облачные кэши удалены. Источники, избранное и прогресс, хранящиеся на этом устройстве, останутся.';
+
+  @override
+  String get cloudForgetAction => 'Забыть';
+
+  @override
+  String get cloudChangeAction => 'Изменить';
+
+  @override
+  String get cloudRestartRequiredTitle => 'Требуется перезапуск';
+
+  @override
+  String get cloudRestartRequiredBody =>
+      'Облачный сервер сохранён. Закройте IPTVS и откройте заново, чтобы его использовать.';
+
+  @override
+  String get cloudRestartNow => 'Перезапустить';
+
+  @override
+  String get cloudCloseApp => 'Закрыть приложение';
+
+  @override
+  String get cloudLater => 'Позже';
+
+  @override
+  String cloudServerHost(String host) {
+    return 'Сервер: $host';
+  }
+
+  @override
+  String cloudSchemaLabel(int version) {
+    return 'Схема $version';
+  }
+
+  @override
+  String get cloudRestartApplyTitle => 'Перезапустите, чтобы применить сервер';
+
+  @override
+  String get cloudRestartApplyBody =>
+      'Настройка сервера сохранена. Закройте IPTVS и откройте заново; до этого экран облака останется выключенным, чтобы не обращаться к прежнему серверу с новой настройкой.';
+
+  @override
+  String get cloudConnectServerTitle => 'Подключить облачный сервер';
+
+  @override
+  String get cloudConnectServerBody =>
+      'Для облачной синхронизации нужен сервер: ваш собственный IPTVS cloud или общий. Введите его адрес; если он публикует конфигурацию, ключ будет прочитан автоматически.';
+
+  @override
+  String get cloudServerAddressLabel => 'Адрес сервера';
+
+  @override
+  String get cloudCheckServer => 'Проверить сервер';
+
+  @override
+  String cloudServerFound(String host) {
+    return 'Найдено: $host';
+  }
+
+  @override
+  String get cloudHideManualEntry => 'Скрыть ручной ввод';
+
+  @override
+  String get cloudEnterManual => 'Ввести URL и ключ вручную';
+
+  @override
+  String get cloudAnonKeyLabel => 'Публикуемый (anon) ключ';
+
+  @override
+  String get cloudAnonKeyHelper =>
+      'Публичный по замыслу. Никогда не service_role.';
+
+  @override
+  String get cloudPanelAddressLabel => 'Адрес панели';
+
+  @override
+  String get cloudPanelAddressHelper => 'Где вводится код подключения.';
+
+  @override
+  String get cloudSaveServer => 'Сохранить сервер';
+
+  @override
+  String get cloudPairDeviceTitle => 'Подключить это устройство';
+
+  @override
+  String get cloudPairInstructions =>
+      'Откройте панель на телефоне или компьютере, войдите и введите этот код в разделе «Устройства»:';
+
+  @override
+  String get cloudTapCodeToCopy => 'Нажмите на код, чтобы скопировать';
+
+  @override
+  String cloudDeviceWillAppear(String label) {
+    return 'Это устройство будет отображаться как «$label». Другое имя можно задать в панели.';
+  }
+
+  @override
+  String get cloudNewCode => 'Новый код';
+
+  @override
+  String get cloudUseDifferentServer => 'Использовать другой сервер';
+
+  @override
+  String get cloudDevicePaired => 'Это устройство подключено';
+
+  @override
+  String get cloudPairedBody =>
+      'Синхронизируйте это устройство с профилем в панели. Загрузка заменяет облачные источники, метаданные и избранное здесь на данные профиля (источники, добавленные локально, сохраняются). Отправка выгружает набор этого устройства, заменяя набор профиля. Побеждает более новое изменение.';
+
+  @override
+  String get cloudPullNow => 'Загрузить сейчас';
+
+  @override
+  String get cloudPushToPanel => 'Отправить в панель';
+
+  @override
+  String get cloudAuthoriseAnotherDevice => 'Авторизовать другое устройство';
+
+  @override
+  String get cloudUnpairDevice => 'Отвязать это устройство';
+
+  @override
+  String get cloudDeviceAuthorised =>
+      'Устройство авторизовано — оно завершит подключение само.';
+
+  @override
+  String get cloudCryptoOff =>
+      'Сквозное шифрование: выкл (секреты защищены контролем доступа сервера и TLS).';
+
+  @override
+  String get cloudCryptoReady =>
+      'Сквозное шифрование: вкл — устройство настроено и может синхронизировать учётные данные.';
+
+  @override
+  String get cloudCryptoLocked =>
+      'Этот профиль использует сквозное шифрование. Откройте панель и разблокируйте его, чтобы завершить настройку этого устройства. До тех пор отправка отключена, а источники без сохранённых учётных данных требуют внимания.';
+
+  @override
+  String get cloudTurnedOffPurpose => 'Я намеренно отключил шифрование';
+
+  @override
+  String get cloudErrDowngraded =>
+      'Этот профиль был защищён сквозным шифрованием, но сервер теперь сообщает, что оно выключено (или используется старый ключ). Ничего не отправляется в открытом виде. Откройте панель и проверьте настройки безопасности профиля.';
+
+  @override
+  String get cloudErrLocked =>
+      'Этот профиль использует сквозное шифрование. Откройте панель и разблокируйте его, чтобы завершить настройку этого устройства.';
+
+  @override
+  String get cloudErrNotAllowed => 'Доступ запрещён.';
+
+  @override
+  String get cloudErrGenericServer =>
+      'Синхронизация с облаком не удалась. Попробуйте ещё раз.';
+
+  @override
+  String get cloudErrGenericClient =>
+      'Синхронизация с облаком не удалась. Проверьте подключение и попробуйте ещё раз.';
+
+  @override
+  String get cloudNoProfilesYet =>
+      'Профилей пока нет — создайте профиль в панели, затем загрузите.';
+
+  @override
+  String get cloudProfileHeading => 'Профиль';
+
+  @override
+  String get cloudProfilePickHint =>
+      'Выберите, какой профиль синхронизирует это устройство.';
+
+  @override
+  String get cloudProfileFallbackTitle => 'Профиль';
+
+  @override
+  String get connectDeviceTitle => 'Авторизовать устройство';
+
+  @override
+  String get connectDeviceInstructions =>
+      'На телевизоре откройте синхронизацию с облаком — там показывается код и QR-код. Наведите камеру на QR-код или введите восемь символов ниже. Учётная запись облака этого устройства авторизует телевизор; вход в панель не нужен.';
+
+  @override
+  String connectDeviceCameraUnavailable(String code) {
+    return 'Камера недоступна — введите код ниже.\n$code';
+  }
+
+  @override
+  String get connectDeviceOrEnterCode => 'или введите код';
+
+  @override
+  String get connectDeviceCodeLabel => 'Код подключения';
+
+  @override
+  String get connectDeviceSubmit => 'Авторизовать это устройство';
+
+  @override
+  String get connectDeviceErrExpired =>
+      'Этот код истёк или уже использован. Покажите на телевизоре новый код и попробуйте снова.';
+
+  @override
+  String get connectDeviceErrNotPaired =>
+      'Это устройство ещё не привязано к облачной учётной записи, поэтому не может авторизовать другое.';
+
+  @override
+  String get connectDeviceErrOwnCode =>
+      'Это собственный код этого устройства. Введите код, показанный на другом устройстве.';
+
+  @override
+  String connectDeviceErrGeneric(String error) {
+    return 'Не удалось авторизовать устройство: $error';
+  }
+
+  @override
+  String get diagnosticsTitle => 'Диагностика';
+
+  @override
+  String get diagnosticsCopyTooltip => 'Копировать';
+
+  @override
+  String get diagnosticsCopied => 'Диагностика скопирована';
+
+  @override
+  String get diagnosticsClearTooltip => 'Очистить';
+
+  @override
+  String get diagnosticsEmpty => 'Диагностических записей пока нет';
+
+  @override
+  String diagnosticsCacheLine(
+    int channels,
+    int programmes,
+    int media,
+    String lastRefresh,
+    String epg,
+  ) {
+    return 'Кэш: $channels каналов · $programmes программ · $media медиа\nПоследнее обновление: $lastRefresh  EPG: $epg';
+  }
+
+  @override
+  String get diagnosticsNever => 'никогда';
+
+  @override
+  String get diagnosticsRefreshStats => 'Обновить статистику кэша';
+
+  @override
+  String get diagnosticsReingest => 'Перестроить кэш источника';
+
+  @override
+  String get diagnosticsResourceCounters => 'Счётчики ресурсов (отладка)';
+
+  @override
+  String get diagnosticsRefreshCounters => 'Обновить счётчики';
+
+  @override
+  String get diagnosticsLoading => 'Загрузка…';
+
+  @override
+  String get diagnosticsNoCounters => 'Счётчики не сообщаются';
 }

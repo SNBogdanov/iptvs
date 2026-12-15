@@ -555,7 +555,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
           // A cloud call here can throw a PostgrestException whose details/hint
           // may embed row data (credentials in a provider URL). friendlyCloudError
           // shows only the safe, redacted message and never `$e`.
-          _error = friendlyCloudError(e);
+          _error = friendlyCloudError(e, l10n: AppLocalizations.of(context));
         });
       }
     }
@@ -606,7 +606,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
           // Snapshotting the outgoing (possibly cloud) profile can hit a cloud
           // call that throws a PostgrestException with credential-bearing
           // details; render only the safe, redacted message.
-          _error = friendlyCloudError(e);
+          _error = friendlyCloudError(e, l10n: AppLocalizations.of(context));
         });
       }
     }
@@ -726,7 +726,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
           _busy = false;
           // A cloud RPC failure can carry Postgres details that echo row data;
           // render only the safe, redacted message.
-          _error = friendlyCloudError(e);
+          _error = friendlyCloudError(e, l10n: AppLocalizations.of(context));
         });
       }
     }

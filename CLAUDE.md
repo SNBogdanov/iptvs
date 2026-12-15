@@ -152,11 +152,18 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   `_bufferLabel`, `_dwellHint`, `_refreshLabel` — the enum `.label` getters stay English for
   tests/logic; the dwell value uses `secondsShort`), catch-up overrides and their validation,
   the EPG guides editor (built-in guide labels per source kind, row labels, save/duplicate/URL
-  errors), the M3U→Xtream upgrade offer, and the Xtream stream-format/direct-link tiles. The
-  widget tests that pump these screens/dialogs
+  errors), the M3U→Xtream upgrade offer, and the Xtream stream-format/direct-link tiles.
+  Cloud sync (`lib/screens/cloud_sync_screen.dart`): server row and schema banners, server setup
+  form and manual-entry fields, pairing and paired states, profile picker, E2EE status lines,
+  push/pull/forget/restart dialogs and snackbars; `friendlyCloudError` takes an optional
+  `AppLocalizations` (`l10n:`) for the generic/permission/E2EE messages (tests calling it without
+  `l10n` keep the English literals). Authorise-device screen (`connect_device_screen.dart`) and
+  Diagnostics (`diagnostics_screen.dart`, incl. cache stats and the debug resource counters).
+  The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
-  `sources_screen_test`, `source_settings_test`, `update_dialog_test`, `route_autofocus_test`)
-  install the localization delegates in their `MaterialApp`.
+  `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
+  `update_dialog_test`, `route_autofocus_test`) install the localization delegates in their
+  `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

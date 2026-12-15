@@ -8,6 +8,7 @@ import 'package:mobile_scanner/mobile_scanner.dart';
 
 import '../data/cloud_config.dart';
 import '../data/cloud_sync.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
 /// Authorises **another** device (a freshly installed TV) from this one.
@@ -105,37 +106,35 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
       _lastSubmitted = null;
       setState(() {
         _busy = false;
-        _error = _messageFor(error);
+        _error = _messageFor(error, AppLocalizations.of(context));
       });
     }
   }
 
   /// The server's messages are written for a developer; these are the three the
   /// user can act on, and everything else is shown as-is rather than swallowed.
-  String _messageFor(Object error) {
+  String _messageFor(Object error, AppLocalizations l10n) {
     final text = error.toString();
     if (text.contains('invalid or expired code')) {
-      return 'That code has expired or was already used. Show a fresh one on '
-          'the TV and try again.';
+      return l10n.connectDeviceErrExpired;
     }
     if (text.contains('only a paired device')) {
-      return 'This device is not paired with a cloud account yet, so it cannot '
-          'authorise another one.';
+      return l10n.connectDeviceErrNotPaired;
     }
     if (text.contains('cannot claim its own code')) {
-      return 'That is this device\'s own code. Enter the code shown on the '
-          'other device.';
+      return l10n.connectDeviceErrOwnCode;
     }
-    return 'Could not authorise the device: $text';
+    return l10n.connectDeviceErrGeneric(text);
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final scanner = _scanner;
     return Scaffold(
       backgroundColor: AppColors.ink,
       appBar: AppBar(
-        title: const Text('Authorise a device'),
+        title: Text(l10n.connectDeviceTitle),
         backgroundColor: AppColors.panel,
       ),
       body: Center(
@@ -146,12 +145,9 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'On the TV, open Cloud sync — it shows a code and a QR code. '
-                  'Point this camera at the QR, or type the eight characters '
-                  'below. This device\'s cloud account authorises the TV; no '
-                  'panel login is needed.',
-                  style: TextStyle(color: AppColors.textLo, height: 1.4),
+                Text(
+                  l10n.connectDeviceInstructions,
+                  style: const TextStyle(color: AppColors.textLo, height: 1.4),
                 ),
                 if (scanner != null) ...[
                   const SizedBox(height: 16),
@@ -171,8 +167,9 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                                 child: Padding(
                                   padding: const EdgeInsets.all(16),
                                   child: Text(
-                                    'Camera unavailable — enter the code below.\n'
-                                    '${error.errorCode.name}',
+                                    l10n.connectDeviceCameraUnavailable(
+                                      error.errorCode.name,
+                                    ),
                                     textAlign: TextAlign.center,
                                     style: const TextStyle(
                                       color: AppColors.textLo,
@@ -203,17 +200,17 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Row(
+                  Row(
                     children: [
-                      Expanded(child: Divider(color: AppColors.line)),
+                      const Expanded(child: Divider(color: AppColors.line)),
                       Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
                         child: Text(
-                          'or enter the code',
-                          style: TextStyle(color: AppColors.textLo),
+                          l10n.connectDeviceOrEnterCode,
+                          style: const TextStyle(color: AppColors.textLo),
                         ),
                       ),
-                      Expanded(child: Divider(color: AppColors.line)),
+                      const Expanded(child: Divider(color: AppColors.line)),
                     ],
                   ),
                 ],
@@ -231,8 +228,8 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                   inputFormatters: [
                     FilteringTextInputFormatter.allow(RegExp('[A-Za-z0-9]')),
                   ],
-                  decoration: const InputDecoration(
-                    labelText: 'Pairing code',
+                  decoration: InputDecoration(
+                    labelText: l10n.connectDeviceCodeLabel,
                     hintText: 'ABCD2345',
                   ),
                   onSubmitted: (value) => unawaited(_submit(value)),
@@ -247,7 +244,7 @@ class _ConnectDeviceScreenState extends State<ConnectDeviceScreen> {
                           child: CircularProgressIndicator(strokeWidth: 2),
                         )
                       : const Icon(Icons.link),
-                  label: const Text('Authorise this device'),
+                  label: Text(l10n.connectDeviceSubmit),
                 ),
                 if (_error case final error?) ...[
                   const SizedBox(height: 14),

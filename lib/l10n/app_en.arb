@@ -1565,5 +1565,470 @@
   "sourceSettingsNoCategoriesMatch": "No categories match your search.",
   "@sourceSettingsNoCategoriesMatch": {
     "description": "Category list empty state: search found nothing."
+  },
+
+  "cloudSyncTitle": "Cloud sync",
+  "@cloudSyncTitle": {
+    "description": "App-bar title of the Cloud sync screen."
+  },
+  "cloudSchemaLegacy": "Server schema is not reported (an older server). Apply the database migrations to enable device settings backup.",
+  "@cloudSchemaLegacy": {
+    "description": "Cloud sync banner: the server is too old to report its schema version."
+  },
+  "cloudSchemaOutdated": "Server schema {version}; this app expects {current}. Some cloud features are disabled until the server is updated.",
+  "@cloudSchemaOutdated": {
+    "description": "Cloud sync banner: the server schema is older than this app supports.",
+    "placeholders": {
+      "version": { "type": "int" },
+      "current": { "type": "int" }
+    }
+  },
+  "cloudSchemaNewer": "Server schema {version} is newer than this app ({current}). Update the app to use all cloud features.",
+  "@cloudSchemaNewer": {
+    "description": "Cloud sync banner: the server schema is newer than this app supports.",
+    "placeholders": {
+      "version": { "type": "int" },
+      "current": { "type": "int" }
+    }
+  },
+  "cloudEncryptionOffTitle": "Encryption turned off?",
+  "@cloudEncryptionOffTitle": {
+    "description": "Confirm dialog title: acknowledge an E2EE downgrade."
+  },
+  "cloudEncryptionOffBody": "Only continue if you turned end-to-end encryption off yourself in the panel. If you did not, this device will start sending credentials the server can read.",
+  "@cloudEncryptionOffBody": {
+    "description": "Confirm dialog body: acknowledge an E2EE downgrade."
+  },
+  "cloudEncryptionOffConfirm": "I turned it off",
+  "@cloudEncryptionOffConfirm": {
+    "description": "Confirm dialog confirm action: acknowledge an E2EE downgrade."
+  },
+  "cloudNoProfileToSync": "No profile to sync — create one in the panel.",
+  "@cloudNoProfileToSync": {
+    "description": "Cloud sync error: no active profile selected."
+  },
+  "cloudPairedPrefix": "Paired — ",
+  "@cloudPairedPrefix": {
+    "description": "Cloud sync status prefix after the first pull following pairing."
+  },
+  "cloudSyncedSources": "{count, plural, =1{Synced {count} source} other{Synced {count} sources}}",
+  "@cloudSyncedSources": {
+    "description": "Cloud sync status: number of sources pulled from the panel.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "cloudMetadataUpdatedSuffix": " · metadata updated",
+  "@cloudMetadataUpdatedSuffix": {
+    "description": "Cloud sync pull status suffix when metadata settings were updated."
+  },
+  "cloudCodeCopied": "Code copied",
+  "@cloudCodeCopied": {
+    "description": "Snackbar after copying the pairing code."
+  },
+  "cloudNoPanelAddress": "No panel address configured for this server.",
+  "@cloudNoPanelAddress": {
+    "description": "Snackbar when opening the panel link with no panel URL configured."
+  },
+  "cloudOpenLinkFailed": "Couldn't open the link — visit it manually",
+  "@cloudOpenLinkFailed": {
+    "description": "Snackbar when the panel link could not be opened in a browser."
+  },
+  "cloudNoProfileSelected": "No profile selected.",
+  "@cloudNoProfileSelected": {
+    "description": "Cloud sync error: no active profile selected when pushing."
+  },
+  "cloudPanelChangedTitle": "Panel changed",
+  "@cloudPanelChangedTitle": {
+    "description": "Confirm dialog title: the remote profile changed since last sync."
+  },
+  "cloudPanelChangedBody": "This profile changed on the panel since this device last synced. Pushing will replace those newer changes.",
+  "@cloudPanelChangedBody": {
+    "description": "Confirm dialog body: the remote profile changed since last sync."
+  },
+  "cloudPanelChangedReplace": "Replace panel profile",
+  "@cloudPanelChangedReplace": {
+    "description": "Confirm dialog destructive action: overwrite newer panel changes."
+  },
+  "cloudPushConfirmTitle": "Push to panel?",
+  "@cloudPushConfirmTitle": {
+    "description": "Confirm dialog title: push local sources to the panel."
+  },
+  "cloudPushConfirmBody": "This replaces the source list, metadata settings, and favorites of the selected profile ({profile}) with the ones on this device. Anything in that profile that isn't on this device will be removed.",
+  "@cloudPushConfirmBody": {
+    "description": "Confirm dialog body: push local sources to the panel.",
+    "placeholders": {
+      "profile": { "type": "String" }
+    }
+  },
+  "cloudPushAction": "Push",
+  "@cloudPushAction": {
+    "description": "Confirm dialog destructive action: push to panel."
+  },
+  "cloudPushedStatus": "Pushed {count, plural, =1{{count} source} other{{count} sources}} · metadata · favorites · progress to {profile}.",
+  "@cloudPushedStatus": {
+    "description": "Cloud sync status after a successful push.",
+    "placeholders": {
+      "count": { "type": "int" },
+      "profile": { "type": "String" }
+    }
+  },
+  "cloudProfileFallbackName": "profile",
+  "@cloudProfileFallbackName": {
+    "description": "Fallback profile name (lower-case) when the cloud profile has no name."
+  },
+  "cloudProfileFallbackThe": "the profile",
+  "@cloudProfileFallbackThe": {
+    "description": "Fallback profile reference used in a sentence when no profile name is available."
+  },
+  "cloudServerEnterHttps": "Enter an https:// address.",
+  "@cloudServerEnterHttps": {
+    "description": "Cloud server setup error: invalid address."
+  },
+  "cloudServerNoConfig": "No IPTVS cloud configuration at that address. You can enter the URL and key manually.",
+  "@cloudServerNoConfig": {
+    "description": "Cloud server setup error: no well-known configuration found."
+  },
+  "cloudServerPanelRequired": "Enter the panel address — the page where the pairing code is entered.",
+  "@cloudServerPanelRequired": {
+    "description": "Cloud server setup error: manual panel address required."
+  },
+  "cloudServerCheckManual": "Check the address and the publishable key.",
+  "@cloudServerCheckManual": {
+    "description": "Cloud server setup error: manual server fields invalid."
+  },
+  "cloudServerReadFirst": "Read the server configuration first, or enter it manually.",
+  "@cloudServerReadFirst": {
+    "description": "Cloud server setup error: configuration not read yet."
+  },
+  "cloudServerSaveFailed": "Could not save the server: {error}",
+  "@cloudServerSaveFailed": {
+    "description": "Cloud server setup error: saving the endpoint failed.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "cloudForgetServerTitle": "Forget this server?",
+  "@cloudForgetServerTitle": {
+    "description": "Confirm dialog title: forget the configured cloud server."
+  },
+  "cloudForgetServerBody": "This device will be unpaired and its cloud caches removed. Sources, favorites and progress stored on this device stay.",
+  "@cloudForgetServerBody": {
+    "description": "Confirm dialog body: forget the configured cloud server."
+  },
+  "cloudForgetAction": "Forget",
+  "@cloudForgetAction": {
+    "description": "Action that forgets the configured cloud server."
+  },
+  "cloudChangeAction": "Change",
+  "@cloudChangeAction": {
+    "description": "Action that opens the cloud server setup form."
+  },
+  "cloudRestartRequiredTitle": "Restart required",
+  "@cloudRestartRequiredTitle": {
+    "description": "Dialog title after changing the cloud server while a client is running."
+  },
+  "cloudRestartRequiredBody": "The cloud server was saved. Close IPTVS and open it again to use it.",
+  "@cloudRestartRequiredBody": {
+    "description": "Dialog body after changing the cloud server while a client is running."
+  },
+  "cloudRestartNow": "Restart now",
+  "@cloudRestartNow": {
+    "description": "Dialog action on Windows: restart the app."
+  },
+  "cloudCloseApp": "Close app",
+  "@cloudCloseApp": {
+    "description": "Dialog action outside Windows: close the app."
+  },
+  "cloudLater": "Later",
+  "@cloudLater": {
+    "description": "Dialog action: defer the restart."
+  },
+  "cloudServerHost": "Server: {host}",
+  "@cloudServerHost": {
+    "description": "Cloud sync row: configured server host.",
+    "placeholders": {
+      "host": { "type": "String" }
+    }
+  },
+  "cloudSchemaLabel": "Schema {version}",
+  "@cloudSchemaLabel": {
+    "description": "Cloud sync row: server schema version.",
+    "placeholders": {
+      "version": { "type": "int" }
+    }
+  },
+  "cloudRestartApplyTitle": "Restart to apply the server",
+  "@cloudRestartApplyTitle": {
+    "description": "Cloud sync heading: restart pending after a server change."
+  },
+  "cloudRestartApplyBody": "The server setting was saved. Close IPTVS and open it again; until then the cloud screen stays off rather than talking to the previous server with the new setting.",
+  "@cloudRestartApplyBody": {
+    "description": "Cloud sync body: restart pending after a server change."
+  },
+  "cloudConnectServerTitle": "Connect a cloud server",
+  "@cloudConnectServerTitle": {
+    "description": "Cloud sync heading: server setup form."
+  },
+  "cloudConnectServerBody": "Cloud sync needs a server: your own IPTVS cloud or a shared one. Enter its address; if it publishes its configuration, the key is read automatically.",
+  "@cloudConnectServerBody": {
+    "description": "Cloud sync body: server setup form."
+  },
+  "cloudServerAddressLabel": "Server address",
+  "@cloudServerAddressLabel": {
+    "description": "Cloud server setup field label: server URL."
+  },
+  "cloudCheckServer": "Check server",
+  "@cloudCheckServer": {
+    "description": "Cloud server setup button: read the well-known configuration."
+  },
+  "cloudServerFound": "Found: {host}",
+  "@cloudServerFound": {
+    "description": "Cloud server setup result: discovered server host.",
+    "placeholders": {
+      "host": { "type": "String" }
+    }
+  },
+  "cloudHideManualEntry": "Hide manual entry",
+  "@cloudHideManualEntry": {
+    "description": "Cloud server setup link: hide the manual URL/key fields."
+  },
+  "cloudEnterManual": "Enter the URL and key manually",
+  "@cloudEnterManual": {
+    "description": "Cloud server setup link: show the manual URL/key fields."
+  },
+  "cloudAnonKeyLabel": "Publishable (anon) key",
+  "@cloudAnonKeyLabel": {
+    "description": "Cloud server setup field label: anon key."
+  },
+  "cloudAnonKeyHelper": "Public by design. Never the service_role key.",
+  "@cloudAnonKeyHelper": {
+    "description": "Cloud server setup helper text below the anon key field."
+  },
+  "cloudPanelAddressLabel": "Panel address",
+  "@cloudPanelAddressLabel": {
+    "description": "Cloud server setup field label: panel URL."
+  },
+  "cloudPanelAddressHelper": "Where the pairing code is entered.",
+  "@cloudPanelAddressHelper": {
+    "description": "Cloud server setup helper text below the panel address field."
+  },
+  "cloudSaveServer": "Save server",
+  "@cloudSaveServer": {
+    "description": "Cloud server setup button: save the endpoint."
+  },
+  "cloudPairDeviceTitle": "Pair this device",
+  "@cloudPairDeviceTitle": {
+    "description": "Cloud sync heading: pairing code state."
+  },
+  "cloudPairInstructions": "Open the panel on your phone or computer, sign in, and enter this code under Devices:",
+  "@cloudPairInstructions": {
+    "description": "Cloud sync instructions above the pairing code."
+  },
+  "cloudTapCodeToCopy": "Tap the code to copy it",
+  "@cloudTapCodeToCopy": {
+    "description": "Cloud sync hint below the pairing code."
+  },
+  "cloudDeviceWillAppear": "This device will appear as \"{label}\". You can give it another name in the panel.",
+  "@cloudDeviceWillAppear": {
+    "description": "Cloud sync hint naming the suggested device label.",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "cloudNewCode": "New code",
+  "@cloudNewCode": {
+    "description": "Cloud sync button: request a new pairing code."
+  },
+  "cloudUseDifferentServer": "Use a different server",
+  "@cloudUseDifferentServer": {
+    "description": "Cloud sync button: open the server setup form."
+  },
+  "cloudDevicePaired": "This device is paired",
+  "@cloudDevicePaired": {
+    "description": "Cloud sync heading: paired state."
+  },
+  "cloudPairedBody": "Sync this device with a profile in the panel. Pull replaces the cloud-managed sources, metadata, and favorites here with the profile's (sources you added locally are kept). Push sends this device's set up, replacing the profile's. Newest change wins.",
+  "@cloudPairedBody": {
+    "description": "Cloud sync body explaining pull and push."
+  },
+  "cloudPullNow": "Pull now",
+  "@cloudPullNow": {
+    "description": "Cloud sync button: pull from panel."
+  },
+  "cloudPushToPanel": "Push to panel",
+  "@cloudPushToPanel": {
+    "description": "Cloud sync button: push to panel."
+  },
+  "cloudAuthoriseAnotherDevice": "Authorise another device",
+  "@cloudAuthoriseAnotherDevice": {
+    "description": "Cloud sync button: open the authorise-another-device screen."
+  },
+  "cloudUnpairDevice": "Unpair this device",
+  "@cloudUnpairDevice": {
+    "description": "Cloud sync button: unpair this device."
+  },
+  "cloudDeviceAuthorised": "Device authorised — it will finish pairing on its own.",
+  "@cloudDeviceAuthorised": {
+    "description": "Snackbar after authorising another device."
+  },
+  "cloudCryptoOff": "End-to-end encryption: off (secrets protected by the server's access control and TLS).",
+  "@cloudCryptoOff": {
+    "description": "Cloud sync status line: E2EE is off."
+  },
+  "cloudCryptoReady": "End-to-end encryption: on — this device is set up and can sync credentials.",
+  "@cloudCryptoReady": {
+    "description": "Cloud sync status line: E2EE is on and this device can sync credentials."
+  },
+  "cloudCryptoLocked": "This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device. Until then, Push is disabled and sources without saved credentials need attention.",
+  "@cloudCryptoLocked": {
+    "description": "Cloud sync status line: E2EE is locked on this device."
+  },
+  "cloudTurnedOffPurpose": "I turned encryption off on purpose",
+  "@cloudTurnedOffPurpose": {
+    "description": "Cloud sync action: acknowledge an E2EE downgrade."
+  },
+  "cloudErrDowngraded": "This profile was end-to-end encrypted, but the server now reports it as off (or at an older key). Nothing is being sent in the clear. Open the panel and verify this profile's Security settings.",
+  "@cloudErrDowngraded": {
+    "description": "Cloud error: the profile's encryption was downgraded on the server. Must match kCloudE2eeDowngradedMessage in English."
+  },
+  "cloudErrLocked": "This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device.",
+  "@cloudErrLocked": {
+    "description": "Cloud error: push blocked because the profile is E2EE-locked. Must match kCloudE2eeLockedMessage in English."
+  },
+  "cloudErrNotAllowed": "Not allowed.",
+  "@cloudErrNotAllowed": {
+    "description": "Cloud error: permission/RLS denial."
+  },
+  "cloudErrGenericServer": "Cloud sync failed. Please try again.",
+  "@cloudErrGenericServer": {
+    "description": "Cloud error: generic server-side failure."
+  },
+  "cloudErrGenericClient": "Cloud sync failed. Check your connection and try again.",
+  "@cloudErrGenericClient": {
+    "description": "Cloud error: generic client/network failure."
+  },
+  "cloudNoProfilesYet": "No profiles yet — create one in the panel, then pull.",
+  "@cloudNoProfilesYet": {
+    "description": "Cloud sync empty state: account has no profiles."
+  },
+  "cloudProfileHeading": "Profile",
+  "@cloudProfileHeading": {
+    "description": "Cloud sync heading above the profile picker."
+  },
+  "cloudProfilePickHint": "Pick which profile this device syncs.",
+  "@cloudProfilePickHint": {
+    "description": "Cloud sync hint below the profile picker heading."
+  },
+  "cloudProfileFallbackTitle": "Profile",
+  "@cloudProfileFallbackTitle": {
+    "description": "Fallback profile row title when the cloud profile has no name."
+  },
+
+  "connectDeviceTitle": "Authorise a device",
+  "@connectDeviceTitle": {
+    "description": "App-bar title of the authorise-another-device screen."
+  },
+  "connectDeviceInstructions": "On the TV, open Cloud sync — it shows a code and a QR code. Point this camera at the QR, or type the eight characters below. This device's cloud account authorises the TV; no panel login is needed.",
+  "@connectDeviceInstructions": {
+    "description": "Instructions at the top of the authorise-another-device screen."
+  },
+  "connectDeviceCameraUnavailable": "Camera unavailable — enter the code below.\n{code}",
+  "@connectDeviceCameraUnavailable": {
+    "description": "Scanner error placeholder: camera unavailable, with the error code.",
+    "placeholders": {
+      "code": { "type": "String" }
+    }
+  },
+  "connectDeviceOrEnterCode": "or enter the code",
+  "@connectDeviceOrEnterCode": {
+    "description": "Divider label between the QR scanner and the typed code field."
+  },
+  "connectDeviceCodeLabel": "Pairing code",
+  "@connectDeviceCodeLabel": {
+    "description": "Text field label: pairing code."
+  },
+  "connectDeviceSubmit": "Authorise this device",
+  "@connectDeviceSubmit": {
+    "description": "Submit button: authorise the device with the entered code."
+  },
+  "connectDeviceErrExpired": "That code has expired or was already used. Show a fresh one on the TV and try again.",
+  "@connectDeviceErrExpired": {
+    "description": "Authorise-device error: code expired or already used."
+  },
+  "connectDeviceErrNotPaired": "This device is not paired with a cloud account yet, so it cannot authorise another one.",
+  "@connectDeviceErrNotPaired": {
+    "description": "Authorise-device error: this device is not paired."
+  },
+  "connectDeviceErrOwnCode": "That is this device's own code. Enter the code shown on the other device.",
+  "@connectDeviceErrOwnCode": {
+    "description": "Authorise-device error: the code belongs to this device itself."
+  },
+  "connectDeviceErrGeneric": "Could not authorise the device: {error}",
+  "@connectDeviceErrGeneric": {
+    "description": "Authorise-device error fallback with the raw error text.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "diagnosticsTitle": "Diagnostics",
+  "@diagnosticsTitle": {
+    "description": "App-bar title of the Diagnostics screen."
+  },
+  "diagnosticsCopyTooltip": "Copy",
+  "@diagnosticsCopyTooltip": {
+    "description": "Diagnostics toolbar tooltip: copy the log."
+  },
+  "diagnosticsCopied": "Diagnostics copied",
+  "@diagnosticsCopied": {
+    "description": "Snackbar after copying the diagnostics log."
+  },
+  "diagnosticsClearTooltip": "Clear",
+  "@diagnosticsClearTooltip": {
+    "description": "Diagnostics toolbar tooltip: clear the log."
+  },
+  "diagnosticsEmpty": "No diagnostics yet",
+  "@diagnosticsEmpty": {
+    "description": "Diagnostics empty state."
+  },
+  "diagnosticsCacheLine": "Cache  {channels} channels · {programmes} programmes · {media} media\nLast refresh: {lastRefresh}  EPG: {epg}",
+  "@diagnosticsCacheLine": {
+    "description": "Cache statistics summary line.",
+    "placeholders": {
+      "channels": { "type": "int" },
+      "programmes": { "type": "int" },
+      "media": { "type": "int" },
+      "lastRefresh": { "type": "String" },
+      "epg": { "type": "String" }
+    }
+  },
+  "diagnosticsNever": "never",
+  "@diagnosticsNever": {
+    "description": "Cache statistics: timestamp never recorded."
+  },
+  "diagnosticsRefreshStats": "Refresh cache statistics",
+  "@diagnosticsRefreshStats": {
+    "description": "Tooltip: refresh cache statistics."
+  },
+  "diagnosticsReingest": "Re-ingest source cache",
+  "@diagnosticsReingest": {
+    "description": "Tooltip: rebuild the source cache."
+  },
+  "diagnosticsResourceCounters": "Resource counters (debug)",
+  "@diagnosticsResourceCounters": {
+    "description": "Debug-only section title for resource counters."
+  },
+  "diagnosticsRefreshCounters": "Refresh counters",
+  "@diagnosticsRefreshCounters": {
+    "description": "Tooltip: refresh resource counters."
+  },
+  "diagnosticsLoading": "Loading…",
+  "@diagnosticsLoading": {
+    "description": "Resource counters loading placeholder."
+  },
+  "diagnosticsNoCounters": "No counters reported",
+  "@diagnosticsNoCounters": {
+    "description": "Resource counters empty state."
   }
 }

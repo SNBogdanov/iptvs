@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/cloud_runtime.dart';
 import 'package:iptvs/data/source_store.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/cloud_sync_screen.dart';
 
 /// The "connect a server" state (option D): a build with no server must render
@@ -36,7 +37,11 @@ void main() {
 
   testWidgets('an unconfigured build offers the server form', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: CloudSyncScreen(store: store, db: db)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CloudSyncScreen(store: store, db: db),
+      ),
     );
     await tester.pump();
 
@@ -48,7 +53,11 @@ void main() {
 
   testWidgets('saving nothing explains what is missing', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(home: CloudSyncScreen(store: store, db: db)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CloudSyncScreen(store: store, db: db),
+      ),
     );
     await tester.pump();
 
@@ -60,5 +69,21 @@ void main() {
       findsOneWidget,
     );
     expect(CloudRuntime.hasServer, isFalse);
+  });
+
+  testWidgets('the server form is translated in Russian', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ru'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: CloudSyncScreen(store: store, db: db),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Подключить облачный сервер'), findsOneWidget);
+    expect(find.text('Сохранить сервер'), findsOneWidget);
+    expect(find.text('Проверить сервер'), findsOneWidget);
   });
 }

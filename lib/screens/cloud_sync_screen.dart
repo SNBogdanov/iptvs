@@ -17,6 +17,7 @@ import '../data/cloud_sync.dart';
 import '../data/device_label.dart';
 import '../data/settings_auto_sync.dart';
 import '../data/source_store.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/focusable_card.dart';
 import '../widgets/pairing_qr.dart';
@@ -144,7 +145,14 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       // an unpaired one simply has no owner yet and the RPC is a no-op.
       unawaited(SettingsAutoSync.reconcile());
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyCloudError(e));
+      if (mounted) {
+        setState(
+          () => _error = friendlyCloudError(
+            e,
+            l10n: AppLocalizations.of(context),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -169,26 +177,21 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
 
   /// A single line explaining a version mismatch, or null when the server and
   /// this build agree (or the answer is not known yet).
-  Widget? _schemaBanner() {
+  Widget? _schemaBanner(AppLocalizations l10n) {
     final version = _schemaVersion;
     if (version == null) return null;
     final state = CloudSchema.stateFor(version);
     final String message;
     switch (state) {
       case CloudSchemaState.legacy:
-        message =
-            'Server schema is not reported (an older server). Apply the '
-            'database migrations to enable device settings backup.';
+        message = l10n.cloudSchemaLegacy;
       case CloudSchemaState.outdated:
-        message =
-            'Server schema $version; this app expects '
-            '${CloudSchema.currentVersion}. Some cloud features are disabled '
-            'until the server is updated.';
+        message = l10n.cloudSchemaOutdated(
+          version,
+          CloudSchema.currentVersion,
+        );
       case CloudSchemaState.newer:
-        message =
-            'Server schema $version is newer than this app '
-            '(${CloudSchema.currentVersion}). Update the app to use all cloud '
-            'features.';
+        message = l10n.cloudSchemaNewer(version, CloudSchema.currentVersion);
       case CloudSchemaState.unknown:
       case CloudSchemaState.upToDate:
         return null;
@@ -274,26 +277,23 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   Future<void> _acknowledgeDowngrade() async {
     final profileId = _activeProfileId;
     if (profileId == null) return;
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Encryption turned off?'),
-        content: const Text(
-          'Only continue if you turned end-to-end encryption off yourself in '
-          'the panel. If you did not, this device will start sending '
-          'credentials the server can read.',
-        ),
+        title: Text(l10n.cloudEncryptionOffTitle),
+        content: Text(l10n.cloudEncryptionOffBody),
         actions: [
           TextButton(
             // See the note in sources_screen: a D-pad dialog with nothing
             // focused eats the first OK press.
             autofocus: true,
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('I turned it off'),
+            child: Text(l10n.cloudEncryptionOffConfirm),
           ),
         ],
       ),
@@ -318,7 +318,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     } catch (e) {
       if (mounted) {
         setState(() {
-          _error = friendlyCloudError(e);
+          _error = friendlyCloudError(e, l10n: AppLocalizations.of(context));
           _busy = false;
         });
       }
@@ -363,9 +363,10 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   }
 
   Future<void> _pull({bool initial = false}) async {
+    final l10n = AppLocalizations.of(context);
     final profileId = _activeProfileId;
     if (profileId == null) {
-      setState(() => _error = 'No profile to sync — create one in the panel.');
+      setState(() => _error = l10n.cloudNoProfileToSync);
       return;
     }
     setState(() {
@@ -382,15 +383,19 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
         profileId,
       ))?.updatedAt;
       if (!mounted) return;
-      final sources = 'Synced $count source${count == 1 ? '' : 's'}';
+      final sources = l10n.cloudSyncedSources(count);
       setState(
         () => _status =
-            '${initial ? 'Paired — ' : ''}$sources'
-            '${metadata ? ' · metadata updated' : ''}.',
+            '${initial ? l10n.cloudPairedPrefix : ''}$sources'
+            '${metadata ? l10n.cloudMetadataUpdatedSuffix : ''}.',
       );
       unawaited(SettingsAutoSync.reconcile());
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyCloudError(e));
+      if (mounted) {
+        setState(
+          () => _error = friendlyCloudError(e, l10n: l10n),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
       await _refreshCrypto();
@@ -403,9 +408,9 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     await Clipboard.setData(ClipboardData(text: code));
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Code copied'),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).cloudCodeCopied),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -415,9 +420,9 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     if (panelUrl.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('No panel address configured for this server.'),
-            duration: Duration(seconds: 3),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).cloudNoPanelAddress),
+            duration: const Duration(seconds: 3),
           ),
         );
       }
@@ -434,17 +439,18 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     }
     if (!ok && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Couldn\'t open the link — visit it manually'),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).cloudOpenLinkFailed),
         ),
       );
     }
   }
 
   Future<void> _push() async {
+    final l10n = AppLocalizations.of(context);
     final profileId = _activeProfileId;
     if (profileId == null) {
-      setState(() => _error = 'No profile selected.');
+      setState(() => _error = l10n.cloudNoProfileSelected);
       return;
     }
     CloudRevision? current;
@@ -454,7 +460,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       // A revision read failure must not silently permit an overwrite. Treat
       // the revision as unknown; the conservative confirmation below remains.
       if (mounted) {
-        setState(() => _error = friendlyCloudError(error));
+        setState(() => _error = friendlyCloudError(error, l10n: l10n));
       }
     }
     if (!mounted) return;
@@ -466,21 +472,18 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       final proceed = await showDialog<bool>(
         context: context,
         builder: (ctx) => AlertDialog(
-          title: const Text('Panel changed'),
-          content: const Text(
-            'This profile changed on the panel since this device last '
-            'synced. Pushing will replace those newer changes.',
-          ),
+          title: Text(l10n.cloudPanelChangedTitle),
+          content: Text(l10n.cloudPanelChangedBody),
           actions: [
             TextButton(
               autofocus: true,
               onPressed: () => Navigator.of(ctx).pop(false),
-              child: const Text('Cancel'),
+              child: Text(l10n.commonCancel),
             ),
             FilledButton(
               style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
               onPressed: () => Navigator.of(ctx).pop(true),
-              child: const Text('Replace panel profile'),
+              child: Text(l10n.cloudPanelChangedReplace),
             ),
           ],
         ),
@@ -491,23 +494,18 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Push to panel?'),
-        content: Text(
-          'This replaces the source list, metadata settings, and favorites of '
-          'the selected profile ($_activeProfileName) with the ones on this '
-          'device. Anything in that profile that isn\'t on this device will be '
-          'removed.',
-        ),
+        title: Text(l10n.cloudPushConfirmTitle),
+        content: Text(l10n.cloudPushConfirmBody(_activeProfileName(l10n))),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           FilledButton(
             style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Push'),
+            child: Text(l10n.cloudPushAction),
           ),
         ],
       ),
@@ -531,23 +529,26 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       ))?.updatedAt;
       if (!mounted) return;
       setState(
-        () => _status =
-            'Pushed $count source${count == 1 ? '' : 's'} · metadata · favorites '
-            '· progress to $_activeProfileName.',
+        () => _status = l10n.cloudPushedStatus(
+          count,
+          _activeProfileName(l10n),
+        ),
       );
       unawaited(SettingsAutoSync.pushNow());
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyCloudError(e));
+      if (mounted) setState(() => _error = friendlyCloudError(e, l10n: l10n));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
 
-  String get _activeProfileName {
+  String _activeProfileName(AppLocalizations l10n) {
     for (final p in _profiles) {
-      if (p.id == _activeProfileId) return p.name.isEmpty ? 'profile' : p.name;
+      if (p.id == _activeProfileId) {
+        return p.name.isEmpty ? l10n.cloudProfileFallbackName : p.name;
+      }
     }
-    return 'the profile';
+    return l10n.cloudProfileFallbackThe;
   }
 
   Future<void> _unpair() async {
@@ -561,7 +562,14 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       });
       await _newCode();
     } catch (e) {
-      if (mounted) setState(() => _error = friendlyCloudError(e));
+      if (mounted) {
+        setState(
+          () => _error = friendlyCloudError(
+            e,
+            l10n: AppLocalizations.of(context),
+          ),
+        );
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -594,9 +602,10 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   /// Redirects are refused on purpose: the user typed one host, and a server
   /// that forwards the config to a different one is not what they asked for.
   Future<void> _checkServer() async {
+    final l10n = AppLocalizations.of(context);
     final base = normalizeCloudDiscoveryUrl(_serverUrl.text);
     if (base == null) {
-      setState(() => _serverError = 'Enter an https:// address.');
+      setState(() => _serverError = l10n.cloudServerEnterHttps);
       return;
     }
     setState(() {
@@ -627,11 +636,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       if (mounted) setState(() => _checkedEndpoint = endpoint);
     } catch (_) {
       if (mounted) {
-        setState(
-          () => _serverError =
-              'No IPTVS cloud configuration at that address. '
-              'You can enter the URL and key manually.',
-        );
+        setState(() => _serverError = l10n.cloudServerNoConfig);
       }
     } finally {
       client.close();
@@ -640,13 +645,10 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   }
 
   Future<void> _saveServer() async {
+    final l10n = AppLocalizations.of(context);
     final panelText = _serverPanel.text.trim();
     if (_manualServer && panelText.isEmpty) {
-      setState(
-        () => _serverError =
-            'Enter the panel address — the page where the pairing code is '
-            'entered.',
-      );
+      setState(() => _serverError = l10n.cloudServerPanelRequired);
       return;
     }
     final endpoint = _manualServer
@@ -659,8 +661,8 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     if (endpoint == null) {
       setState(
         () => _serverError = _manualServer
-            ? 'Check the address and the publishable key.'
-            : 'Read the server configuration first, or enter it manually.',
+            ? l10n.cloudServerCheckManual
+            : l10n.cloudServerReadFirst,
       );
       return;
     }
@@ -704,7 +706,9 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     } catch (e) {
       if (mounted) {
         setState(
-          () => _serverError = 'Could not save the server: ${friendlyCloudError(e)}',
+          () => _serverError = l10n.cloudServerSaveFailed(
+            friendlyCloudError(e, l10n: l10n),
+          ),
         );
       }
     } finally {
@@ -713,23 +717,21 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   }
 
   Future<void> _forgetServer() async {
+    final l10n = AppLocalizations.of(context);
     final ok = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Forget this server?'),
-        content: const Text(
-          'This device will be unpaired and its cloud caches removed. '
-          'Sources, favorites and progress stored on this device stay.',
-        ),
+        title: Text(l10n.cloudForgetServerTitle),
+        content: Text(l10n.cloudForgetServerBody),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Forget'),
+            child: Text(l10n.cloudForgetAction),
           ),
         ],
       ),
@@ -762,7 +764,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       }
     } catch (e) {
       if (mounted) {
-        setState(() => _serverError = friendlyCloudError(e));
+        setState(() => _serverError = friendlyCloudError(e, l10n: l10n));
       }
     } finally {
       if (mounted && _serverBusy) setState(() => _serverBusy = false);
@@ -770,22 +772,23 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   }
 
   Future<void> _promptRestart() async {
+    final l10n = AppLocalizations.of(context);
     final restart = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Restart required'),
-        content: const Text(
-          'The cloud server was saved. Close IPTVS and open it again to use it.',
-        ),
+        title: Text(l10n.cloudRestartRequiredTitle),
+        content: Text(l10n.cloudRestartRequiredBody),
         actions: [
           TextButton(
             autofocus: true,
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Later'),
+            child: Text(l10n.cloudLater),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: Text(Platform.isWindows ? 'Restart now' : 'Close app'),
+            child: Text(
+              Platform.isWindows ? l10n.cloudRestartNow : l10n.cloudCloseApp,
+            ),
           ),
         ],
       ),
@@ -806,9 +809,10 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final schemaBanner = _schemaBanner();
+    final l10n = AppLocalizations.of(context);
+    final schemaBanner = _schemaBanner(l10n);
     return Scaffold(
-      appBar: AppBar(title: const Text('Cloud sync')),
+      appBar: AppBar(title: Text(l10n.cloudSyncTitle)),
       // Edge-to-edge (targetSdk 35+): keep the pairing/push controls clear of the
       // system bar.
       body: SafeArea(
@@ -830,13 +834,16 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
                       children: [
                         ?schemaBanner,
                         if (_restartPending)
-                          ..._restartPendingBody()
+                          ..._restartPendingBody(l10n)
                         else if (_serverSetup)
-                          ..._serverSetupBody()
+                          ..._serverSetupBody(l10n)
                         else ...[
-                          _serverRow(),
+                          _serverRow(l10n),
                           const Divider(height: 32),
-                          if (_paired) ..._pairedBody() else ..._pairingBody(),
+                          if (_paired)
+                            ..._pairedBody(l10n)
+                          else
+                            ..._pairingBody(l10n),
                         ],
                         if (_status != null) ...[
                           const SizedBox(height: 20),
@@ -862,7 +869,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   }
 
   /// The configured server, with the two actions that can change it.
-  Widget _serverRow() {
+  Widget _serverRow(AppLocalizations l10n) {
     final endpoint = CloudRuntime.endpoint;
     if (endpoint == null) return const SizedBox.shrink();
     return Row(
@@ -875,7 +882,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                'Server: ${endpoint.host}',
+                l10n.cloudServerHost(endpoint.host),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.textLo, fontSize: 13),
@@ -883,7 +890,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
               ?_schemaVersion == null
                   ? null
                   : Text(
-                      'Schema $_schemaVersion',
+                      l10n.cloudSchemaLabel(_schemaVersion!),
                       style: const TextStyle(
                         color: AppColors.textLo,
                         fontSize: 11,
@@ -894,49 +901,47 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
         ),
         TextButton(
           onPressed: _serverBusy ? null : _openServerSetup,
-          child: const Text('Change'),
+          child: Text(l10n.cloudChangeAction),
         ),
         TextButton(
           onPressed: _serverBusy ? null : _forgetServer,
-          child: const Text('Forget'),
+          child: Text(l10n.cloudForgetAction),
         ),
       ],
     );
   }
 
-  List<Widget> _restartPendingBody() => [
-    const Text(
-      'Restart to apply the server',
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+  List<Widget> _restartPendingBody(AppLocalizations l10n) => [
+    Text(
+      l10n.cloudRestartApplyTitle,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
     ),
     const SizedBox(height: 8),
-    const Text(
-      'The server setting was saved. Close IPTVS and open it again; until '
-      'then the cloud screen stays off rather than talking to the previous '
-      'server with the new setting.',
-      style: TextStyle(color: AppColors.textLo),
+    Text(
+      l10n.cloudRestartApplyBody,
+      style: const TextStyle(color: AppColors.textLo),
     ),
     const SizedBox(height: 20),
     FilledButton.icon(
       onPressed: _restartNow,
       icon: const Icon(Icons.restart_alt),
-      label: Text(Platform.isWindows ? 'Restart now' : 'Close app'),
+      label: Text(
+        Platform.isWindows ? l10n.cloudRestartNow : l10n.cloudCloseApp,
+      ),
     ),
   ];
 
-  List<Widget> _serverSetupBody() {
+  List<Widget> _serverSetupBody(AppLocalizations l10n) {
     final current = CloudRuntime.endpoint;
     return [
-      const Text(
-        'Connect a cloud server',
-        style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      Text(
+        l10n.cloudConnectServerTitle,
+        style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
       ),
       const SizedBox(height: 8),
-      const Text(
-        'Cloud sync needs a server: your own IPTVS cloud or a shared one. '
-        'Enter its address; if it publishes its configuration, the key is '
-        'read automatically.',
-        style: TextStyle(color: AppColors.textLo),
+      Text(
+        l10n.cloudConnectServerBody,
+        style: const TextStyle(color: AppColors.textLo),
       ),
       const SizedBox(height: 20),
       TextField(
@@ -944,8 +949,8 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
         autocorrect: false,
         keyboardType: TextInputType.url,
         textInputAction: TextInputAction.next,
-        decoration: const InputDecoration(
-          labelText: 'Server address',
+        decoration: InputDecoration(
+          labelText: l10n.cloudServerAddressLabel,
           hintText: 'https://cloud.example.com',
         ),
         onChanged: (_) {
@@ -965,13 +970,13 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
                     height: 16,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Check server'),
+                : Text(l10n.cloudCheckServer),
           ),
           if (_checkedEndpoint case final endpoint?) ...[
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'Found: ${endpoint.host}',
+                l10n.cloudServerFound(endpoint.host),
                 style: const TextStyle(color: AppColors.accent, fontSize: 13),
               ),
             ),
@@ -984,9 +989,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
           _manualServer = !_manualServer;
         }),
         child: Text(
-          _manualServer
-              ? 'Hide manual entry'
-              : 'Enter the URL and key manually',
+          _manualServer ? l10n.cloudHideManualEntry : l10n.cloudEnterManual,
         ),
       ),
       if (_manualServer) ...[
@@ -995,9 +998,9 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
           controller: _serverKey,
           autocorrect: false,
           enableSuggestions: false,
-          decoration: const InputDecoration(
-            labelText: 'Publishable (anon) key',
-            helperText: 'Public by design. Never the service_role key.',
+          decoration: InputDecoration(
+            labelText: l10n.cloudAnonKeyLabel,
+            helperText: l10n.cloudAnonKeyHelper,
           ),
         ),
         const SizedBox(height: 12),
@@ -1005,9 +1008,9 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
           controller: _serverPanel,
           autocorrect: false,
           keyboardType: TextInputType.url,
-          decoration: const InputDecoration(
-            labelText: 'Panel address',
-            helperText: 'Where the pairing code is entered.',
+          decoration: InputDecoration(
+            labelText: l10n.cloudPanelAddressLabel,
+            helperText: l10n.cloudPanelAddressHelper,
           ),
         ),
       ],
@@ -1022,7 +1025,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
                     _serverSetup = false;
                     _serverError = null;
                   }),
-            child: const Text('Cancel'),
+            child: Text(l10n.commonCancel),
           ),
         ),
       ],
@@ -1043,20 +1046,19 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             : const Icon(Icons.cloud_outlined),
-        label: const Text('Save server'),
+        label: Text(l10n.cloudSaveServer),
       ),
     ];
   }
 
-  List<Widget> _pairingBody() => [
-    const Text(
-      'Pair this device',
-      style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+  List<Widget> _pairingBody(AppLocalizations l10n) => [
+    Text(
+      l10n.cloudPairDeviceTitle,
+      style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
     ),
     const SizedBox(height: 8),
     Text(
-      'Open the panel on your phone or computer, sign in, and enter this '
-      'code under Devices:',
+      l10n.cloudPairInstructions,
       style: const TextStyle(color: AppColors.textLo),
     ),
     const SizedBox(height: 20),
@@ -1104,10 +1106,10 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       ),
     ),
     const SizedBox(height: 8),
-    const Center(
+    Center(
       child: Text(
-        'Tap the code to copy it',
-        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+        l10n.cloudTapCodeToCopy,
+        style: const TextStyle(color: AppColors.textLo, fontSize: 12),
       ),
     ),
     if (_code case final code?) ...[
@@ -1127,8 +1129,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       const SizedBox(height: 12),
       Center(
         child: Text(
-          'This device will appear as "$_suggestedLabel". '
-          'You can give it another name in the panel.',
+          l10n.cloudDeviceWillAppear(_suggestedLabel),
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.textLo, fontSize: 12),
         ),
@@ -1164,38 +1165,37 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     FilledButton.icon(
       onPressed: _busy ? null : _newCode,
       icon: const Icon(Icons.refresh),
-      label: const Text('New code'),
+      label: Text(l10n.cloudNewCode),
     ),
     const SizedBox(height: 8),
     TextButton.icon(
       onPressed: _serverBusy ? null : _openServerSetup,
       icon: const Icon(Icons.dns_outlined, size: 16),
-      label: const Text('Use a different server'),
+      label: Text(l10n.cloudUseDifferentServer),
     ),
   ];
 
-  List<Widget> _pairedBody() => [
+  List<Widget> _pairedBody(AppLocalizations l10n) => [
     Row(
-      children: const [
-        Icon(Icons.cloud_done_outlined, color: AppColors.accent),
-        SizedBox(width: 10),
-        Text(
-          'This device is paired',
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+      children: [
+        const Icon(Icons.cloud_done_outlined, color: AppColors.accent),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            l10n.cloudDevicePaired,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+          ),
         ),
       ],
     ),
     const SizedBox(height: 8),
-    const Text(
-      'Sync this device with a profile in the panel. Pull replaces the '
-      'cloud-managed sources, metadata, and favorites here with the '
-      'profile\'s (sources you added locally are kept). Push sends this '
-      'device\'s set up, replacing the profile\'s. Newest change wins.',
-      style: TextStyle(color: AppColors.textLo),
+    Text(
+      l10n.cloudPairedBody,
+      style: const TextStyle(color: AppColors.textLo),
     ),
-    ..._profileSection(),
+    ..._profileSection(l10n),
     const SizedBox(height: 20),
-    _cryptoStatusLine(),
+    _cryptoStatusLine(l10n),
     const SizedBox(height: 20),
     FilledButton.icon(
       onPressed: _busy ? null : () => _pull(),
@@ -1206,7 +1206,7 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           : const Icon(Icons.sync),
-      label: const Text('Pull now'),
+      label: Text(l10n.cloudPullNow),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
@@ -1214,19 +1214,19 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
       // it can't produce the encrypted secret the server would accept.
       onPressed: (_busy || _crypto == CloudCryptoStatus.locked) ? null : _push,
       icon: const Icon(Icons.cloud_upload_outlined),
-      label: const Text('Push to panel'),
+      label: Text(l10n.cloudPushToPanel),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: _busy ? null : _authoriseAnotherDevice,
       icon: const Icon(Icons.qr_code_scanner),
-      label: const Text('Authorise another device'),
+      label: Text(l10n.cloudAuthoriseAnotherDevice),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: _busy ? null : _unpair,
       icon: const Icon(Icons.link_off),
-      label: const Text('Unpair this device'),
+      label: Text(l10n.cloudUnpairDevice),
     ),
   ];
 
@@ -1242,15 +1242,15 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     );
     if (!mounted || connected != true) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Device authorised — it will finish pairing on its own.'),
+      SnackBar(
+        content: Text(AppLocalizations.of(context).cloudDeviceAuthorised),
       ),
     );
   }
 
   /// A status line describing the profile's end-to-end-encryption state. Locked
   /// devices get the actionable unlock message (and Push is disabled above).
-  Widget _cryptoStatusLine() {
+  Widget _cryptoStatusLine(AppLocalizations l10n) {
     // Checked before the switch: a downgrade *is* `locked`, but the locked text
     // ("unlock this device in the panel") is actively misleading here — there is
     // nothing to unlock, because the server is claiming the encryption is gone.
@@ -1268,14 +1268,14 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  kCloudE2eeDowngradedMessage,
-                  style: TextStyle(color: AppColors.danger, fontSize: 13),
+                Text(
+                  l10n.cloudErrDowngraded,
+                  style: const TextStyle(color: AppColors.danger, fontSize: 13),
                 ),
                 const SizedBox(height: 4),
                 TextButton(
                   onPressed: _busy ? null : _acknowledgeDowngrade,
-                  child: const Text('I turned encryption off on purpose'),
+                  child: Text(l10n.cloudTurnedOffPurpose),
                 ),
               ],
             ),
@@ -1286,21 +1286,17 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
     final (IconData icon, String text, Color color) = switch (_crypto) {
       CloudCryptoStatus.off => (
         Icons.lock_open_outlined,
-        'End-to-end encryption: off (secrets protected by the server\'s access '
-            'control and TLS).',
+        l10n.cloudCryptoOff,
         AppColors.textLo,
       ),
       CloudCryptoStatus.ready => (
         Icons.lock_outline,
-        'End-to-end encryption: on — this device is set up and can sync '
-            'credentials.',
+        l10n.cloudCryptoReady,
         AppColors.accent,
       ),
       CloudCryptoStatus.locked => (
         Icons.lock,
-        'This profile is end-to-end encrypted. Open the panel and unlock it to '
-            'finish setting up this device. Until then, Push is disabled and '
-            'sources without saved credentials need attention.',
+        l10n.cloudCryptoLocked,
         AppColors.danger,
       ),
     };
@@ -1319,28 +1315,33 @@ class _CloudSyncScreenState extends State<CloudSyncScreen> {
   /// The profile picker: lists the account's profiles, highlights the active
   /// one, and switches (then re-pulls) on selection. Profiles are created and
   /// renamed in the web panel.
-  List<Widget> _profileSection() {
+  List<Widget> _profileSection(AppLocalizations l10n) {
     if (_profiles.isEmpty) {
-      return const [
-        SizedBox(height: 20),
+      return [
+        const SizedBox(height: 20),
         Text(
-          'No profiles yet — create one in the panel, then pull.',
-          style: TextStyle(color: AppColors.textLo),
+          l10n.cloudNoProfilesYet,
+          style: const TextStyle(color: AppColors.textLo),
         ),
       ];
     }
     return [
       const SizedBox(height: 20),
-      const Text('Profile', style: TextStyle(fontWeight: FontWeight.w700)),
+      Text(
+        l10n.cloudProfileHeading,
+        style: const TextStyle(fontWeight: FontWeight.w700),
+      ),
       const SizedBox(height: 4),
-      const Text(
-        'Pick which profile this device syncs.',
-        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+      Text(
+        l10n.cloudProfilePickHint,
+        style: const TextStyle(color: AppColors.textLo, fontSize: 12),
       ),
       const SizedBox(height: 10),
       for (var i = 0; i < _profiles.length; i++)
         _ProfileRow(
-          name: _profiles[i].name.isEmpty ? 'Profile' : _profiles[i].name,
+          name: _profiles[i].name.isEmpty
+              ? l10n.cloudProfileFallbackTitle
+              : _profiles[i].name,
           selected: _profiles[i].id == _activeProfileId,
           autofocus: _profiles[i].id == _activeProfileId,
           onTap: _busy ? null : () => _switchProfile(_profiles[i].id),

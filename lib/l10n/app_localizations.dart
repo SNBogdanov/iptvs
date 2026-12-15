@@ -2215,6 +2215,636 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No categories match your search.'**
   String get sourceSettingsNoCategoriesMatch;
+
+  /// App-bar title of the Cloud sync screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get cloudSyncTitle;
+
+  /// Cloud sync banner: the server is too old to report its schema version.
+  ///
+  /// In en, this message translates to:
+  /// **'Server schema is not reported (an older server). Apply the database migrations to enable device settings backup.'**
+  String get cloudSchemaLegacy;
+
+  /// Cloud sync banner: the server schema is older than this app supports.
+  ///
+  /// In en, this message translates to:
+  /// **'Server schema {version}; this app expects {current}. Some cloud features are disabled until the server is updated.'**
+  String cloudSchemaOutdated(int version, int current);
+
+  /// Cloud sync banner: the server schema is newer than this app supports.
+  ///
+  /// In en, this message translates to:
+  /// **'Server schema {version} is newer than this app ({current}). Update the app to use all cloud features.'**
+  String cloudSchemaNewer(int version, int current);
+
+  /// Confirm dialog title: acknowledge an E2EE downgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Encryption turned off?'**
+  String get cloudEncryptionOffTitle;
+
+  /// Confirm dialog body: acknowledge an E2EE downgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Only continue if you turned end-to-end encryption off yourself in the panel. If you did not, this device will start sending credentials the server can read.'**
+  String get cloudEncryptionOffBody;
+
+  /// Confirm dialog confirm action: acknowledge an E2EE downgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'I turned it off'**
+  String get cloudEncryptionOffConfirm;
+
+  /// Cloud sync error: no active profile selected.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile to sync — create one in the panel.'**
+  String get cloudNoProfileToSync;
+
+  /// Cloud sync status prefix after the first pull following pairing.
+  ///
+  /// In en, this message translates to:
+  /// **'Paired — '**
+  String get cloudPairedPrefix;
+
+  /// Cloud sync status: number of sources pulled from the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Synced {count} source} other{Synced {count} sources}}'**
+  String cloudSyncedSources(int count);
+
+  /// Cloud sync pull status suffix when metadata settings were updated.
+  ///
+  /// In en, this message translates to:
+  /// **' · metadata updated'**
+  String get cloudMetadataUpdatedSuffix;
+
+  /// Snackbar after copying the pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Code copied'**
+  String get cloudCodeCopied;
+
+  /// Snackbar when opening the panel link with no panel URL configured.
+  ///
+  /// In en, this message translates to:
+  /// **'No panel address configured for this server.'**
+  String get cloudNoPanelAddress;
+
+  /// Snackbar when the panel link could not be opened in a browser.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t open the link — visit it manually'**
+  String get cloudOpenLinkFailed;
+
+  /// Cloud sync error: no active profile selected when pushing.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile selected.'**
+  String get cloudNoProfileSelected;
+
+  /// Confirm dialog title: the remote profile changed since last sync.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel changed'**
+  String get cloudPanelChangedTitle;
+
+  /// Confirm dialog body: the remote profile changed since last sync.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile changed on the panel since this device last synced. Pushing will replace those newer changes.'**
+  String get cloudPanelChangedBody;
+
+  /// Confirm dialog destructive action: overwrite newer panel changes.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace panel profile'**
+  String get cloudPanelChangedReplace;
+
+  /// Confirm dialog title: push local sources to the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Push to panel?'**
+  String get cloudPushConfirmTitle;
+
+  /// Confirm dialog body: push local sources to the panel.
+  ///
+  /// In en, this message translates to:
+  /// **'This replaces the source list, metadata settings, and favorites of the selected profile ({profile}) with the ones on this device. Anything in that profile that isn\'t on this device will be removed.'**
+  String cloudPushConfirmBody(String profile);
+
+  /// Confirm dialog destructive action: push to panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Push'**
+  String get cloudPushAction;
+
+  /// Cloud sync status after a successful push.
+  ///
+  /// In en, this message translates to:
+  /// **'Pushed {count, plural, =1{{count} source} other{{count} sources}} · metadata · favorites · progress to {profile}.'**
+  String cloudPushedStatus(int count, String profile);
+
+  /// Fallback profile name (lower-case) when the cloud profile has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'profile'**
+  String get cloudProfileFallbackName;
+
+  /// Fallback profile reference used in a sentence when no profile name is available.
+  ///
+  /// In en, this message translates to:
+  /// **'the profile'**
+  String get cloudProfileFallbackThe;
+
+  /// Cloud server setup error: invalid address.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter an https:// address.'**
+  String get cloudServerEnterHttps;
+
+  /// Cloud server setup error: no well-known configuration found.
+  ///
+  /// In en, this message translates to:
+  /// **'No IPTVS cloud configuration at that address. You can enter the URL and key manually.'**
+  String get cloudServerNoConfig;
+
+  /// Cloud server setup error: manual panel address required.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the panel address — the page where the pairing code is entered.'**
+  String get cloudServerPanelRequired;
+
+  /// Cloud server setup error: manual server fields invalid.
+  ///
+  /// In en, this message translates to:
+  /// **'Check the address and the publishable key.'**
+  String get cloudServerCheckManual;
+
+  /// Cloud server setup error: configuration not read yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Read the server configuration first, or enter it manually.'**
+  String get cloudServerReadFirst;
+
+  /// Cloud server setup error: saving the endpoint failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save the server: {error}'**
+  String cloudServerSaveFailed(String error);
+
+  /// Confirm dialog title: forget the configured cloud server.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget this server?'**
+  String get cloudForgetServerTitle;
+
+  /// Confirm dialog body: forget the configured cloud server.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will be unpaired and its cloud caches removed. Sources, favorites and progress stored on this device stay.'**
+  String get cloudForgetServerBody;
+
+  /// Action that forgets the configured cloud server.
+  ///
+  /// In en, this message translates to:
+  /// **'Forget'**
+  String get cloudForgetAction;
+
+  /// Action that opens the cloud server setup form.
+  ///
+  /// In en, this message translates to:
+  /// **'Change'**
+  String get cloudChangeAction;
+
+  /// Dialog title after changing the cloud server while a client is running.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart required'**
+  String get cloudRestartRequiredTitle;
+
+  /// Dialog body after changing the cloud server while a client is running.
+  ///
+  /// In en, this message translates to:
+  /// **'The cloud server was saved. Close IPTVS and open it again to use it.'**
+  String get cloudRestartRequiredBody;
+
+  /// Dialog action on Windows: restart the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart now'**
+  String get cloudRestartNow;
+
+  /// Dialog action outside Windows: close the app.
+  ///
+  /// In en, this message translates to:
+  /// **'Close app'**
+  String get cloudCloseApp;
+
+  /// Dialog action: defer the restart.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get cloudLater;
+
+  /// Cloud sync row: configured server host.
+  ///
+  /// In en, this message translates to:
+  /// **'Server: {host}'**
+  String cloudServerHost(String host);
+
+  /// Cloud sync row: server schema version.
+  ///
+  /// In en, this message translates to:
+  /// **'Schema {version}'**
+  String cloudSchemaLabel(int version);
+
+  /// Cloud sync heading: restart pending after a server change.
+  ///
+  /// In en, this message translates to:
+  /// **'Restart to apply the server'**
+  String get cloudRestartApplyTitle;
+
+  /// Cloud sync body: restart pending after a server change.
+  ///
+  /// In en, this message translates to:
+  /// **'The server setting was saved. Close IPTVS and open it again; until then the cloud screen stays off rather than talking to the previous server with the new setting.'**
+  String get cloudRestartApplyBody;
+
+  /// Cloud sync heading: server setup form.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect a cloud server'**
+  String get cloudConnectServerTitle;
+
+  /// Cloud sync body: server setup form.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync needs a server: your own IPTVS cloud or a shared one. Enter its address; if it publishes its configuration, the key is read automatically.'**
+  String get cloudConnectServerBody;
+
+  /// Cloud server setup field label: server URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Server address'**
+  String get cloudServerAddressLabel;
+
+  /// Cloud server setup button: read the well-known configuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Check server'**
+  String get cloudCheckServer;
+
+  /// Cloud server setup result: discovered server host.
+  ///
+  /// In en, this message translates to:
+  /// **'Found: {host}'**
+  String cloudServerFound(String host);
+
+  /// Cloud server setup link: hide the manual URL/key fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide manual entry'**
+  String get cloudHideManualEntry;
+
+  /// Cloud server setup link: show the manual URL/key fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the URL and key manually'**
+  String get cloudEnterManual;
+
+  /// Cloud server setup field label: anon key.
+  ///
+  /// In en, this message translates to:
+  /// **'Publishable (anon) key'**
+  String get cloudAnonKeyLabel;
+
+  /// Cloud server setup helper text below the anon key field.
+  ///
+  /// In en, this message translates to:
+  /// **'Public by design. Never the service_role key.'**
+  String get cloudAnonKeyHelper;
+
+  /// Cloud server setup field label: panel URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Panel address'**
+  String get cloudPanelAddressLabel;
+
+  /// Cloud server setup helper text below the panel address field.
+  ///
+  /// In en, this message translates to:
+  /// **'Where the pairing code is entered.'**
+  String get cloudPanelAddressHelper;
+
+  /// Cloud server setup button: save the endpoint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save server'**
+  String get cloudSaveServer;
+
+  /// Cloud sync heading: pairing code state.
+  ///
+  /// In en, this message translates to:
+  /// **'Pair this device'**
+  String get cloudPairDeviceTitle;
+
+  /// Cloud sync instructions above the pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Open the panel on your phone or computer, sign in, and enter this code under Devices:'**
+  String get cloudPairInstructions;
+
+  /// Cloud sync hint below the pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap the code to copy it'**
+  String get cloudTapCodeToCopy;
+
+  /// Cloud sync hint naming the suggested device label.
+  ///
+  /// In en, this message translates to:
+  /// **'This device will appear as \"{label}\". You can give it another name in the panel.'**
+  String cloudDeviceWillAppear(String label);
+
+  /// Cloud sync button: request a new pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'New code'**
+  String get cloudNewCode;
+
+  /// Cloud sync button: open the server setup form.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a different server'**
+  String get cloudUseDifferentServer;
+
+  /// Cloud sync heading: paired state.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is paired'**
+  String get cloudDevicePaired;
+
+  /// Cloud sync body explaining pull and push.
+  ///
+  /// In en, this message translates to:
+  /// **'Sync this device with a profile in the panel. Pull replaces the cloud-managed sources, metadata, and favorites here with the profile\'s (sources you added locally are kept). Push sends this device\'s set up, replacing the profile\'s. Newest change wins.'**
+  String get cloudPairedBody;
+
+  /// Cloud sync button: pull from panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Pull now'**
+  String get cloudPullNow;
+
+  /// Cloud sync button: push to panel.
+  ///
+  /// In en, this message translates to:
+  /// **'Push to panel'**
+  String get cloudPushToPanel;
+
+  /// Cloud sync button: open the authorise-another-device screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorise another device'**
+  String get cloudAuthoriseAnotherDevice;
+
+  /// Cloud sync button: unpair this device.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpair this device'**
+  String get cloudUnpairDevice;
+
+  /// Snackbar after authorising another device.
+  ///
+  /// In en, this message translates to:
+  /// **'Device authorised — it will finish pairing on its own.'**
+  String get cloudDeviceAuthorised;
+
+  /// Cloud sync status line: E2EE is off.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encryption: off (secrets protected by the server\'s access control and TLS).'**
+  String get cloudCryptoOff;
+
+  /// Cloud sync status line: E2EE is on and this device can sync credentials.
+  ///
+  /// In en, this message translates to:
+  /// **'End-to-end encryption: on — this device is set up and can sync credentials.'**
+  String get cloudCryptoReady;
+
+  /// Cloud sync status line: E2EE is locked on this device.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device. Until then, Push is disabled and sources without saved credentials need attention.'**
+  String get cloudCryptoLocked;
+
+  /// Cloud sync action: acknowledge an E2EE downgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'I turned encryption off on purpose'**
+  String get cloudTurnedOffPurpose;
+
+  /// Cloud error: the profile's encryption was downgraded on the server. Must match kCloudE2eeDowngradedMessage in English.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile was end-to-end encrypted, but the server now reports it as off (or at an older key). Nothing is being sent in the clear. Open the panel and verify this profile\'s Security settings.'**
+  String get cloudErrDowngraded;
+
+  /// Cloud error: push blocked because the profile is E2EE-locked. Must match kCloudE2eeLockedMessage in English.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device.'**
+  String get cloudErrLocked;
+
+  /// Cloud error: permission/RLS denial.
+  ///
+  /// In en, this message translates to:
+  /// **'Not allowed.'**
+  String get cloudErrNotAllowed;
+
+  /// Cloud error: generic server-side failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync failed. Please try again.'**
+  String get cloudErrGenericServer;
+
+  /// Cloud error: generic client/network failure.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync failed. Check your connection and try again.'**
+  String get cloudErrGenericClient;
+
+  /// Cloud sync empty state: account has no profiles.
+  ///
+  /// In en, this message translates to:
+  /// **'No profiles yet — create one in the panel, then pull.'**
+  String get cloudNoProfilesYet;
+
+  /// Cloud sync heading above the profile picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get cloudProfileHeading;
+
+  /// Cloud sync hint below the profile picker heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick which profile this device syncs.'**
+  String get cloudProfilePickHint;
+
+  /// Fallback profile row title when the cloud profile has no name.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get cloudProfileFallbackTitle;
+
+  /// App-bar title of the authorise-another-device screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorise a device'**
+  String get connectDeviceTitle;
+
+  /// Instructions at the top of the authorise-another-device screen.
+  ///
+  /// In en, this message translates to:
+  /// **'On the TV, open Cloud sync — it shows a code and a QR code. Point this camera at the QR, or type the eight characters below. This device\'s cloud account authorises the TV; no panel login is needed.'**
+  String get connectDeviceInstructions;
+
+  /// Scanner error placeholder: camera unavailable, with the error code.
+  ///
+  /// In en, this message translates to:
+  /// **'Camera unavailable — enter the code below.\n{code}'**
+  String connectDeviceCameraUnavailable(String code);
+
+  /// Divider label between the QR scanner and the typed code field.
+  ///
+  /// In en, this message translates to:
+  /// **'or enter the code'**
+  String get connectDeviceOrEnterCode;
+
+  /// Text field label: pairing code.
+  ///
+  /// In en, this message translates to:
+  /// **'Pairing code'**
+  String get connectDeviceCodeLabel;
+
+  /// Submit button: authorise the device with the entered code.
+  ///
+  /// In en, this message translates to:
+  /// **'Authorise this device'**
+  String get connectDeviceSubmit;
+
+  /// Authorise-device error: code expired or already used.
+  ///
+  /// In en, this message translates to:
+  /// **'That code has expired or was already used. Show a fresh one on the TV and try again.'**
+  String get connectDeviceErrExpired;
+
+  /// Authorise-device error: this device is not paired.
+  ///
+  /// In en, this message translates to:
+  /// **'This device is not paired with a cloud account yet, so it cannot authorise another one.'**
+  String get connectDeviceErrNotPaired;
+
+  /// Authorise-device error: the code belongs to this device itself.
+  ///
+  /// In en, this message translates to:
+  /// **'That is this device\'s own code. Enter the code shown on the other device.'**
+  String get connectDeviceErrOwnCode;
+
+  /// Authorise-device error fallback with the raw error text.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not authorise the device: {error}'**
+  String connectDeviceErrGeneric(String error);
+
+  /// App-bar title of the Diagnostics screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics'**
+  String get diagnosticsTitle;
+
+  /// Diagnostics toolbar tooltip: copy the log.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy'**
+  String get diagnosticsCopyTooltip;
+
+  /// Snackbar after copying the diagnostics log.
+  ///
+  /// In en, this message translates to:
+  /// **'Diagnostics copied'**
+  String get diagnosticsCopied;
+
+  /// Diagnostics toolbar tooltip: clear the log.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get diagnosticsClearTooltip;
+
+  /// Diagnostics empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No diagnostics yet'**
+  String get diagnosticsEmpty;
+
+  /// Cache statistics summary line.
+  ///
+  /// In en, this message translates to:
+  /// **'Cache  {channels} channels · {programmes} programmes · {media} media\nLast refresh: {lastRefresh}  EPG: {epg}'**
+  String diagnosticsCacheLine(
+    int channels,
+    int programmes,
+    int media,
+    String lastRefresh,
+    String epg,
+  );
+
+  /// Cache statistics: timestamp never recorded.
+  ///
+  /// In en, this message translates to:
+  /// **'never'**
+  String get diagnosticsNever;
+
+  /// Tooltip: refresh cache statistics.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh cache statistics'**
+  String get diagnosticsRefreshStats;
+
+  /// Tooltip: rebuild the source cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Re-ingest source cache'**
+  String get diagnosticsReingest;
+
+  /// Debug-only section title for resource counters.
+  ///
+  /// In en, this message translates to:
+  /// **'Resource counters (debug)'**
+  String get diagnosticsResourceCounters;
+
+  /// Tooltip: refresh resource counters.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh counters'**
+  String get diagnosticsRefreshCounters;
+
+  /// Resource counters loading placeholder.
+  ///
+  /// In en, this message translates to:
+  /// **'Loading…'**
+  String get diagnosticsLoading;
+
+  /// Resource counters empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'No counters reported'**
+  String get diagnosticsNoCounters;
 }
 
 class _AppLocalizationsDelegate

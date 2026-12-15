@@ -1232,4 +1232,389 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get sourceSettingsNoCategoriesMatch =>
       'No categories match your search.';
+
+  @override
+  String get cloudSyncTitle => 'Cloud sync';
+
+  @override
+  String get cloudSchemaLegacy =>
+      'Server schema is not reported (an older server). Apply the database migrations to enable device settings backup.';
+
+  @override
+  String cloudSchemaOutdated(int version, int current) {
+    return 'Server schema $version; this app expects $current. Some cloud features are disabled until the server is updated.';
+  }
+
+  @override
+  String cloudSchemaNewer(int version, int current) {
+    return 'Server schema $version is newer than this app ($current). Update the app to use all cloud features.';
+  }
+
+  @override
+  String get cloudEncryptionOffTitle => 'Encryption turned off?';
+
+  @override
+  String get cloudEncryptionOffBody =>
+      'Only continue if you turned end-to-end encryption off yourself in the panel. If you did not, this device will start sending credentials the server can read.';
+
+  @override
+  String get cloudEncryptionOffConfirm => 'I turned it off';
+
+  @override
+  String get cloudNoProfileToSync =>
+      'No profile to sync — create one in the panel.';
+
+  @override
+  String get cloudPairedPrefix => 'Paired — ';
+
+  @override
+  String cloudSyncedSources(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Synced $count sources',
+      one: 'Synced $count source',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get cloudMetadataUpdatedSuffix => ' · metadata updated';
+
+  @override
+  String get cloudCodeCopied => 'Code copied';
+
+  @override
+  String get cloudNoPanelAddress =>
+      'No panel address configured for this server.';
+
+  @override
+  String get cloudOpenLinkFailed =>
+      'Couldn\'t open the link — visit it manually';
+
+  @override
+  String get cloudNoProfileSelected => 'No profile selected.';
+
+  @override
+  String get cloudPanelChangedTitle => 'Panel changed';
+
+  @override
+  String get cloudPanelChangedBody =>
+      'This profile changed on the panel since this device last synced. Pushing will replace those newer changes.';
+
+  @override
+  String get cloudPanelChangedReplace => 'Replace panel profile';
+
+  @override
+  String get cloudPushConfirmTitle => 'Push to panel?';
+
+  @override
+  String cloudPushConfirmBody(String profile) {
+    return 'This replaces the source list, metadata settings, and favorites of the selected profile ($profile) with the ones on this device. Anything in that profile that isn\'t on this device will be removed.';
+  }
+
+  @override
+  String get cloudPushAction => 'Push';
+
+  @override
+  String cloudPushedStatus(int count, String profile) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count sources',
+      one: '$count source',
+    );
+    return 'Pushed $_temp0 · metadata · favorites · progress to $profile.';
+  }
+
+  @override
+  String get cloudProfileFallbackName => 'profile';
+
+  @override
+  String get cloudProfileFallbackThe => 'the profile';
+
+  @override
+  String get cloudServerEnterHttps => 'Enter an https:// address.';
+
+  @override
+  String get cloudServerNoConfig =>
+      'No IPTVS cloud configuration at that address. You can enter the URL and key manually.';
+
+  @override
+  String get cloudServerPanelRequired =>
+      'Enter the panel address — the page where the pairing code is entered.';
+
+  @override
+  String get cloudServerCheckManual =>
+      'Check the address and the publishable key.';
+
+  @override
+  String get cloudServerReadFirst =>
+      'Read the server configuration first, or enter it manually.';
+
+  @override
+  String cloudServerSaveFailed(String error) {
+    return 'Could not save the server: $error';
+  }
+
+  @override
+  String get cloudForgetServerTitle => 'Forget this server?';
+
+  @override
+  String get cloudForgetServerBody =>
+      'This device will be unpaired and its cloud caches removed. Sources, favorites and progress stored on this device stay.';
+
+  @override
+  String get cloudForgetAction => 'Forget';
+
+  @override
+  String get cloudChangeAction => 'Change';
+
+  @override
+  String get cloudRestartRequiredTitle => 'Restart required';
+
+  @override
+  String get cloudRestartRequiredBody =>
+      'The cloud server was saved. Close IPTVS and open it again to use it.';
+
+  @override
+  String get cloudRestartNow => 'Restart now';
+
+  @override
+  String get cloudCloseApp => 'Close app';
+
+  @override
+  String get cloudLater => 'Later';
+
+  @override
+  String cloudServerHost(String host) {
+    return 'Server: $host';
+  }
+
+  @override
+  String cloudSchemaLabel(int version) {
+    return 'Schema $version';
+  }
+
+  @override
+  String get cloudRestartApplyTitle => 'Restart to apply the server';
+
+  @override
+  String get cloudRestartApplyBody =>
+      'The server setting was saved. Close IPTVS and open it again; until then the cloud screen stays off rather than talking to the previous server with the new setting.';
+
+  @override
+  String get cloudConnectServerTitle => 'Connect a cloud server';
+
+  @override
+  String get cloudConnectServerBody =>
+      'Cloud sync needs a server: your own IPTVS cloud or a shared one. Enter its address; if it publishes its configuration, the key is read automatically.';
+
+  @override
+  String get cloudServerAddressLabel => 'Server address';
+
+  @override
+  String get cloudCheckServer => 'Check server';
+
+  @override
+  String cloudServerFound(String host) {
+    return 'Found: $host';
+  }
+
+  @override
+  String get cloudHideManualEntry => 'Hide manual entry';
+
+  @override
+  String get cloudEnterManual => 'Enter the URL and key manually';
+
+  @override
+  String get cloudAnonKeyLabel => 'Publishable (anon) key';
+
+  @override
+  String get cloudAnonKeyHelper =>
+      'Public by design. Never the service_role key.';
+
+  @override
+  String get cloudPanelAddressLabel => 'Panel address';
+
+  @override
+  String get cloudPanelAddressHelper => 'Where the pairing code is entered.';
+
+  @override
+  String get cloudSaveServer => 'Save server';
+
+  @override
+  String get cloudPairDeviceTitle => 'Pair this device';
+
+  @override
+  String get cloudPairInstructions =>
+      'Open the panel on your phone or computer, sign in, and enter this code under Devices:';
+
+  @override
+  String get cloudTapCodeToCopy => 'Tap the code to copy it';
+
+  @override
+  String cloudDeviceWillAppear(String label) {
+    return 'This device will appear as \"$label\". You can give it another name in the panel.';
+  }
+
+  @override
+  String get cloudNewCode => 'New code';
+
+  @override
+  String get cloudUseDifferentServer => 'Use a different server';
+
+  @override
+  String get cloudDevicePaired => 'This device is paired';
+
+  @override
+  String get cloudPairedBody =>
+      'Sync this device with a profile in the panel. Pull replaces the cloud-managed sources, metadata, and favorites here with the profile\'s (sources you added locally are kept). Push sends this device\'s set up, replacing the profile\'s. Newest change wins.';
+
+  @override
+  String get cloudPullNow => 'Pull now';
+
+  @override
+  String get cloudPushToPanel => 'Push to panel';
+
+  @override
+  String get cloudAuthoriseAnotherDevice => 'Authorise another device';
+
+  @override
+  String get cloudUnpairDevice => 'Unpair this device';
+
+  @override
+  String get cloudDeviceAuthorised =>
+      'Device authorised — it will finish pairing on its own.';
+
+  @override
+  String get cloudCryptoOff =>
+      'End-to-end encryption: off (secrets protected by the server\'s access control and TLS).';
+
+  @override
+  String get cloudCryptoReady =>
+      'End-to-end encryption: on — this device is set up and can sync credentials.';
+
+  @override
+  String get cloudCryptoLocked =>
+      'This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device. Until then, Push is disabled and sources without saved credentials need attention.';
+
+  @override
+  String get cloudTurnedOffPurpose => 'I turned encryption off on purpose';
+
+  @override
+  String get cloudErrDowngraded =>
+      'This profile was end-to-end encrypted, but the server now reports it as off (or at an older key). Nothing is being sent in the clear. Open the panel and verify this profile\'s Security settings.';
+
+  @override
+  String get cloudErrLocked =>
+      'This profile is end-to-end encrypted. Open the panel and unlock it to finish setting up this device.';
+
+  @override
+  String get cloudErrNotAllowed => 'Not allowed.';
+
+  @override
+  String get cloudErrGenericServer => 'Cloud sync failed. Please try again.';
+
+  @override
+  String get cloudErrGenericClient =>
+      'Cloud sync failed. Check your connection and try again.';
+
+  @override
+  String get cloudNoProfilesYet =>
+      'No profiles yet — create one in the panel, then pull.';
+
+  @override
+  String get cloudProfileHeading => 'Profile';
+
+  @override
+  String get cloudProfilePickHint => 'Pick which profile this device syncs.';
+
+  @override
+  String get cloudProfileFallbackTitle => 'Profile';
+
+  @override
+  String get connectDeviceTitle => 'Authorise a device';
+
+  @override
+  String get connectDeviceInstructions =>
+      'On the TV, open Cloud sync — it shows a code and a QR code. Point this camera at the QR, or type the eight characters below. This device\'s cloud account authorises the TV; no panel login is needed.';
+
+  @override
+  String connectDeviceCameraUnavailable(String code) {
+    return 'Camera unavailable — enter the code below.\n$code';
+  }
+
+  @override
+  String get connectDeviceOrEnterCode => 'or enter the code';
+
+  @override
+  String get connectDeviceCodeLabel => 'Pairing code';
+
+  @override
+  String get connectDeviceSubmit => 'Authorise this device';
+
+  @override
+  String get connectDeviceErrExpired =>
+      'That code has expired or was already used. Show a fresh one on the TV and try again.';
+
+  @override
+  String get connectDeviceErrNotPaired =>
+      'This device is not paired with a cloud account yet, so it cannot authorise another one.';
+
+  @override
+  String get connectDeviceErrOwnCode =>
+      'That is this device\'s own code. Enter the code shown on the other device.';
+
+  @override
+  String connectDeviceErrGeneric(String error) {
+    return 'Could not authorise the device: $error';
+  }
+
+  @override
+  String get diagnosticsTitle => 'Diagnostics';
+
+  @override
+  String get diagnosticsCopyTooltip => 'Copy';
+
+  @override
+  String get diagnosticsCopied => 'Diagnostics copied';
+
+  @override
+  String get diagnosticsClearTooltip => 'Clear';
+
+  @override
+  String get diagnosticsEmpty => 'No diagnostics yet';
+
+  @override
+  String diagnosticsCacheLine(
+    int channels,
+    int programmes,
+    int media,
+    String lastRefresh,
+    String epg,
+  ) {
+    return 'Cache  $channels channels · $programmes programmes · $media media\nLast refresh: $lastRefresh  EPG: $epg';
+  }
+
+  @override
+  String get diagnosticsNever => 'never';
+
+  @override
+  String get diagnosticsRefreshStats => 'Refresh cache statistics';
+
+  @override
+  String get diagnosticsReingest => 'Re-ingest source cache';
+
+  @override
+  String get diagnosticsResourceCounters => 'Resource counters (debug)';
+
+  @override
+  String get diagnosticsRefreshCounters => 'Refresh counters';
+
+  @override
+  String get diagnosticsLoading => 'Loading…';
+
+  @override
+  String get diagnosticsNoCounters => 'No counters reported';
 }

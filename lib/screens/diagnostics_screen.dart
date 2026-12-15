@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import '../data/diagnostics_log.dart';
 import '../data/app_database.dart';
 import '../data/net.dart';
+import '../l10n/app_localizations.dart';
 import '../player/resource_counters.dart';
 import '../theme.dart';
 
@@ -22,24 +23,25 @@ class DiagnosticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final log = DiagnosticsLog.instance;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Diagnostics'),
+        title: Text(l10n.diagnosticsTitle),
         actions: [
           IconButton(
             autofocus: true,
-            tooltip: 'Copy',
+            tooltip: l10n.diagnosticsCopyTooltip,
             icon: const Icon(Icons.copy_outlined),
             onPressed: () {
               Clipboard.setData(ClipboardData(text: log.asText()));
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Diagnostics copied')),
+                SnackBar(content: Text(l10n.diagnosticsCopied)),
               );
             },
           ),
           IconButton(
-            tooltip: 'Clear',
+            tooltip: l10n.diagnosticsClearTooltip,
             icon: const Icon(Icons.delete_outline),
             onPressed: log.clear,
           ),
@@ -65,10 +67,10 @@ class DiagnosticsScreen extends StatelessWidget {
                 builder: (context, _) {
                   final entries = log.entries.reversed.toList();
                   if (entries.isEmpty) {
-                    return const Center(
+                    return Center(
                       child: Text(
-                        'No diagnostics yet',
-                        style: TextStyle(color: AppColors.textLo),
+                        l10n.diagnosticsEmpty,
+                        style: const TextStyle(color: AppColors.textLo),
                       ),
                     );
                   }
@@ -130,60 +132,66 @@ class _CacheStatsSectionState extends State<_CacheStatsSection> {
   }
 
   @override
-  Widget build(BuildContext context) => FutureBuilder<CacheStats>(
-    future: _future,
-    builder: (context, snapshot) {
-      final stats = snapshot.data;
-      if (stats == null) return const SizedBox.shrink();
-      return Padding(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: AppColors.panel,
-            borderRadius: BorderRadius.circular(AppRadius.tile),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(12),
-            child: Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    'Cache  ${stats.channels} channels · '
-                    '${stats.programmes} programmes · '
-                    '${stats.mediaItems} media\n'
-                    'Last refresh: ${_format(stats.lastChannelRefresh)}  '
-                    'EPG: ${_format(stats.lastEpgRefresh)}',
-                    style: const TextStyle(
-                      color: AppColors.textLo,
-                      fontSize: 12,
-                      height: 1.35,
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return FutureBuilder<CacheStats>(
+      future: _future,
+      builder: (context, snapshot) {
+        final stats = snapshot.data;
+        if (stats == null) return const SizedBox.shrink();
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.panel,
+              borderRadius: BorderRadius.circular(AppRadius.tile),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      l10n.diagnosticsCacheLine(
+                        stats.channels,
+                        stats.programmes,
+                        stats.mediaItems,
+                        _format(l10n, stats.lastChannelRefresh),
+                        _format(l10n, stats.lastEpgRefresh),
+                      ),
+                      style: const TextStyle(
+                        color: AppColors.textLo,
+                        fontSize: 12,
+                        height: 1.35,
+                      ),
                     ),
                   ),
-                ),
-                IconButton(
-                  tooltip: 'Refresh cache statistics',
-                  icon: const Icon(Icons.refresh, size: 20),
-                  onPressed: _refresh,
-                ),
-                if (widget.onReingest != null)
                   IconButton(
-                    tooltip: 'Re-ingest source cache',
-                    icon: const Icon(Icons.sync, size: 20),
-                    onPressed: () async {
-                      await widget.onReingest!();
-                      if (mounted) _refresh();
-                    },
+                    tooltip: l10n.diagnosticsRefreshStats,
+                    icon: const Icon(Icons.refresh, size: 20),
+                    onPressed: _refresh,
                   ),
-              ],
+                  if (widget.onReingest != null)
+                    IconButton(
+                      tooltip: l10n.diagnosticsReingest,
+                      icon: const Icon(Icons.sync, size: 20),
+                      onPressed: () async {
+                        await widget.onReingest!();
+                        if (mounted) _refresh();
+                      },
+                    ),
+                ],
+              ),
             ),
           ),
-        ),
-      );
-    },
-  );
+        );
+      },
+    );
+  }
 
-  String _format(DateTime? value) =>
-      value == null ? 'never' : '${value.toLocal()}'.split('.').first;
+  String _format(AppLocalizations l10n, DateTime? value) => value == null
+      ? l10n.diagnosticsNever
+      : '${value.toLocal()}'.split('.').first;
 }
 
 /// Debug-only tile showing the live [ResourceCounters.snapshot] — Dart-side
@@ -207,6 +215,7 @@ class _ResourceCountersSectionState extends State<_ResourceCountersSection> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
       child: DecoratedBox(
@@ -221,16 +230,16 @@ class _ResourceCountersSectionState extends State<_ResourceCountersSection> {
             children: [
               Row(
                 children: [
-                  const Text(
-                    'Resource counters (debug)',
-                    style: TextStyle(
+                  Text(
+                    l10n.diagnosticsResourceCounters,
+                    style: const TextStyle(
                       color: AppColors.textHi,
                       fontWeight: FontWeight.w600,
                     ),
                   ),
                   const Spacer(),
                   IconButton(
-                    tooltip: 'Refresh counters',
+                    tooltip: l10n.diagnosticsRefreshCounters,
                     icon: const Icon(Icons.refresh, size: 20),
                     onPressed: _refresh,
                   ),
@@ -241,20 +250,26 @@ class _ResourceCountersSectionState extends State<_ResourceCountersSection> {
                 builder: (context, snapshot) {
                   final counters = snapshot.data;
                   if (counters == null) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'Loading…',
-                        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                        l10n.diagnosticsLoading,
+                        style: const TextStyle(
+                          color: AppColors.textLo,
+                          fontSize: 12,
+                        ),
                       ),
                     );
                   }
                   if (counters.isEmpty) {
-                    return const Padding(
-                      padding: EdgeInsets.symmetric(vertical: 8),
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 8),
                       child: Text(
-                        'No counters reported',
-                        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                        l10n.diagnosticsNoCounters,
+                        style: const TextStyle(
+                          color: AppColors.textLo,
+                          fontSize: 12,
+                        ),
                       ),
                     );
                   }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/cloud_config.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/connect_device_screen.dart';
 
 void main() {
@@ -37,6 +38,8 @@ void main() {
       final results = <bool?>[];
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => TextButton(
               onPressed: () async {
@@ -70,6 +73,8 @@ void main() {
       var claimed = false;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: ConnectDeviceScreen(
             onClaim: (code) async {
               claimed = true;
@@ -86,6 +91,29 @@ void main() {
       // The screen stays put: a failed claim must not pop the route.
       expect(find.text('Authorise this device'), findsOneWidget);
       expect(claimed, isTrue);
+    }, variant: desktop);
+
+    testWidgets('the screen is translated in Russian', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ru'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: ConnectDeviceScreen(
+            onClaim: (code) async {
+              throw Exception('invalid or expired code');
+            },
+          ),
+        ),
+      );
+      await tester.enterText(find.byType(TextField), 'ABCD2345');
+      await tester.tap(find.text('Авторизовать это устройство'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.textContaining('Этот код истёк или уже использован'),
+        findsOneWidget,
+      );
     }, variant: desktop);
   });
 }
