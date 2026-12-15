@@ -588,4 +588,47 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get profileMenuCloudSync => 'Cloud sync';
+
+  @override
+  String get pinTitleSet => 'Set a PIN';
+
+  @override
+  String get pinTitleConfirm => 'Confirm the PIN';
+
+  @override
+  String get pinWrong => 'Wrong PIN. Try again.';
+
+  @override
+  String get pinMismatch => 'Those did not match. Start again.';
+
+  @override
+  String get pinUnreadable =>
+      'This profile’s PIN was set by a newer version of the app. Update to open it.';
+
+  @override
+  String pinCooling(int seconds) {
+    return 'Too many attempts. Try again in $seconds s.';
+  }
+
+  @override
+  String get pinEnterPrompt => 'Enter the PIN for this profile.';
+
+  @override
+  String pinChoosePrompt(int digits, String name) {
+    return 'Choose a $digits-digit PIN for “$name”.';
+  }
+
+  @override
+  String get pinConfirmPrompt => 'Enter it once more to confirm.';
+
+  @override
+  String get pinTypeKeyboard => 'Type the digits on your keyboard.';
+
+  @override
+  String pinDigitsEntered(int filled, int total) {
+    return '$filled of $total digits entered';
+  }
+
+  @override
+  String get pinBackspace => 'Delete';
 }

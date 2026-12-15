@@ -25,7 +25,8 @@ each release's notes also appear on GitHub Releases. New work lands under
   the Proxy server dialog; Help & about (intro/fork paragraphs, every link card and its semantics
   label, the update track/pick-update/return-to-release cards); the profile picker ("Who's
   watching?", hints, manage mode, create/delete/switch dialogs with ICU plural, PIN menu) and the
-  avatar menu's items; plus every update prompt/dialog/snackbar (`update_flow.dart`,
+  avatar menu's items; the profile PIN dialog (`pin_entry.dart` — prompts, errors, cooldown, keypad
+  accessibility labels); plus every update prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
 

@@ -582,4 +582,47 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get profileMenuCloudSync => 'Облачная синхронизация';
+
+  @override
+  String get pinTitleSet => 'Задайте PIN';
+
+  @override
+  String get pinTitleConfirm => 'Подтвердите PIN';
+
+  @override
+  String get pinWrong => 'Неверный PIN. Попробуйте ещё раз.';
+
+  @override
+  String get pinMismatch => 'PIN-коды не совпали. Начните заново.';
+
+  @override
+  String get pinUnreadable =>
+      'PIN этого профиля задан более новой версией приложения. Обновитесь, чтобы открыть его.';
+
+  @override
+  String pinCooling(int seconds) {
+    return 'Слишком много попыток. Повторите через $seconds с.';
+  }
+
+  @override
+  String get pinEnterPrompt => 'Введите PIN этого профиля.';
+
+  @override
+  String pinChoosePrompt(int digits, String name) {
+    return 'Придумайте $digits-значный PIN для «$name».';
+  }
+
+  @override
+  String get pinConfirmPrompt => 'Введите его ещё раз для подтверждения.';
+
+  @override
+  String get pinTypeKeyboard => 'Введите цифры с клавиатуры.';
+
+  @override
+  String pinDigitsEntered(int filled, int total) {
+    return 'Введено цифр: $filled из $total';
+  }
+
+  @override
+  String get pinBackspace => 'Стереть';
 }

@@ -195,5 +195,18 @@
   "profileSwitchMetadataUnchanged": "без изменений",
   "profileSwitchButton": "Переключить профиль",
   "profileMenuChange": "Сменить профиль",
-  "profileMenuCloudSync": "Облачная синхронизация"
+  "profileMenuCloudSync": "Облачная синхронизация",
+
+  "pinTitleSet": "Задайте PIN",
+  "pinTitleConfirm": "Подтвердите PIN",
+  "pinWrong": "Неверный PIN. Попробуйте ещё раз.",
+  "pinMismatch": "PIN-коды не совпали. Начните заново.",
+  "pinUnreadable": "PIN этого профиля задан более новой версией приложения. Обновитесь, чтобы открыть его.",
+  "pinCooling": "Слишком много попыток. Повторите через {seconds} с.",
+  "pinEnterPrompt": "Введите PIN этого профиля.",
+  "pinChoosePrompt": "Придумайте {digits}-значный PIN для «{name}».",
+  "pinConfirmPrompt": "Введите его ещё раз для подтверждения.",
+  "pinTypeKeyboard": "Введите цифры с клавиатуры.",
+  "pinDigitsEntered": "Введено цифр: {filled} из {total}",
+  "pinBackspace": "Стереть"
 }

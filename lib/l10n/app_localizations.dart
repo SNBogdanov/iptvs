@@ -1088,6 +1088,78 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Cloud sync'**
   String get profileMenuCloudSync;
+
+  /// Profile PIN dialog title: choosing a new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a PIN'**
+  String get pinTitleSet;
+
+  /// Profile PIN dialog title: re-entering the new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm the PIN'**
+  String get pinTitleConfirm;
+
+  /// Profile PIN dialog error after a wrong PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Wrong PIN. Try again.'**
+  String get pinWrong;
+
+  /// Profile PIN dialog error when the two new PIN entries differ.
+  ///
+  /// In en, this message translates to:
+  /// **'Those did not match. Start again.'**
+  String get pinMismatch;
+
+  /// Profile PIN dialog message when the stored verifier cannot be parsed.
+  ///
+  /// In en, this message translates to:
+  /// **'This profile’s PIN was set by a newer version of the app. Update to open it.'**
+  String get pinUnreadable;
+
+  /// Profile PIN dialog message during the lockout cooldown.
+  ///
+  /// In en, this message translates to:
+  /// **'Too many attempts. Try again in {seconds} s.'**
+  String pinCooling(int seconds);
+
+  /// Profile PIN dialog message when unlocking a profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the PIN for this profile.'**
+  String get pinEnterPrompt;
+
+  /// Profile PIN dialog message when setting a new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a {digits}-digit PIN for “{name}”.'**
+  String pinChoosePrompt(int digits, String name);
+
+  /// Profile PIN dialog message when re-entering the new PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter it once more to confirm.'**
+  String get pinConfirmPrompt;
+
+  /// Profile PIN dialog hint on desktop where no on-screen keypad is drawn.
+  ///
+  /// In en, this message translates to:
+  /// **'Type the digits on your keyboard.'**
+  String get pinTypeKeyboard;
+
+  /// Accessibility label of the PIN dots.
+  ///
+  /// In en, this message translates to:
+  /// **'{filled} of {total} digits entered'**
+  String pinDigitsEntered(int filled, int total);
+
+  /// Accessibility label of the backspace key on the PIN keypad.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get pinBackspace;
 }
 
 class _AppLocalizationsDelegate

@@ -15,6 +15,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:iptvs/data/device_class.dart' show debugIsTelevision;
 import 'package:iptvs/data/profile_pin.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/widgets/pin_entry.dart';
 
 void main() {
@@ -64,10 +65,14 @@ void main() {
   Future<bool? Function()> pumpUnlock(
     WidgetTester tester, {
     required String verifier,
+    Locale? locale,
   }) async {
     bool? result;
     await tester.pumpWidget(
       MaterialApp(
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
             builder: (ctx) => TextButton(
@@ -392,6 +397,8 @@ void main() {
       String? chosen;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: Builder(
               builder: (ctx) => TextButton(
@@ -418,6 +425,22 @@ void main() {
       await tapPin(tester, '4821');
       await tapPin(tester, '4821');
       expect(chosen, '4821');
+    });
+  });
+
+  testWidgets('the dialog renders in Russian under the ru locale', (
+    tester,
+  ) async {
+    await asPlatform(TargetPlatform.android, () async {
+      await pumpUnlock(
+        tester,
+        verifier: hashProfilePin('4821'),
+        locale: const Locale('ru'),
+      );
+      expect(find.text('Введите PIN этого профиля.'), findsOneWidget);
+      expect(find.text('Отмена'), findsOneWidget);
+      await tapPin(tester, '1111');
+      expect(find.text('Неверный PIN. Попробуйте ещё раз.'), findsOneWidget);
     });
   });
 }

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 
 import '../data/device_class.dart';
 import '../data/profile_pin.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import 'focusable_card.dart';
 
@@ -224,7 +225,7 @@ class _PinDialogState extends State<_PinDialog> {
           _error = null;
           _startCooldownTicker();
         } else {
-          _error = 'Wrong PIN. Try again.';
+          _error = AppLocalizations.of(context).pinWrong;
         }
       });
       return;
@@ -245,7 +246,7 @@ class _PinDialogState extends State<_PinDialog> {
     setState(() {
       _firstEntry = null;
       _entry = '';
-      _error = 'Those did not match. Start again.';
+      _error = AppLocalizations.of(context).pinMismatch;
     });
   }
 
@@ -297,27 +298,24 @@ class _PinDialogState extends State<_PinDialog> {
 
   static String? _digitFor(LogicalKeyboardKey key) => _digits[key];
 
-  String get _title => widget.unlocking
+  String _title(AppLocalizations l10n) => widget.unlocking
       ? widget.profileName
       : _firstEntry == null
-      ? 'Set a PIN'
-      : 'Confirm the PIN';
+      ? l10n.pinTitleSet
+      : l10n.pinTitleConfirm;
 
-  String get _message {
-    if (_unreadable) {
-      return 'This profile’s PIN was set by a newer version of the app. '
-          'Update to open it.';
-    }
-    if (_cooling) return 'Too many attempts. Try again in $_secondsLeft s.';
-    if (widget.unlocking) return 'Enter the PIN for this profile.';
+  String _message(AppLocalizations l10n) {
+    if (_unreadable) return l10n.pinUnreadable;
+    if (_cooling) return l10n.pinCooling(_secondsLeft);
+    if (widget.unlocking) return l10n.pinEnterPrompt;
     return _firstEntry == null
-        ? 'Choose a $kProfilePinLength-digit PIN for '
-              '“${widget.profileName}”.'
-        : 'Enter it once more to confirm.';
+        ? l10n.pinChoosePrompt(kProfilePinLength, widget.profileName)
+        : l10n.pinConfirmPrompt;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // Two different questions. `keypad` is "does this platform type or tap?",
     // which decides who holds focus; `padDrawn` is "is there actually a pad on
     // screen?", which an unreadable verifier turns off.
@@ -351,7 +349,11 @@ class _PinDialogState extends State<_PinDialog> {
       ),
       titlePadding: EdgeInsets.fromLTRB(24, short ? 12 : 20, 24, 0),
       contentPadding: EdgeInsets.fromLTRB(24, short ? 8 : 16, 24, 0),
-      title: Text(_title, maxLines: 2, overflow: TextOverflow.ellipsis),
+      title: Text(
+        _title(l10n),
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
       content: Focus(
         // Holds focus itself when there is no pad to hold it, and on a **touch**
         // pad surface, where the cursor would be a lie (see [hiddenFocus]).
@@ -367,7 +369,7 @@ class _PinDialogState extends State<_PinDialog> {
             children: [
               if (!short) ...[
                 Text(
-                  _message,
+                  _message(l10n),
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     fontSize: 13,
@@ -388,7 +390,7 @@ class _PinDialogState extends State<_PinDialog> {
               if (short && (_cooling || _unreadable)) ...[
                 const SizedBox(height: 8),
                 Text(
-                  _message,
+                  _message(l10n),
                   textAlign: TextAlign.center,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -430,12 +432,15 @@ class _PinDialogState extends State<_PinDialog> {
                     ),
                   )
                 else
-                  const Text(
-                    'Type the digits on your keyboard.',
+                  Text(
+                    l10n.pinTypeKeyboard,
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: TextStyle(fontSize: 12, color: AppColors.textLo),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textLo,
+                    ),
                   ),
               ],
             ],
@@ -453,7 +458,7 @@ class _PinDialogState extends State<_PinDialog> {
           // which is the only input it has there.
           autofocus: keypad && !padDrawn,
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
       ],
     );
@@ -480,7 +485,9 @@ class _PinDots extends StatelessWidget {
         : AppColors.accent;
     return Semantics(
       // The count, never the digits: this label is read aloud.
-      label: '$filled of $kProfilePinLength digits entered',
+      label: AppLocalizations.of(
+        context,
+      ).pinDigitsEntered(filled, kProfilePinLength),
       excludeSemantics: true,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -524,7 +531,13 @@ class _Keypad extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget key(String label, {VoidCallback? onTap, Widget? child}) => SizedBox(
+    final l10n = AppLocalizations.of(context);
+    Widget key(
+      String label, {
+      VoidCallback? onTap,
+      Widget? child,
+      String? semanticsLabel,
+    }) => SizedBox(
       width: 68,
       height: 52,
       child: FocusableCard(
@@ -532,7 +545,7 @@ class _Keypad extends StatelessWidget {
         // scroll a focused key into.
         scrollOnFocus: false,
         autofocus: cursorOnPad && label == '1',
-        semanticsLabel: label,
+        semanticsLabel: semanticsLabel ?? label,
         onTap: enabled ? (onTap ?? () => onDigit(label)) : () {},
         child: Center(
           child:
@@ -577,6 +590,7 @@ class _Keypad extends StatelessWidget {
           key('0'),
           key(
             'Delete',
+            semanticsLabel: l10n.pinBackspace,
             onTap: onBackspace,
             child: Icon(
               Icons.backspace_outlined,

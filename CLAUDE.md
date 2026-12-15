@@ -124,7 +124,8 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   assertions keep working; a widget test that pumps a screen using `AppLocalizations` must include
   `localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales:
   AppLocalizations.supportedLocales` in its `MaterialApp` (see `test/settings_screen_test.dart`).
-- **Settings, Help & about, the profile picker and the update flow are migrated.** Settings: all
+- **Settings, Help & about, the profile picker, the PIN dialog and the update flow are migrated.**
+  Settings: all
   tiles + the Proxy server dialog; its enum labels (`NextVideoPlayedBehavior.label` /
   `ProxyMode.label` / `DoubleTapAction.label` / `StreamKind.label` / `VodCardOrientation.label`)
   are mapped to localized ARB strings in the screen, since the enums are shared with logic and
@@ -136,11 +137,14 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   read from `UpdateTrack.displayName`. Profile picker (`profile_pick_screen.dart`) +
   `profile_avatar.dart` (avatar menu items and tooltip); the pure `profileSelectionHint` now takes
   the `AppLocalizations`, and the switch-profile body is one ICU-plural message
-  (`profileSwitchSummary`). Update flow (`lib/screens/update_flow.dart`): every prompt, progress
+  (`profileSwitchSummary`). Profile PIN dialog (`lib/widgets/pin_entry.dart`): `_title`/`_message`
+  take the `AppLocalizations`, the dots' semantics label and the backspace key label follow the
+  locale. Update flow (`lib/screens/update_flow.dart`): every prompt, progress
   dialog, permission dialog and snackbar, including the pure `developmentReleaseDialogText`, which
   takes the `AppLocalizations`. The widget tests that pump these screens/dialogs
-  (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `update_dialog_test`,
-  `route_autofocus_test`) install the localization delegates in their `MaterialApp`.
+  (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
+  `update_dialog_test`, `route_autofocus_test`) install the localization delegates in their
+  `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 
