@@ -2532,5 +2532,196 @@
   "mediaNoEpisodes": "No episodes found",
   "@mediaNoEpisodes": {
     "description": "Series browser empty state for episodes."
+  },
+
+  "categoriesFavoritesAllSources": "Favorites · All sources",
+  "@categoriesFavoritesAllSources": {
+    "description": "Cross-source Favorites category/pseudo-row title."
+  },
+  "categoriesMultiMore": "{first} + {more} more",
+  "@categoriesMultiMore": {
+    "description": "Multi-category title when more than two categories are selected.",
+    "placeholders": {
+      "first": { "type": "String" },
+      "more": { "type": "int" }
+    }
+  },
+  "appBarLastChannel": "Last channel",
+  "@appBarLastChannel": {
+    "description": "Channel-list AppBar action: zap back to the previously played channel."
+  },
+  "appBarHelp": "Help",
+  "@appBarHelp": {
+    "description": "Channel-list AppBar action label: Help & about."
+  },
+  "appBarRefresh": "Refresh",
+  "@appBarRefresh": {
+    "description": "Channel-list AppBar action label: reload from the source."
+  },
+  "refreshFromSource": "Refresh from source",
+  "@refreshFromSource": {
+    "description": "Tooltip of the channel-list Refresh action."
+  },
+  "pressBackAgainToExit": "Press Back again to exit",
+  "@pressBackAgainToExit": {
+    "description": "Snackbar on first Back press at the root screen."
+  },
+  "playbackErrorPlay": "Could not play: {error}",
+  "@playbackErrorPlay": {
+    "description": "Snackbar when starting playback fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "playbackErrorCatchup": "Could not play catch-up: {error}",
+  "@playbackErrorCatchup": {
+    "description": "Snackbar when starting catch-up playback fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "playbackErrorOpen": "Could not open: {error}",
+  "@playbackErrorOpen": {
+    "description": "Snackbar when opening media details fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "catchupNoGuideCached": "No catch-up guide cached for this channel yet",
+  "@catchupNoGuideCached": {
+    "description": "Snackbar when opening catch-up with no cached programmes."
+  },
+  "liveChannelsCount": "{count} channels",
+  "@liveChannelsCount": {
+    "description": "Live list status: number of channels shown (count is pre-formatted).",
+    "placeholders": {
+      "count": { "type": "String" }
+    }
+  },
+  "liveStatusCachedSynced": " · cached, synced {ago}",
+  "@liveStatusCachedSynced": {
+    "description": "Status suffix: shown from cache, last synced at {ago}.",
+    "placeholders": {
+      "ago": { "type": "String" }
+    }
+  },
+  "liveStatusSynced": " · synced {ago}",
+  "@liveStatusSynced": {
+    "description": "Status suffix: last synced at {ago}.",
+    "placeholders": {
+      "ago": { "type": "String" }
+    }
+  },
+  "liveStatusUpdatingGuide": " · updating guide…",
+  "@liveStatusUpdatingGuide": {
+    "description": "Live list status suffix: EPG is refreshing."
+  },
+  "liveStatusGuideUnavailable": " · guide unavailable",
+  "@liveStatusGuideUnavailable": {
+    "description": "Live list status suffix: EPG refresh failed."
+  },
+  "mediaNounMovies": "movies",
+  "@mediaNounMovies": {
+    "description": "Lower-case noun used inside media status sentences."
+  },
+  "mediaNounSeries": "series",
+  "@mediaNounSeries": {
+    "description": "Lower-case noun used inside media status sentences."
+  },
+  "mediaStatusFound": "Found {count} {noun}",
+  "@mediaStatusFound": {
+    "description": "Media status while searching: number of hits.",
+    "placeholders": {
+      "count": { "type": "String" },
+      "noun": { "type": "String" }
+    }
+  },
+  "mediaStatusShowingOf": "Showing {count} of {total} {noun}",
+  "@mediaStatusShowingOf": {
+    "description": "Media status: shown items out of the loaded total.",
+    "placeholders": {
+      "count": { "type": "String" },
+      "total": { "type": "String" },
+      "noun": { "type": "String" }
+    }
+  },
+  "mediaStatusShowing": "Showing {count} {noun}",
+  "@mediaStatusShowing": {
+    "description": "Media status: number of items shown.",
+    "placeholders": {
+      "count": { "type": "String" },
+      "noun": { "type": "String" }
+    }
+  },
+  "mediaStatusInFavorites": " in Favorites",
+  "@mediaStatusInFavorites": {
+    "description": "Media status suffix: category is Favorites."
+  },
+  "mediaStatusInCategory": " in {category}",
+  "@mediaStatusInCategory": {
+    "description": "Media status suffix: named category.",
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "mediaStatusWatchedHidden": " · watched hidden",
+  "@mediaStatusWatchedHidden": {
+    "description": "Media status suffix: watched titles are hidden."
+  },
+  "mediaStatusPages": " · pages {loaded}/{total}",
+  "@mediaStatusPages": {
+    "description": "Media status suffix: explicit TV paging position.",
+    "placeholders": {
+      "loaded": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "mediaSearchingProvider": "Searching provider...",
+  "@mediaSearchingProvider": {
+    "description": "Media status while a provider search runs."
+  },
+  "mediaRefreshingProgress": "Refreshing metadata {done}/{total} · press stop to cancel",
+  "@mediaRefreshingProgress": {
+    "description": "Media status while metadata enrichment runs with progress.",
+    "placeholders": {
+      "done": { "type": "String" },
+      "total": { "type": "String" }
+    }
+  },
+  "mediaRefreshing": "Refreshing metadata · press stop to cancel",
+  "@mediaRefreshing": {
+    "description": "Media status while metadata enrichment runs."
+  },
+  "mediaCancelMetadataRefresh": "Cancel metadata refresh",
+  "@mediaCancelMetadataRefresh": {
+    "description": "Tooltip: stop metadata enrichment."
+  },
+  "mediaRefreshDisplayedMetadata": "Refresh displayed metadata",
+  "@mediaRefreshDisplayedMetadata": {
+    "description": "Tooltip: enrich displayed items."
+  },
+  "mediaJumpToFirstUnwatched": "Jump to first unwatched",
+  "@mediaJumpToFirstUnwatched": {
+    "description": "Tooltip: jump to the first unwatched movie."
+  },
+  "mediaShowWatchedMovies": "Show watched movies",
+  "@mediaShowWatchedMovies": {
+    "description": "Tooltip: reveal watched movies."
+  },
+  "mediaHideWatchedMovies": "Hide watched movies",
+  "@mediaHideWatchedMovies": {
+    "description": "Tooltip: hide watched movies."
+  },
+  "searchChannels": "Search channels",
+  "@searchChannels": {
+    "description": "Search field hint on the live tab."
+  },
+  "searchMovies": "Search movies",
+  "@searchMovies": {
+    "description": "Search field hint on the movies tab."
+  },
+  "searchSeries": "Search series",
+  "@searchSeries": {
+    "description": "Search field hint on the series tab."
   }
 }

@@ -172,7 +172,13 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   Continue-watching rail (remove snackbar/Undo, header, remove button, subtitle/semantics),
   movies/series error and empty states (incl. hide-watched), details sheet (source title,
   Play/Resume/From start, metadata status/relative time, seasons/episodes browser states) and
-  the grid/list semantics suffixes. The widget tests that pump these screens/dialogs
+  the grid/list semantics suffixes. Channel list screen (`channel_list_screen.dart`): AppBar
+  actions and tooltips, Back-to-exit snackbar, Favorites / Favorites · All sources / multi-select
+  category titles (`categoriesFavoritesAllSources`, `categoriesMultiMore`), live and media status
+  lines (reusing `mediaJustNow`/`media*` relative time), empty-watch snackbar, playback/catch-up/
+  open error snackbars, search hints, toolbar tooltips and the zap catalog's quick-list
+  categories. Helpers that run outside build (status lines, zap range labels) read the
+  localizations through the State's `_l10n` getter. The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization

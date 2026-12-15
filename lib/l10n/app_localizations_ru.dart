@@ -1997,4 +1997,141 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get mediaNoEpisodes => 'Серии не найдены';
+
+  @override
+  String get categoriesFavoritesAllSources => 'Избранное · все источники';
+
+  @override
+  String categoriesMultiMore(String first, int more) {
+    return '$first + ещё $more';
+  }
+
+  @override
+  String get appBarLastChannel => 'Последний канал';
+
+  @override
+  String get appBarHelp => 'Справка';
+
+  @override
+  String get appBarRefresh => 'Обновить';
+
+  @override
+  String get refreshFromSource => 'Обновить из источника';
+
+  @override
+  String get pressBackAgainToExit => 'Нажмите «Назад» ещё раз для выхода';
+
+  @override
+  String playbackErrorPlay(String error) {
+    return 'Не удалось воспроизвести: $error';
+  }
+
+  @override
+  String playbackErrorCatchup(String error) {
+    return 'Не удалось воспроизвести архив: $error';
+  }
+
+  @override
+  String playbackErrorOpen(String error) {
+    return 'Не удалось открыть: $error';
+  }
+
+  @override
+  String get catchupNoGuideCached =>
+      'Для этого канала пока нет сохранённого телегида для архива';
+
+  @override
+  String liveChannelsCount(String count) {
+    return '$count каналов';
+  }
+
+  @override
+  String liveStatusCachedSynced(String ago) {
+    return ' · из кэша, синхр. $ago';
+  }
+
+  @override
+  String liveStatusSynced(String ago) {
+    return ' · синхр. $ago';
+  }
+
+  @override
+  String get liveStatusUpdatingGuide => ' · обновление телегида…';
+
+  @override
+  String get liveStatusGuideUnavailable => ' · телегид недоступен';
+
+  @override
+  String get mediaNounMovies => 'фильмов';
+
+  @override
+  String get mediaNounSeries => 'сериалов';
+
+  @override
+  String mediaStatusFound(String count, String noun) {
+    return 'Найдено $count $noun';
+  }
+
+  @override
+  String mediaStatusShowingOf(String count, String total, String noun) {
+    return 'Показано $count из $total $noun';
+  }
+
+  @override
+  String mediaStatusShowing(String count, String noun) {
+    return 'Показано $count $noun';
+  }
+
+  @override
+  String get mediaStatusInFavorites => ' · избранное';
+
+  @override
+  String mediaStatusInCategory(String category) {
+    return ' · $category';
+  }
+
+  @override
+  String get mediaStatusWatchedHidden => ' · просмотренные скрыты';
+
+  @override
+  String mediaStatusPages(int loaded, int total) {
+    return ' · стр. $loaded/$total';
+  }
+
+  @override
+  String get mediaSearchingProvider => 'Поиск у провайдера...';
+
+  @override
+  String mediaRefreshingProgress(String done, String total) {
+    return 'Обновление метаданных $done/$total · нажмите стоп для отмены';
+  }
+
+  @override
+  String get mediaRefreshing =>
+      'Обновление метаданных · нажмите стоп для отмены';
+
+  @override
+  String get mediaCancelMetadataRefresh => 'Отменить обновление метаданных';
+
+  @override
+  String get mediaRefreshDisplayedMetadata =>
+      'Обновить метаданные отображённых';
+
+  @override
+  String get mediaJumpToFirstUnwatched => 'К первому непросмотренному';
+
+  @override
+  String get mediaShowWatchedMovies => 'Показать просмотренные фильмы';
+
+  @override
+  String get mediaHideWatchedMovies => 'Скрыть просмотренные фильмы';
+
+  @override
+  String get searchChannels => 'Поиск каналов';
+
+  @override
+  String get searchMovies => 'Поиск фильмов';
+
+  @override
+  String get searchSeries => 'Поиск сериалов';
 }

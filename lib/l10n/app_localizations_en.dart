@@ -1991,4 +1991,139 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get mediaNoEpisodes => 'No episodes found';
+
+  @override
+  String get categoriesFavoritesAllSources => 'Favorites · All sources';
+
+  @override
+  String categoriesMultiMore(String first, int more) {
+    return '$first + $more more';
+  }
+
+  @override
+  String get appBarLastChannel => 'Last channel';
+
+  @override
+  String get appBarHelp => 'Help';
+
+  @override
+  String get appBarRefresh => 'Refresh';
+
+  @override
+  String get refreshFromSource => 'Refresh from source';
+
+  @override
+  String get pressBackAgainToExit => 'Press Back again to exit';
+
+  @override
+  String playbackErrorPlay(String error) {
+    return 'Could not play: $error';
+  }
+
+  @override
+  String playbackErrorCatchup(String error) {
+    return 'Could not play catch-up: $error';
+  }
+
+  @override
+  String playbackErrorOpen(String error) {
+    return 'Could not open: $error';
+  }
+
+  @override
+  String get catchupNoGuideCached =>
+      'No catch-up guide cached for this channel yet';
+
+  @override
+  String liveChannelsCount(String count) {
+    return '$count channels';
+  }
+
+  @override
+  String liveStatusCachedSynced(String ago) {
+    return ' · cached, synced $ago';
+  }
+
+  @override
+  String liveStatusSynced(String ago) {
+    return ' · synced $ago';
+  }
+
+  @override
+  String get liveStatusUpdatingGuide => ' · updating guide…';
+
+  @override
+  String get liveStatusGuideUnavailable => ' · guide unavailable';
+
+  @override
+  String get mediaNounMovies => 'movies';
+
+  @override
+  String get mediaNounSeries => 'series';
+
+  @override
+  String mediaStatusFound(String count, String noun) {
+    return 'Found $count $noun';
+  }
+
+  @override
+  String mediaStatusShowingOf(String count, String total, String noun) {
+    return 'Showing $count of $total $noun';
+  }
+
+  @override
+  String mediaStatusShowing(String count, String noun) {
+    return 'Showing $count $noun';
+  }
+
+  @override
+  String get mediaStatusInFavorites => ' in Favorites';
+
+  @override
+  String mediaStatusInCategory(String category) {
+    return ' in $category';
+  }
+
+  @override
+  String get mediaStatusWatchedHidden => ' · watched hidden';
+
+  @override
+  String mediaStatusPages(int loaded, int total) {
+    return ' · pages $loaded/$total';
+  }
+
+  @override
+  String get mediaSearchingProvider => 'Searching provider...';
+
+  @override
+  String mediaRefreshingProgress(String done, String total) {
+    return 'Refreshing metadata $done/$total · press stop to cancel';
+  }
+
+  @override
+  String get mediaRefreshing => 'Refreshing metadata · press stop to cancel';
+
+  @override
+  String get mediaCancelMetadataRefresh => 'Cancel metadata refresh';
+
+  @override
+  String get mediaRefreshDisplayedMetadata => 'Refresh displayed metadata';
+
+  @override
+  String get mediaJumpToFirstUnwatched => 'Jump to first unwatched';
+
+  @override
+  String get mediaShowWatchedMovies => 'Show watched movies';
+
+  @override
+  String get mediaHideWatchedMovies => 'Hide watched movies';
+
+  @override
+  String get searchChannels => 'Search channels';
+
+  @override
+  String get searchMovies => 'Search movies';
+
+  @override
+  String get searchSeries => 'Search series';
 }

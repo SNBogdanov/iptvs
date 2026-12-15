@@ -18,6 +18,7 @@ import '../data/net.dart';
 import '../data/source_refresh_store.dart';
 import '../data/source_store.dart';
 import '../data/vod_card_orientation.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/refresh_interval.dart';
 import '../sources/source.dart';
 import '../sources/source_config.dart';
@@ -473,6 +474,10 @@ class ChannelListScreen extends StatefulWidget {
 class _ChannelListScreenState extends State<ChannelListScreen>
     with WidgetsBindingObserver {
   final _searchController = TextEditingController();
+
+  /// Strings for helpers/getters that run outside a build method while this
+  /// screen is mounted (status lines, zap range labels, snackbars).
+  AppLocalizations get _l10n => AppLocalizations.of(context);
 
   ContentKind _tab = ContentKind.live;
 
@@ -1711,7 +1716,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     final visible = _visibleMedia(kind);
     final target = firstUnwatchedMedia(visible, controller.resumeProgress);
     if (target == null) {
-      _showSnack('No unwatched movies');
+      _showSnack(_l10n.mediaNoUnwatchedMovies);
       return;
     }
     final index = visible.indexWhere((item) => item.id == target.id);
@@ -2157,12 +2162,14 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // identical, and a duplicate entry is just noise on a remote.
     final hasForeign = _hasForeignFavorites;
     if (!hasOwn && !hasForeign) return cats;
+    final l10n = _l10n;
     return [
-      if (hasOwn) const Category(id: kFavoritesCategoryId, title: 'Favorites'),
+      if (hasOwn)
+        Category(id: kFavoritesCategoryId, title: l10n.categoriesFavorites),
       if (hasForeign)
-        const Category(
+        Category(
           id: kAllSourcesFavoritesCategoryId,
-          title: 'Favorites · All sources',
+          title: l10n.categoriesFavoritesAllSources,
         ),
       ...cats,
     ];
@@ -2172,7 +2179,11 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     final cats = _visibleMediaCategories(kind);
     if (_favoriteIds(kind).isEmpty) return cats;
     return [
-      MediaCategory(id: kFavoritesCategoryId, title: 'Favorites', kind: kind),
+      MediaCategory(
+        id: kFavoritesCategoryId,
+        title: _l10n.categoriesFavorites,
+        kind: kind,
+      ),
       ...cats,
     ];
   }
@@ -2612,7 +2623,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           ],
           index: index,
           categoryId: '',
-          label: 'Favorites · All sources',
+          label: _l10n.categoriesFavoritesAllSources,
         );
       }
     }
@@ -2682,7 +2693,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// and leave no row for the categories the session is walking.
   ({String id, String label}) get _liveRangeIdentity {
     if (_categoryId == kAllSourcesFavoritesCategoryId) {
-      return (id: '', label: 'Favorites · All sources');
+      return (id: '', label: _l10n.categoriesFavoritesAllSources);
     }
     final union = _liveFilterIds.length >= 2;
     final id = union
@@ -2701,20 +2712,20 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         if (_liveFilterIds.contains(category.id)) category.title,
     ];
     if (titles.length <= 2) return titles.join(' + ');
-    return '${titles.first} + ${titles.length - 1} more';
+    return _l10n.categoriesMultiMore(titles.first, titles.length - 1);
   }
 
   /// Display title for a live category id, `''` meaning "All channels" — the
   /// same wording the sidebar's first row uses.
   String _categoryTitleFor(String categoryId) {
-    if (categoryId.isEmpty) return 'All channels';
+    if (categoryId.isEmpty) return _l10n.categoriesAllChannels;
     if (categoryId.startsWith(kMultiLiveCategoryPrefix)) {
       return _multiCategoryTitle();
     }
     for (final category in _liveCategoriesForUi) {
       if (category.id == categoryId) return category.title;
     }
-    return 'All channels';
+    return _l10n.categoriesAllChannels;
   }
 
   /// The active source's channels in one category, in catalog order, with no
@@ -2954,7 +2965,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       } catch (e) {
         if (mounted) {
           _messenger.showSnackBar(
-            SnackBar(content: Text('Could not play: ${redactText('$e')}')),
+            SnackBar(
+              content: Text(_l10n.playbackErrorPlay(redactText('$e'))),
+            ),
           );
         }
       } finally {
@@ -3409,7 +3422,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         } catch (_) {}
       }
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not play: ${redactText('$e')}')),
+        SnackBar(
+              content: Text(_l10n.playbackErrorPlay(redactText('$e'))),
+            ),
       );
     } finally {
       // Belt-and-braces for the throw-before-pop path: a preview left marked as
@@ -3456,7 +3471,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       );
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not play: ${redactText('$e')}')),
+        SnackBar(
+              content: Text(_l10n.playbackErrorPlay(redactText('$e'))),
+            ),
       );
     } finally {
       if (mounted && _resolving) setState(() => _resolving = false);
@@ -3732,9 +3749,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     if (!mounted) return;
     if (programmes.isEmpty) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text('No catch-up guide cached for this channel yet'),
-        ),
+        SnackBar(content: Text(_l10n.catchupNoGuideCached)),
       );
       return;
     }
@@ -3816,7 +3831,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _restoreListFocusAfterPlayback();
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not play catch-up: ${redactText('$e')}')),
+        SnackBar(
+              content: Text(_l10n.playbackErrorCatchup(redactText('$e'))),
+            ),
       );
     } finally {
       if (mounted) setState(() => _resolving = false);
@@ -3865,7 +3882,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _showMediaDetails(detailed);
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not open: ${redactText('$e')}')),
+        SnackBar(
+              content: Text(_l10n.playbackErrorOpen(redactText('$e'))),
+            ),
       );
     }
   }
@@ -4041,7 +4060,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _restoreListFocusAfterPlayback();
     } catch (e) {
       messenger.showSnackBar(
-        SnackBar(content: Text('Could not play: ${redactText('$e')}')),
+        SnackBar(
+              content: Text(_l10n.playbackErrorPlay(redactText('$e'))),
+            ),
       );
     } finally {
       if (mounted) setState(() => _resolving = false);
@@ -4115,21 +4136,22 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     (m) => '${m[1]},',
   );
 
-  String _ago(DateTime t) {
+  String _ago(AppLocalizations l10n, DateTime t) {
     final d = DateTime.now().difference(t);
-    if (d.inMinutes < 1) return 'just now';
-    if (d.inMinutes < 60) return '${d.inMinutes}m ago';
-    if (d.inHours < 24) return '${d.inHours}h ago';
-    return '${d.inDays}d ago';
+    if (d.inMinutes < 1) return l10n.mediaJustNow;
+    if (d.inMinutes < 60) return l10n.mediaMinutesAgo(d.inMinutes);
+    if (d.inHours < 24) return l10n.mediaHoursAgo(d.inHours);
+    return l10n.mediaDaysAgo(d.inDays);
   }
 
-  String _statusLine(int count) {
-    final b = StringBuffer('${_fmt(count)} channels');
+  String _statusLine(AppLocalizations l10n, int count) {
+    final b = StringBuffer(l10n.liveChannelsCount(_fmt(count)));
     if (_live.syncedAt != null) {
+      final ago = _ago(l10n, _live.syncedAt!);
       b.write(
         _live.fromCache
-            ? ' · cached, synced ${_ago(_live.syncedAt!)}'
-            : ' · synced ${_ago(_live.syncedAt!)}',
+            ? l10n.liveStatusCachedSynced(ago)
+            : l10n.liveStatusSynced(ago),
       );
     }
     // The channel list no longer waits for the guide, so these are the only
@@ -4139,16 +4161,18 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // they can act on, and it is deliberately not shown while a cached guide is
     // still standing in for the failed one.
     if (_live.epgRefreshing) {
-      b.write(' · updating guide…');
+      b.write(l10n.liveStatusUpdatingGuide);
     } else if (_live.epgUnavailable) {
-      b.write(' · guide unavailable');
+      b.write(l10n.liveStatusGuideUnavailable);
     }
     return b.toString();
   }
 
-  String _mediaStatusLine(ContentKind kind, int count) {
+  String _mediaStatusLine(AppLocalizations l10n, ContentKind kind, int count) {
     final snap = _media(kind).snapshot;
-    final label = kind == ContentKind.movie ? 'movies' : 'series';
+    final label = kind == ContentKind.movie
+        ? l10n.mediaNounMovies
+        : l10n.mediaNounSeries;
     final searching = _query.trim().length >= 2;
     // `count` is what is loaded right now; `itemsTotal` is what the cache holds
     // for this category. Saying just "Showing 240" read as "the catalogue has
@@ -4158,14 +4182,14 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     final total = searching ? 0 : (snap?.itemsTotal ?? 0);
     final b = StringBuffer(
       searching
-          ? 'Found ${_fmt(count)} $label'
+          ? l10n.mediaStatusFound(_fmt(count), label)
           : total > count
-          ? 'Showing ${_fmt(count)} of ${_fmt(total)} $label'
-          : 'Showing ${_fmt(count)} $label',
+          ? l10n.mediaStatusShowingOf(_fmt(count), _fmt(total), label)
+          : l10n.mediaStatusShowing(_fmt(count), label),
     );
     final categoryId = _media(kind).categoryId;
     if (categoryId == kFavoritesCategoryId) {
-      b.write(' in Favorites');
+      b.write(l10n.mediaStatusInFavorites);
     } else if (categoryId != null) {
       MediaCategory? category;
       for (final candidate in snap?.categories ?? const <MediaCategory>[]) {
@@ -4174,9 +4198,9 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           break;
         }
       }
-      if (category != null) b.write(' in ${category.title}');
+      if (category != null) b.write(l10n.mediaStatusInCategory(category.title));
     }
-    if (_media(kind).hideWatched) b.write(' · watched hidden');
+    if (_media(kind).hideWatched) b.write(l10n.mediaStatusWatchedHidden);
     // Pages are only worth naming where the user asks for the next one with a
     // **gesture that has a visible stop** (a television's Down on the last row).
     // Everywhere else the list is infinite-scroll — the next window loads
@@ -4184,13 +4208,14 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     // never touches.
     final explicitPaging = isTelevision;
     if (explicitPaging && snap != null && snap.totalPages > 1) {
-      b.write(' · pages ${snap.loadedPages}/${snap.totalPages}');
+      b.write(l10n.mediaStatusPages(snap.loadedPages, snap.totalPages));
     }
     if (snap?.syncedAt != null) {
+      final ago = _ago(l10n, snap!.syncedAt!);
       b.write(
-        snap!.fromCache
-            ? ' · cached, synced ${_ago(snap.syncedAt!)}'
-            : ' · synced ${_ago(snap.syncedAt!)}',
+        snap.fromCache
+            ? l10n.liveStatusCachedSynced(ago)
+            : l10n.liveStatusSynced(ago),
       );
     }
     return b.toString();
@@ -4761,8 +4786,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       _messenger
         ..clearSnackBars()
         ..showSnackBar(
-          const SnackBar(
-            content: Text('Press Back again to exit'),
+          SnackBar(
+            content: Text(_l10n.pressBackAgainToExit),
             duration: _exitConfirmWindow,
           ),
         );
@@ -4787,6 +4812,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // The fullscreen flag (`_resolving`) changes through `setState`, so the
     // always-on-top style is re-synced once the frame settles. Guarded inside
     // `_syncAlwaysOnTop`, so the native call fires only when the desired state
@@ -4861,13 +4887,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                         if (_tab == ContentKind.live &&
                             _previousPlayedLiveChannelId != null)
                           AppBarAction(
-                            label: 'Last channel',
+                            label: l10n.appBarLastChannel,
                             icon: Icons.swap_horiz_rounded,
                             onPressed: _zapToPreviousChannel,
                           ),
                         if (widget.onManageSources != null)
                           AppBarAction(
-                            label: 'Sources',
+                            label: l10n.sourcesTitle,
                             icon: Icons.dns_outlined,
                             focusNode: _appBarFocusNode,
                             onPressed: () => unawaited(
@@ -4877,7 +4903,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                             ),
                           ),
                         AppBarAction(
-                          label: 'Diagnostics',
+                          label: l10n.diagnosticsTitle,
                           icon: Icons.bug_report_outlined,
                           // Without a wired Sources action this is the first
                           // button of the row, so it is what "up to the AppBar"
@@ -4903,8 +4929,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                           ),
                         ),
                         AppBarAction(
-                          label: 'Help',
-                          tooltip: 'Help & about',
+                          label: l10n.appBarHelp,
+                          tooltip: l10n.helpTitle,
                           icon: Icons.help_outline,
                           onPressed: () => unawaited(
                             _withPreviewPaused(() async {
@@ -4920,8 +4946,8 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                         ListenableBuilder(
                           listenable: _dataListenable,
                           builder: (context, _) => AppBarAction(
-                            label: 'Refresh',
-                            tooltip: 'Refresh from source',
+                            label: l10n.appBarRefresh,
+                            tooltip: l10n.refreshFromSource,
                             icon: Icons.refresh,
                             onPressed:
                                 _live.loading ||
@@ -4994,12 +5020,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   }
 
   Widget? _mediaActionControl(ContentKind kind) {
+    final l10n = _l10n;
     final enrich = !widget.repo.canEnrichMetadata
         ? null
         : ChannelToolbarIconButton(
             tooltip: _media(kind).enriching
-                ? 'Cancel metadata refresh'
-                : 'Refresh displayed metadata',
+                ? l10n.mediaCancelMetadataRefresh
+                : l10n.mediaRefreshDisplayedMetadata,
             busy: _media(kind).enriching,
             icon: _media(kind).enriching
                 ? Icons.stop_rounded
@@ -5016,15 +5043,15 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       mainAxisSize: MainAxisSize.min,
       children: [
         ChannelToolbarIconButton(
-          tooltip: 'Jump to first unwatched',
+          tooltip: l10n.mediaJumpToFirstUnwatched,
           icon: Icons.my_location_rounded,
           onPressed: () => _jumpToFirstUnwatched(kind),
         ),
         const SizedBox(width: 8),
         ChannelToolbarIconButton(
           tooltip: controller.hideWatched
-              ? 'Show watched movies'
-              : 'Hide watched movies',
+              ? l10n.mediaShowWatchedMovies
+              : l10n.mediaHideWatchedMovies,
           icon: Icons.visibility_off_outlined,
           selected: controller.hideWatched,
           onPressed: () => _toggleHideWatched(kind),
@@ -5035,6 +5062,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   }
 
   Widget _buildToolbarAndStatus(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -5042,10 +5070,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           searchController: _searchController,
           query: _query,
           hintText: _tab == ContentKind.live
-              ? 'Search channels'
+              ? l10n.searchChannels
               : _tab == ContentKind.movie
-              ? 'Search movies'
-              : 'Search series',
+              ? l10n.searchMovies
+              : l10n.searchSeries,
           onQueryChanged: _setQuery,
           onClearQuery: () {
             _searchController.clear();
@@ -5095,7 +5123,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                       )),
           actionControl: _tab == ContentKind.live
               ? ChannelToolbarIconButton(
-                  tooltip: 'TV guide',
+                  tooltip: l10n.epgTitle,
                   busy: false,
                   icon: Icons.calendar_view_day_rounded,
                   onPressed: _openEpgGrid,
@@ -5114,7 +5142,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           child: Align(
             alignment: Alignment.centerLeft,
             child: Text(
-              _statusText(_tab == ContentKind.live ? _visible.length : 0),
+              _statusText(
+                l10n,
+                _tab == ContentKind.live ? _visible.length : 0,
+              ),
               style: const TextStyle(color: AppColors.textLo, fontSize: 12),
             ),
           ),
@@ -5295,20 +5326,23 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     );
   }
 
-  String _statusText(int visibleLiveCount) {
+  String _statusText(AppLocalizations l10n, int visibleLiveCount) {
     if (_tab == ContentKind.live) {
-      return _live.loading ? '' : _statusLine(visibleLiveCount);
+      return _live.loading ? '' : _statusLine(l10n, visibleLiveCount);
     }
     if (_media(_tab).loading) return '';
-    if (_media(_tab).searching) return 'Searching provider...';
+    if (_media(_tab).searching) return l10n.mediaSearchingProvider;
     if (_media(_tab).enriching) {
       final progress = _media(_tab).enrichmentProgress;
       if (progress != null) {
-        return 'Refreshing metadata ${_fmt(progress.done)}/${_fmt(progress.total)} · press stop to cancel';
+        return l10n.mediaRefreshingProgress(
+          _fmt(progress.done),
+          _fmt(progress.total),
+        );
       }
-      return 'Refreshing metadata · press stop to cancel';
+      return l10n.mediaRefreshing;
     }
-    return _mediaStatusLine(_tab, _visibleMedia(_tab).length);
+    return _mediaStatusLine(l10n, _tab, _visibleMedia(_tab).length);
   }
 
   /// The channel the live preview panel should show: on a TV remote it follows
@@ -5462,7 +5496,10 @@ class _ChannelListZapCatalog implements ZapCatalog {
         labels.putIfAbsent(item.sourceId, () => item.sourceLabel);
       }
       return [
-        const ZapCategoryRow(id: '', title: 'Favorites · All sources'),
+        ZapCategoryRow(
+          id: '',
+          title: _screen._l10n.categoriesFavoritesAllSources,
+        ),
         for (final entry in labels.entries)
           ZapCategoryRow(
             id: '$_kZapSourcePrefix${entry.key}',
@@ -5472,7 +5509,7 @@ class _ChannelListZapCatalog implements ZapCatalog {
     }
     final union = _screen._liveFilterIds.length >= 2;
     return [
-      const ZapCategoryRow(id: '', title: 'All channels'),
+      ZapCategoryRow(id: '', title: _screen._l10n.categoriesAllChannels),
       // The **union** the session is walking gets a row of its own. Without it
       // the categories mode opened with "All channels" highlighted (the union's
       // id was `''`), and picking anything re-ranged away from the several

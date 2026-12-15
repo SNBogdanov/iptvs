@@ -42,7 +42,10 @@ each release's notes also appear on GitHub Releases. New work lands under
   the media sort dropdown), the live tab (`live_tab_view.dart` — programme labels, preview
   hints/badges, catch-up sheet, phone preview sheet, channel-row semantics) and the media tab
   (`media_tab_view.dart` — Continue watching rail, movies/series empty/error states, details
-  sheet with metadata status and seasons/episodes browser); plus every update
+  sheet with metadata status and seasons/episodes browser), the channel list screen
+  (`channel_list_screen.dart` — AppBar actions/tooltips, Favorites/multi-select category titles,
+  live/media status lines, Back-to-exit and playback error snackbars, search hints, toolbar
+  tooltips, zap quick-list categories); plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.

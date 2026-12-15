@@ -3428,6 +3428,222 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No episodes found'**
   String get mediaNoEpisodes;
+
+  /// Cross-source Favorites category/pseudo-row title.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites · All sources'**
+  String get categoriesFavoritesAllSources;
+
+  /// Multi-category title when more than two categories are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{first} + {more} more'**
+  String categoriesMultiMore(String first, int more);
+
+  /// Channel-list AppBar action: zap back to the previously played channel.
+  ///
+  /// In en, this message translates to:
+  /// **'Last channel'**
+  String get appBarLastChannel;
+
+  /// Channel-list AppBar action label: Help & about.
+  ///
+  /// In en, this message translates to:
+  /// **'Help'**
+  String get appBarHelp;
+
+  /// Channel-list AppBar action label: reload from the source.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh'**
+  String get appBarRefresh;
+
+  /// Tooltip of the channel-list Refresh action.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh from source'**
+  String get refreshFromSource;
+
+  /// Snackbar on first Back press at the root screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Press Back again to exit'**
+  String get pressBackAgainToExit;
+
+  /// Snackbar when starting playback fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play: {error}'**
+  String playbackErrorPlay(String error);
+
+  /// Snackbar when starting catch-up playback fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not play catch-up: {error}'**
+  String playbackErrorCatchup(String error);
+
+  /// Snackbar when opening media details fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not open: {error}'**
+  String playbackErrorOpen(String error);
+
+  /// Snackbar when opening catch-up with no cached programmes.
+  ///
+  /// In en, this message translates to:
+  /// **'No catch-up guide cached for this channel yet'**
+  String get catchupNoGuideCached;
+
+  /// Live list status: number of channels shown (count is pre-formatted).
+  ///
+  /// In en, this message translates to:
+  /// **'{count} channels'**
+  String liveChannelsCount(String count);
+
+  /// Status suffix: shown from cache, last synced at {ago}.
+  ///
+  /// In en, this message translates to:
+  /// **' · cached, synced {ago}'**
+  String liveStatusCachedSynced(String ago);
+
+  /// Status suffix: last synced at {ago}.
+  ///
+  /// In en, this message translates to:
+  /// **' · synced {ago}'**
+  String liveStatusSynced(String ago);
+
+  /// Live list status suffix: EPG is refreshing.
+  ///
+  /// In en, this message translates to:
+  /// **' · updating guide…'**
+  String get liveStatusUpdatingGuide;
+
+  /// Live list status suffix: EPG refresh failed.
+  ///
+  /// In en, this message translates to:
+  /// **' · guide unavailable'**
+  String get liveStatusGuideUnavailable;
+
+  /// Lower-case noun used inside media status sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'movies'**
+  String get mediaNounMovies;
+
+  /// Lower-case noun used inside media status sentences.
+  ///
+  /// In en, this message translates to:
+  /// **'series'**
+  String get mediaNounSeries;
+
+  /// Media status while searching: number of hits.
+  ///
+  /// In en, this message translates to:
+  /// **'Found {count} {noun}'**
+  String mediaStatusFound(String count, String noun);
+
+  /// Media status: shown items out of the loaded total.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} of {total} {noun}'**
+  String mediaStatusShowingOf(String count, String total, String noun);
+
+  /// Media status: number of items shown.
+  ///
+  /// In en, this message translates to:
+  /// **'Showing {count} {noun}'**
+  String mediaStatusShowing(String count, String noun);
+
+  /// Media status suffix: category is Favorites.
+  ///
+  /// In en, this message translates to:
+  /// **' in Favorites'**
+  String get mediaStatusInFavorites;
+
+  /// Media status suffix: named category.
+  ///
+  /// In en, this message translates to:
+  /// **' in {category}'**
+  String mediaStatusInCategory(String category);
+
+  /// Media status suffix: watched titles are hidden.
+  ///
+  /// In en, this message translates to:
+  /// **' · watched hidden'**
+  String get mediaStatusWatchedHidden;
+
+  /// Media status suffix: explicit TV paging position.
+  ///
+  /// In en, this message translates to:
+  /// **' · pages {loaded}/{total}'**
+  String mediaStatusPages(int loaded, int total);
+
+  /// Media status while a provider search runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Searching provider...'**
+  String get mediaSearchingProvider;
+
+  /// Media status while metadata enrichment runs with progress.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing metadata {done}/{total} · press stop to cancel'**
+  String mediaRefreshingProgress(String done, String total);
+
+  /// Media status while metadata enrichment runs.
+  ///
+  /// In en, this message translates to:
+  /// **'Refreshing metadata · press stop to cancel'**
+  String get mediaRefreshing;
+
+  /// Tooltip: stop metadata enrichment.
+  ///
+  /// In en, this message translates to:
+  /// **'Cancel metadata refresh'**
+  String get mediaCancelMetadataRefresh;
+
+  /// Tooltip: enrich displayed items.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh displayed metadata'**
+  String get mediaRefreshDisplayedMetadata;
+
+  /// Tooltip: jump to the first unwatched movie.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to first unwatched'**
+  String get mediaJumpToFirstUnwatched;
+
+  /// Tooltip: reveal watched movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Show watched movies'**
+  String get mediaShowWatchedMovies;
+
+  /// Tooltip: hide watched movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide watched movies'**
+  String get mediaHideWatchedMovies;
+
+  /// Search field hint on the live tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Search channels'**
+  String get searchChannels;
+
+  /// Search field hint on the movies tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Search movies'**
+  String get searchMovies;
+
+  /// Search field hint on the series tab.
+  ///
+  /// In en, this message translates to:
+  /// **'Search series'**
+  String get searchSeries;
 }
 
 class _AppLocalizationsDelegate
