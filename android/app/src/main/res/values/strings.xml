@@ -1,4 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">IPTVS Player</string>
+
+    <!-- Player overlay (native Compose / HDR player). -->
+    <string name="player_back">Back</string>
+    <string name="player_play_pause">Play/Pause</string>
+    <string name="player_previous">Previous</string>
+    <string name="player_next">Next</string>
+    <string name="player_seek_back">Back %1$ds</string>
+    <string name="player_seek_forward">Forward %1$ds</string>
+    <string name="player_mute">Mute</string>
+    <string name="player_channel_list">Channel list</string>
+    <string name="player_tv_guide">TV guide</string>
+    <string name="player_catching_up">Catching up ×2</string>
+    <string name="player_catching_up_desc">Catching up to live at double speed</string>
+    <string name="player_go_to_live">Go to live</string>
+    <string name="player_remove_favorite">Remove from favorites</string>
+    <string name="player_add_favorite">Add to favorites</string>
+    <string name="player_playback_speed">Playback speed</string>
+    <string name="player_audio_track">Audio track</string>
+    <string name="player_subtitles">Subtitles</string>
+    <string name="player_aspect_ratio_pin">Aspect ratio, hold to pin this channel</string>
+    <string name="player_orientation_locked">Orientation: landscape locked</string>
+    <string name="player_orientation_follow">Orientation: follow device</string>
+    <string name="player_picture_in_picture">Picture in picture</string>
+    <string name="player_stream_info">Stream info</string>
+    <string name="player_random_zapping">Random zapping</string>
+    <string name="player_auto_switch">Auto-switch channels</string>
+    <string name="player_audio_still_playing">Audio is still playing.</string>
+    <string name="player_reconnecting">Reconnecting…</string>
+    <string name="player_live_badge">LIVE</string>
+    <string name="player_next_epg">Next · %1$s – %2$s · %3$s</string>
+    <string name="player_close_channel_list">Close channel list</string>
+
+    <!-- Stream info panel. -->
+    <string name="info_resolution">Resolution</string>
+    <string name="info_frame_rate">Frame rate</string>
+    <string name="info_dynamic_range">Dynamic range</string>
+    <string name="info_video">Video</string>
+    <string name="info_audio">Audio</string>
+    <string name="info_stream_info">Stream info</string>
+    <string name="info_mono">Mono</string>
+    <string name="info_stereo">Stereo</string>
+    <string name="info_channels">%1$dch</string>
+
+    <!-- Player menus. -->
+    <string name="menu_auto_switch_every">Auto-switch every</string>
+    <string name="menu_seconds">%1$ds</string>
+    <string name="menu_audio">Audio</string>
+    <string name="menu_subtitles">Subtitles</string>
+    <string name="menu_playback_speed">Playback speed</string>
+    <string name="menu_aspect_ratio">Aspect ratio</string>
+    <string name="menu_use_global">Use global</string>
+    <string name="aspect_fit">Fit</string>
+    <string name="aspect_fill">Fill</string>
+    <string name="aspect_stretch">Stretch</string>
 </resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">IPTVS Player</string>
+
+    <!-- Player overlay (native Compose / HDR player). -->
+    <string name="player_back">Назад</string>
+    <string name="player_play_pause">Воспроизведение/пауза</string>
+    <string name="player_previous">Предыдущий</string>
+    <string name="player_next">Следующий</string>
+    <string name="player_seek_back">Назад на %1$d с</string>
+    <string name="player_seek_forward">Вперёд на %1$d с</string>
+    <string name="player_mute">Без звука</string>
+    <string name="player_channel_list">Список каналов</string>
+    <string name="player_tv_guide">Телегид</string>
+    <string name="player_catching_up">Догоняем ×2</string>
+    <string name="player_catching_up_desc">Догоняем эфир на двойной скорости</string>
+    <string name="player_go_to_live">К эфиру</string>
+    <string name="player_remove_favorite">Убрать из избранного</string>
+    <string name="player_add_favorite">В избранное</string>
+    <string name="player_playback_speed">Скорость воспроизведения</string>
+    <string name="player_audio_track">Аудиодорожка</string>
+    <string name="player_subtitles">Субтитры</string>
+    <string name="player_aspect_ratio_pin">Соотношение сторон — удерживайте, чтобы закрепить для канала</string>
+    <string name="player_orientation_locked">Ориентация: альбомная закреплена</string>
+    <string name="player_orientation_follow">Ориентация: как у устройства</string>
+    <string name="player_picture_in_picture">Картинка в картинке</string>
+    <string name="player_stream_info">Информация о потоке</string>
+    <string name="player_random_zapping">Случайное переключение</string>
+    <string name="player_auto_switch">Автопереключение каналов</string>
+    <string name="player_audio_still_playing">Звук продолжает играть.</string>
+    <string name="player_reconnecting">Переподключение…</string>
+    <string name="player_live_badge">ЭФИР</string>
+    <string name="player_next_epg">Далее · %1$s – %2$s · %3$s</string>
+    <string name="player_close_channel_list">Закрыть список каналов</string>
+
+    <!-- Stream info panel. -->
+    <string name="info_resolution">Разрешение</string>
+    <string name="info_frame_rate">Частота кадров</string>
+    <string name="info_dynamic_range">Динамический диапазон</string>
+    <string name="info_video">Видео</string>
+    <string name="info_audio">Аудио</string>
+    <string name="info_stream_info">Информация о потоке</string>
+    <string name="info_mono">Моно</string>
+    <string name="info_stereo">Стерео</string>
+    <string name="info_channels">%1$d кан.</string>
+
+    <!-- Player menus. -->
+    <string name="menu_auto_switch_every">Автопереключение каждые</string>
+    <string name="menu_seconds">%1$d с</string>
+    <string name="menu_audio">Аудио</string>
+    <string name="menu_subtitles">Субтитры</string>
+    <string name="menu_playback_speed">Скорость воспроизведения</string>
+    <string name="menu_aspect_ratio">Соотношение сторон</string>
+    <string name="menu_use_global">Как в настройках</string>
+    <string name="aspect_fit">По размеру</string>
+    <string name="aspect_fill">Заполнить</string>
+    <string name="aspect_stretch">Растянуть</string>
+</resources>

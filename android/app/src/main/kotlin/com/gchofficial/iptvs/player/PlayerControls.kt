@@ -84,6 +84,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import com.gchofficial.iptvs.R
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
@@ -1017,7 +1019,7 @@ private fun TopBar(
                 ) {
                     IconControlButton(
                         icon = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "Back",
+                        contentDescription = stringResource(R.string.player_back),
                         onClick = { onInteract(); callbacks.onBack() },
                     )
                     Spacer(Modifier.width(14.dp))
@@ -1061,7 +1063,7 @@ private fun TopBar(
             ) {
                 IconControlButton(
                     icon = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "Back",
+                    contentDescription = stringResource(R.string.player_back),
                     onClick = { onInteract(); callbacks.onBack() },
                 )
                 Spacer(Modifier.width(14.dp))
@@ -1234,17 +1236,17 @@ private fun TransportControls(
     // the manual spacers; otherwise (landscape) we space the controls ourselves.
     IconControlButton(
         icon = if (state.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-        contentDescription = "Play/Pause",
+        contentDescription = stringResource(R.string.player_play_pause),
         focusRequester = playFocus,
         onClick = { onInteract(); callbacks.onPlayPause() },
     )
     if (state.stepEnabled && state.showsPreviousNext) {
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(Icons.Filled.SkipPrevious, "Previous") {
+        IconControlButton(Icons.Filled.SkipPrevious, stringResource(R.string.player_previous)) {
             onInteract(); callbacks.onZapCommand("zap:down")
         }
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(Icons.Filled.SkipNext, "Next") {
+        IconControlButton(Icons.Filled.SkipNext, stringResource(R.string.player_next)) {
             onInteract(); callbacks.onZapCommand("zap:up")
         }
     }
@@ -1254,11 +1256,17 @@ private fun TransportControls(
         val stepSeconds = state.seekStepSeconds.coerceAtLeast(1)
         val stepMs = stepSeconds * 1_000L
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(seekIconFor(forward = false, seconds = stepSeconds), "Back ${stepSeconds}s") {
+        IconControlButton(
+            seekIconFor(forward = false, seconds = stepSeconds),
+            stringResource(R.string.player_seek_back, stepSeconds),
+        ) {
             onInteract(); callbacks.onSeekBy(-stepMs)
         }
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(seekIconFor(forward = true, seconds = stepSeconds), "Forward ${stepSeconds}s") {
+        IconControlButton(
+            seekIconFor(forward = true, seconds = stepSeconds),
+            stringResource(R.string.player_seek_forward, stepSeconds),
+        ) {
             onInteract(); callbacks.onSeekBy(stepMs)
         }
     }
@@ -1269,7 +1277,7 @@ private fun TransportControls(
         if (!spread) Spacer(Modifier.width(8.dp))
         IconControlButton(
             icon = if (state.muted || state.volume == 0f) Icons.Filled.VolumeOff else Icons.Filled.VolumeUp,
-            contentDescription = "Mute",
+            contentDescription = stringResource(R.string.player_mute),
         ) { onInteract(); callbacks.onToggleMute() }
     }
 }
@@ -1343,7 +1351,7 @@ private fun RightCluster(
     if (state.showQuickListButton && state.showsQuickList) {
         IconControlButton(
             icon = Icons.AutoMirrored.Filled.List,
-            contentDescription = "Channel list",
+            contentDescription = stringResource(R.string.player_channel_list),
             // A tap opens the channel list; a **long press** opens the same
             // list one rung higher — its categories, cursor on the current one.
             // A finger has no Left key to step back to the categories, so
@@ -1363,7 +1371,7 @@ private fun RightCluster(
     if (state.isLive && state.showsGuide) {
         IconControlButton(
             icon = Icons.Filled.DateRange,
-            contentDescription = "TV guide",
+            contentDescription = stringResource(R.string.player_tv_guide),
         ) { onInteract(); callbacks.onOpenGuide() }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
@@ -1398,12 +1406,12 @@ private fun RightCluster(
             // The label is the mode while holding: the chip already says what a
             // tap does, and a raised speed that says nothing reads as a broken
             // player. Otherwise it is the action, as everywhere else.
-            label = if (state.catchingUp) "Catching up ×2" else "Go to live",
-            contentDescription = if (state.catchingUp) {
-                "Catching up to live at double speed"
-            } else {
-                "Go to live"
-            },
+            label = stringResource(
+                if (state.catchingUp) R.string.player_catching_up else R.string.player_go_to_live,
+            ),
+            contentDescription = stringResource(
+                if (state.catchingUp) R.string.player_catching_up_desc else R.string.player_go_to_live,
+            ),
             onFocusChanged = { goLiveFocused = it },
             // Tap jumps to the edge (reload); hold plays at double speed until
             // the finger lifts, which is how a viewer behind the live edge
@@ -1423,26 +1431,28 @@ private fun RightCluster(
     if (state.canFavorite && state.showsFavorite) {
         IconControlButton(
             icon = if (state.isFavorite) Icons.Filled.Star else Icons.Filled.StarBorder,
-            contentDescription = if (state.isFavorite) "Remove from favorites" else "Add to favorites",
+            contentDescription = stringResource(
+                if (state.isFavorite) R.string.player_remove_favorite else R.string.player_add_favorite,
+            ),
         ) { onInteract(); callbacks.onToggleFavorite() }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
     if (state.showSpeedButton) {
-        TextControlButton(state.speedLabel(), "Playback speed") {
+        TextControlButton(state.speedLabel(), stringResource(R.string.player_playback_speed)) {
             onInteract(); state.openMenu =
                 if (state.openMenu == PlayerMenu.Speed) PlayerMenu.None else PlayerMenu.Speed
         }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
     if (state.showAudioButton) {
-        IconControlButton(Icons.Filled.Audiotrack, "Audio track") {
+        IconControlButton(Icons.Filled.Audiotrack, stringResource(R.string.player_audio_track)) {
             onInteract(); state.openMenu =
                 if (state.openMenu == PlayerMenu.Audio) PlayerMenu.None else PlayerMenu.Audio
         }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
     if (state.showSubtitleButton && state.showsSubtitles) {
-        IconControlButton(Icons.Filled.ClosedCaption, "Subtitles") {
+        IconControlButton(Icons.Filled.ClosedCaption, stringResource(R.string.player_subtitles)) {
             onInteract(); state.openMenu =
                 if (state.openMenu == PlayerMenu.Subtitles) PlayerMenu.None else PlayerMenu.Subtitles
         }
@@ -1455,7 +1465,7 @@ private fun RightCluster(
         // white panel in the whole player.
         TextControlButton(
             label = state.aspect.label,
-            contentDescription = "Aspect ratio, hold to pin this channel",
+            contentDescription = stringResource(R.string.player_aspect_ratio_pin),
             active = state.aspectPinned,
             onHoldStart = {
                 onInteract()
@@ -1477,24 +1487,26 @@ private fun RightCluster(
             } else {
                 Icons.Filled.ScreenRotation
             },
-            contentDescription = if (state.orientationLocked) {
-                "Orientation: landscape locked"
-            } else {
-                "Orientation: follow device"
-            },
+            contentDescription = stringResource(
+                if (state.orientationLocked) {
+                    R.string.player_orientation_locked
+                } else {
+                    R.string.player_orientation_follow
+                },
+            ),
             active = state.orientationLocked,
         ) { onInteract(); callbacks.onToggleOrientation() }
         if (!spread) Spacer(Modifier.width(8.dp))
     }
     if (state.supportsPip && state.showsPip) {
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(Icons.Filled.PictureInPictureAlt, "Picture in picture") {
+        IconControlButton(Icons.Filled.PictureInPictureAlt, stringResource(R.string.player_picture_in_picture)) {
             onInteract(); callbacks.onEnterPip()
         }
     }
     if (state.showsInfo) {
         if (!spread) Spacer(Modifier.width(8.dp))
-        IconControlButton(Icons.Filled.Info, "Stream info") {
+        IconControlButton(Icons.Filled.Info, stringResource(R.string.player_stream_info)) {
             onInteract(); state.infoOpen = !state.infoOpen
         }
     }
@@ -1508,13 +1520,13 @@ private fun RightCluster(
         if (!spread) Spacer(Modifier.width(8.dp))
         IconControlButton(
             icon = Icons.Filled.Shuffle,
-            contentDescription = "Random zapping",
+            contentDescription = stringResource(R.string.player_random_zapping),
             active = state.randomZapping,
         ) { onInteract(); callbacks.onZapCommand("zap:random") }
         if (!spread) Spacer(Modifier.width(8.dp))
         IconControlButton(
             icon = Icons.Filled.Bolt,
-            contentDescription = "Auto-switch channels",
+            contentDescription = stringResource(R.string.player_auto_switch),
             focusRequester = zapFocus,
             active = state.autoSwitchEnabled,
             // A long press is the *pace*: tap still toggles the mode, and the
@@ -1816,7 +1828,7 @@ private fun UnsupportedVideoNotice(reason: String, modifier: Modifier = Modifier
         )
         Spacer(Modifier.height(6.dp))
         Text(
-            text = "Audio is still playing.",
+            text = stringResource(R.string.player_audio_still_playing),
             color = PlayerColors.TextLo,
             fontFamily = InterFontFamily,
             fontSize = 13.sp,
@@ -1840,7 +1852,7 @@ private fun ReconnectingNotice(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.width(12.dp))
         Text(
-            text = "Reconnecting…",
+            text = stringResource(R.string.player_reconnecting),
             color = PlayerColors.TextHi,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
@@ -1861,7 +1873,7 @@ fun LiveBadge(synced: Boolean = true) {
             .padding(horizontal = 10.dp, vertical = 5.dp),
     ) {
         Text(
-            "LIVE",
+            stringResource(R.string.player_live_badge),
             color = if (synced) {
                 androidx.compose.ui.graphics.Color.White
             } else {
@@ -2243,7 +2255,12 @@ private fun LiveEpgStrip(now: EpgEntry, next: EpgEntry?, nowMillis: Long) {
         next?.let {
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Next · ${clockHm(it.startMs)} – ${clockHm(it.stopMs)} · ${it.title}",
+                text = stringResource(
+                    R.string.player_next_epg,
+                    clockHm(it.startMs),
+                    clockHm(it.stopMs),
+                    it.title,
+                ),
                 color = PlayerColors.TextLo,
                 fontFamily = InterFontFamily,
                 fontSize = 12.sp,

@@ -44,10 +44,12 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gchofficial.iptvs.R
 
 /**
  * How long a freshly opened **list menu** ignores input, in milliseconds.
@@ -113,9 +115,13 @@ fun BoxScope.PlayerMenusLayer(
     // checkmark, so "the check is on the current value" reads the same here as
     // on the audio track list.
     if (state.dwellMenuOpen) {
+        val dwellOptions = mutableListOf<TrackOption>()
+        for (it in state.dwellOptions) {
+            dwellOptions.add(TrackOption("$it", stringResource(R.string.menu_seconds, it)))
+        }
         ListMenu(
-            header = "Auto-switch every",
-            options = state.dwellOptions.map { TrackOption("$it", "$it s") },
+            header = stringResource(R.string.menu_auto_switch_every),
+            options = dwellOptions,
             selectedId = state.dwellSeconds.toString(),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
@@ -149,19 +155,19 @@ fun BoxScope.PlayerMenusLayer(
 
     when (menu) {
         PlayerMenu.Audio -> {
-            header = "Audio"
+            header = stringResource(R.string.menu_audio)
             options = state.audioTracks
             selectedId = state.selectedAudioId
             onSelect = { callbacks.onSelectAudio(it) }
         }
         PlayerMenu.Subtitles -> {
-            header = "Subtitles"
+            header = stringResource(R.string.menu_subtitles)
             options = state.subtitleTracks
             selectedId = state.selectedSubtitleId
             onSelect = { callbacks.onSelectSubtitle(it) }
         }
         PlayerMenu.Speed -> {
-            header = "Playback speed"
+            header = stringResource(R.string.menu_playback_speed)
             options = SPEED_OPTIONS.map { TrackOption(speedId(it), speedOptionLabel(it)) }
             selectedId = speedId(state.speed)
             onSelect = { id -> id.toFloatOrNull()?.let { callbacks.onSetSpeed(it) } }
@@ -170,10 +176,12 @@ fun BoxScope.PlayerMenusLayer(
             // The same panel as the track menus: one row per mode plus "Use
             // global", which clears this channel's pin. A Material
             // `DropdownMenu` here drew the only white surface in the player.
-            header = "Aspect ratio"
+            header = stringResource(R.string.menu_aspect_ratio)
+            val useGlobal = stringResource(R.string.menu_use_global)
+            val modeLabels = AspectMode.entries.associateWith { aspectModeLabel(it) }
             options = buildList {
-                AspectMode.entries.forEach { add(TrackOption(it.label, it.label)) }
-                add(TrackOption(ASPECT_GLOBAL, "Use global"))
+                AspectMode.entries.forEach { add(TrackOption(it.label, modeLabels[it] ?: it.label)) }
+                add(TrackOption(ASPECT_GLOBAL, useGlobal))
             }
             selectedId = if (state.aspectPinned) state.aspect.label else ASPECT_GLOBAL
             onSelect = { id ->
@@ -299,6 +307,14 @@ private fun MenuRow(
             Box(Modifier.size(18.dp))
         }
     }
+}
+
+@Composable
+private fun aspectModeLabel(mode: AspectMode): String = when (mode) {
+    AspectMode.Fit -> stringResource(R.string.aspect_fit)
+    AspectMode.Fill -> stringResource(R.string.aspect_fill)
+    AspectMode.Stretch -> stringResource(R.string.aspect_stretch)
+    else -> mode.label
 }
 
 private fun speedId(value: Float): String = value.toString()
@@ -503,7 +519,7 @@ private fun QuickListHeader(list: QuickListState, onClose: (() -> Unit)? = null)
             Spacer(Modifier.width(4.dp))
             IconControlButton(
                 icon = Icons.Filled.Close,
-                contentDescription = "Close channel list",
+                contentDescription = stringResource(R.string.player_close_channel_list),
                 onClick = onClose,
             )
         }

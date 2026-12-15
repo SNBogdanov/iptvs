@@ -14,9 +14,11 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.gchofficial.iptvs.R
 import java.util.Locale
 
 /**
@@ -29,18 +31,17 @@ fun InfoPanel(
     state: PlayerUiState,
     modifier: Modifier = Modifier,
 ) {
-    val rows = buildList {
-        if (state.videoWidth > 0 && state.videoHeight > 0) {
-            add("Resolution" to "${state.videoWidth} × ${state.videoHeight}")
-        }
-        if (state.fps > 0f) add("Frame rate" to formatFps(state.fps))
-        if (state.dynamicRange.isNotBlank()) add("Dynamic range" to state.dynamicRange)
-        if (state.videoCodec.isNotBlank()) add("Video" to state.videoCodec)
-        if (state.audioCodec.isNotBlank()) {
-            val channels = channelsLabel(state.audioChannels)
-            val value = if (channels.isNotBlank()) "${state.audioCodec} · $channels" else state.audioCodec
-            add("Audio" to value)
-        }
+    val rows = mutableListOf<Pair<String, String>>()
+    if (state.videoWidth > 0 && state.videoHeight > 0) {
+        rows.add(stringResource(R.string.info_resolution) to "${state.videoWidth} × ${state.videoHeight}")
+    }
+    if (state.fps > 0f) rows.add(stringResource(R.string.info_frame_rate) to formatFps(state.fps))
+    if (state.dynamicRange.isNotBlank()) rows.add(stringResource(R.string.info_dynamic_range) to state.dynamicRange)
+    if (state.videoCodec.isNotBlank()) rows.add(stringResource(R.string.info_video) to state.videoCodec)
+    if (state.audioCodec.isNotBlank()) {
+        val channels = channelsLabel(state.audioChannels)
+        val value = if (channels.isNotBlank()) "${state.audioCodec} · $channels" else state.audioCodec
+        rows.add(stringResource(R.string.info_audio) to value)
     }
     if (rows.isEmpty()) return
 
@@ -52,7 +53,7 @@ fun InfoPanel(
             .padding(horizontal = 16.dp, vertical = 14.dp),
     ) {
         Text(
-            text = "Stream info",
+            text = stringResource(R.string.info_stream_info),
             color = PlayerColors.TextLo,
             fontFamily = InterFontFamily,
             fontWeight = FontWeight.SemiBold,
@@ -109,11 +110,12 @@ private fun formatFps(fps: Float): String {
     return "$text fps"
 }
 
+@Composable
 private fun channelsLabel(channels: Int): String = when {
     channels <= 0 -> ""
-    channels == 1 -> "Mono"
-    channels == 2 -> "Stereo"
+    channels == 1 -> stringResource(R.string.info_mono)
+    channels == 2 -> stringResource(R.string.info_stereo)
     channels == 6 -> "5.1"
     channels == 8 -> "7.1"
-    else -> "${channels}ch"
+    else -> stringResource(R.string.info_channels, channels)
 }

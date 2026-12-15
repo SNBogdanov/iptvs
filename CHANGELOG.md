@@ -49,7 +49,13 @@ each release's notes also appear on GitHub Releases. New work lands under
   (`player_overlay.dart` — control tooltips/semantics, stream information card, track/speed/aspect
   menus, EPG lines, reconnect chip, playback-error actions, LIVE badge), the live zap controller
   (banner messages, quick-list empty labels and badges, auto-switch chip, default range label —
-  English defaults kept when no `AppLocalizations` is supplied) and `SourceErrorView`;
+  English defaults kept when no `AppLocalizations` is supplied) and `SourceErrorView`; native
+  surfaces follow the OS locale: the Android Compose player/mini-player reads
+  `values/strings.xml` + `values-ru/strings.xml` (`PlayerControls.kt`, `ListMenu.kt`,
+  `InfoPanel.kt`), and the Windows GDI overlay loads Russian strings in
+  `windows/runner/flutter_window.cpp` when the Windows display language is Russian (menus, stream
+  info, EPG next line, loading/empty states, playback-error panel, reconnect/LIVE badges, aspect
+  label, go-to-live, tray menu). The iOS player plugin remains English;
   plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining

@@ -75,6 +75,28 @@ FlutterWindow::~FlutterWindow() {}
 
 namespace {
 
+// Native GDI overlay strings follow the Windows display language (the same
+// source the clock badge reads through the OS regional APIs). The Flutter UI's
+// own Language setting cannot reach the runner without a new channel, so
+// System is what the native surfaces honour.
+bool UiRussian() {
+  static const bool russian = []() {
+    return PRIMARYLANGID(GetUserDefaultUILanguage()) == LANG_RUSSIAN;
+  }();
+  return russian;
+}
+
+std::wstring Tr(const wchar_t* en, const wchar_t* ru) {
+  return UiRussian() ? std::wstring(ru) : std::wstring(en);
+}
+
+std::wstring LocalizedAspectLabel(const std::wstring& label) {
+  if (label.empty() || label == L"Fit") return Tr(L"Fit", L"По размеру");
+  if (label == L"Fill") return Tr(L"Fill", L"Заполнить");
+  if (label == L"Stretch") return Tr(L"Stretch", L"Растянуть");
+  return label;
+}
+
 constexpr const wchar_t kNativeVideoSurfaceClassName[] =
     L"IPTVS_NATIVE_VIDEO_SURFACE";
 constexpr const wchar_t kNativeControlsClassName[] =
@@ -638,15 +660,15 @@ const std::string &MenuSelectedId(NativeMenuKind kind) {
 std::wstring MenuHeader(NativeMenuKind kind) {
   switch (kind) {
   case NativeMenuKind::kAudio:
-    return L"Audio";
+    return Tr(L"Audio", L"Аудио");
   case NativeMenuKind::kSubtitles:
-    return L"Subtitles";
+    return Tr(L"Subtitles", L"Субтитры");
   case NativeMenuKind::kSpeed:
-    return L"Playback speed";
+    return Tr(L"Playback speed", L"Скорость воспроизведения");
   case NativeMenuKind::kZapPace:
     // The same wording Android's Compose menu uses, so one gesture reads the
     // same on both surfaces.
-    return L"Auto-switch every";
+    return Tr(L"Auto-switch every", L"Автопереключение каждые");
   default:
     return L"";
   }
@@ -681,7 +703,7 @@ void RebuildDwellMenuOptions() {
     }
     NativeMenuOption option;
     option.id = std::to_string(seconds);
-    option.label = std::to_wstring(seconds) + L" s";
+    option.label = std::to_wstring(seconds) + (UiRussian() ? L" с" : L" s");
     g_native_control_state.dwell_menu_options.push_back(std::move(option));
   }
   g_native_control_state.selected_dwell_id =
@@ -1904,10 +1926,9 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
   // `DT_SINGLELINE` and no `DT_NOCLIP`, so a chip narrower than its text clips
   // rather than overflowing visibly — and a chip sized for the cycle's longest
   // label leaves every shorter one rattling around in it.
-  place(l.aspect, MeasureTextChipWidth(
-                      g_native_control_state.aspect_label.empty()
-                          ? L"Fit"
-                          : g_native_control_state.aspect_label));
+  place(l.aspect,
+        MeasureTextChipWidth(
+            LocalizedAspectLabel(g_native_control_state.aspect_label)));
   l.has_subtitles = !g_native_control_state.subtitle_tracks.empty();
   if (l.has_subtitles) {
     place(l.subtitles, kBtn);
@@ -2508,18 +2529,20 @@ std::vector<std::pair<std::wstring, std::wstring>> InfoRows() {
   std::vector<std::pair<std::wstring, std::wstring>> rows;
   const auto &s = g_native_control_state;
   if (s.video_width > 0 && s.video_height > 0) {
-    rows.push_back({L"Resolution", std::to_wstring(s.video_width) + L"×" +
-                                       std::to_wstring(s.video_height)});
+    rows.push_back({Tr(L"Resolution", L"Разрешение"),
+                    std::to_wstring(s.video_width) + L"×" +
+                        std::to_wstring(s.video_height)});
   }
   const std::wstring fps = FormatFps(s.fps);
   if (!fps.empty()) {
-    rows.push_back({L"Frame rate", fps});
+    rows.push_back({Tr(L"Frame rate", L"Частота кадров"), fps});
   }
   if (!s.dynamic_range.empty()) {
-    rows.push_back({L"Dynamic range", s.dynamic_range});
+    rows.push_back({Tr(L"Dynamic range", L"Динамический диапазон"),
+                    s.dynamic_range});
   }
   if (!s.video_codec.empty()) {
-    rows.push_back({L"Video", s.video_codec});
+    rows.push_back({Tr(L"Video", L"Видео"), s.video_codec});
   }
   if (!s.audio_codec.empty() || !s.audio_channels.empty()) {
     std::wstring audio = s.audio_codec;
@@ -2529,7 +2552,7 @@ std::vector<std::pair<std::wstring, std::wstring>> InfoRows() {
       }
       audio += s.audio_channels;
     }
-    rows.push_back({L"Audio", audio});
+    rows.push_back({Tr(L"Audio", L"Аудио"), audio});
   }
   return rows;
 }
@@ -2725,7 +2748,9 @@ int DrawLiveEpgStrip(HDC hdc, int x1, int x2, int top_y,
     // `_liveEpgStrip`, the Lua OSD).
     const std::wstring next_range = FormatClockHm(next_start_ms) +
                                     L" \x2013 " + FormatClockHm(next_stop_ms);
-    DrawTextWithFont(hdc, L"Next \x00B7 " + next_range + L" \x00B7 " + next_title,
+    DrawTextWithFont(hdc,
+                     Tr(L"Next \x00B7 ", L"Далее \x00B7 ") + next_range +
+                         L" \x00B7 " + next_title,
                      RectFrom(x1, top_y + 46, x2, top_y + 64),
                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
                      meta_font, RGB(184, 190, 204));
@@ -2924,7 +2949,7 @@ void PaintInfoPanel(HDC hdc, const RECT &rect) {
                 RGB(10, 11, 16));
   HFONT header_font = UiFont(11, FW_SEMIBOLD);
   DrawTextWithFont(
-      hdc, L"STREAM INFO",
+      hdc, Tr(L"STREAM INFO", L"ИНФОРМАЦИЯ О ПОТОКЕ"),
       RectFrom(panel.left + 14, panel.top + 10, panel.right - 14,
                panel.top + 28),
       DT_LEFT | DT_VCENTER | DT_SINGLELINE, header_font, RGB(154, 161, 178));
@@ -2933,7 +2958,7 @@ void PaintInfoPanel(HDC hdc, const RECT &rect) {
   HFONT value_font = UiFont(12, FW_BOLD);
   int y = panel.top + NativeScale(34);
   for (const auto &row : rows) {
-    const bool hdr = row.first == L"Dynamic range" &&
+    const bool hdr = row.first == Tr(L"Dynamic range", L"Динамический диапазон") &&
                      (row.second.find(L"HDR") != std::wstring::npos ||
                       row.second.find(L"HLG") != std::wstring::npos ||
                       row.second.find(L"PQ") != std::wstring::npos ||
@@ -2980,7 +3005,8 @@ void PaintListMenu(HDC hdc, const RECT &rect) {
   const auto option_rects = MenuOptionRects(menu_local);
   if (options.empty()) {
     DrawTextWithFont(
-        hdc, L"Nothing available",
+        hdc,
+        Tr(L"Nothing available", L"Нет доступных вариантов"),
         option_rects.empty() ? RectFrom(menu.left + NativeScale(16),
                                         menu.top + NativeScale(36),
                                         menu.right - NativeScale(16),
@@ -3289,9 +3315,11 @@ void PaintQuickList(HDC hdc, uint32_t *pixels, int width, int height,
     // the second one ("No guide for today", "No channels here") — a renderer
     // that invented its own would be the fifth wording of the same thing.
     const std::wstring label =
-        list.loading ? std::wstring(L"Loading\x2026")
-                     : (list.empty_label.empty() ? std::wstring(L"Nothing here")
-                                                 : list.empty_label);
+        list.loading
+            ? Tr(L"Loading\x2026", L"Загрузка\x2026")
+            : (list.empty_label.empty()
+                   ? Tr(L"Nothing here", L"Здесь пусто")
+                   : list.empty_label);
     DrawTextWithFont(hdc, label,
                      RectFrom(rows_left + 6, y, rows_right - 6,
                               y + kNativeQuickListRowHeight),
@@ -3461,7 +3489,7 @@ void PaintNativeLoading(HDC hdc, uint32_t *pixels, int width, int height,
                         const RECT &rect) {
   FillRoundRectAA(hdc, rect, NativeScale(12), RGB(22, 24, 31));
   HFONT font = UiFont(13, FW_SEMIBOLD);
-  DrawTextWithFont(hdc, L"Loading\x2026", rect,
+  DrawTextWithFont(hdc, Tr(L"Loading\x2026", L"Загрузка\x2026"), rect,
                    DT_CENTER | DT_VCENTER | DT_SINGLELINE, font,
                    RGB(214, 218, 230));
   DeleteObject(font);
@@ -3522,7 +3550,7 @@ void PaintNativeError(HDC hdc, uint32_t *pixels, int width, int height,
   const RECT title =
       RectFrom(panel.left + NativeScale(20), panel.top + NativeScale(16),
                panel.right - NativeScale(20), panel.top + NativeScale(46));
-  DrawTextWithFont(hdc, L"Playback error", title,
+  DrawTextWithFont(hdc, Tr(L"Playback error", L"Ошибка воспроизведения"), title,
                    DT_LEFT | DT_VCENTER | DT_SINGLELINE, title_font,
                    RGB(246, 247, 251));
   DeleteObject(title_font);
@@ -3534,9 +3562,10 @@ void PaintNativeError(HDC hdc, uint32_t *pixels, int width, int height,
                             3);
   DeleteObject(body_font);
   if (NativeErrorShowsIgnore()) {
-    DrawTextButton(hdc, NativeErrorIgnoreRect(panel), L"Ignore", false);
+    DrawTextButton(hdc, NativeErrorIgnoreRect(panel),
+                   Tr(L"Ignore", L"Пропустить"), false);
   }
-  DrawTextButton(hdc, retry, L"Retry", false);
+  DrawTextButton(hdc, retry, Tr(L"Retry", L"Повторить"), false);
   NormalizeNativeControlBitmapAlpha(pixels, width, height, panel, RGB(0, 0, 0),
                                     0);
 }
@@ -3830,8 +3859,10 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
   const COLORREF kNeutralFg = RGB(206, 210, 224);
   int badge_right = rect.right - NativeScale(16);
   if (g_native_control_state.reconnecting) {
-    badge_right -= DrawBadge(paint_hdc, badge_right, top_cy, L"\x21BB Reconnecting\x2026",
-                             RGB(150, 102, 24), RGB(255, 236, 196));
+    badge_right -=
+        DrawBadge(paint_hdc, badge_right, top_cy,
+                  Tr(L"\x21BB Reconnecting\x2026", L"\x21BB Переподключение\x2026"),
+                  RGB(150, 102, 24), RGB(255, 236, 196));
   }
   const std::wstring clock = FormatClock();
   if (g_native_control_state.show_clock && !clock.empty()) {
@@ -3857,7 +3888,7 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     // Red at the live edge; grey once behind (paired with the go-to-live button).
     const bool synced = g_native_control_state.live_synced;
     badge_right -= DrawBadge(
-        paint_hdc, badge_right, top_cy, L"\x25CF LIVE",
+        paint_hdc, badge_right, top_cy, Tr(L"\x25CF LIVE", L"\x25CF ЭФИР"),
         synced ? RGB(255, 64, 112) : RGB(74, 80, 94),
         synced ? RGB(255, 255, 255) : RGB(200, 205, 216));
   }
@@ -4003,9 +4034,7 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
             g_native_control_state.open_menu == NativeMenuKind::kSubtitles);
   }
   DrawTextButton(paint_hdc, l.aspect,
-                 g_native_control_state.aspect_label.empty()
-                     ? L"Fit"
-                     : g_native_control_state.aspect_label,
+                 LocalizedAspectLabel(g_native_control_state.aspect_label),
                  is_focused(NativeFocusItem::kAspect));
   DrawIconButton(paint_hdc, l.info, L"\xE946",
                  is_focused(NativeFocusItem::kInfo) ||
@@ -4041,7 +4070,7 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     // very moment this appears) with a word that says nothing about what
     // clicking it does. Same wording now on Android, iOS, Linux and the shared
     // Flutter overlay.
-    DrawTextButton(paint_hdc, l.go_live, L"Go to live",
+    DrawTextButton(paint_hdc, l.go_live, Tr(L"Go to live", L"К эфиру"),
                    is_focused(NativeFocusItem::kGoLive));
   }
   if (l.has_quick_list) {
@@ -5265,10 +5294,14 @@ void FlutterWindow::ShowTrayMenu() {
     return;
   }
   const bool visible = IsWindowVisible(GetHandle());
-  AppendMenuW(menu, MF_STRING, kTrayMenuShowHide,
-              visible ? L"Hide window" : L"Show window");
+  AppendMenuW(
+      menu, MF_STRING, kTrayMenuShowHide,
+      (visible ? Tr(L"Hide window", L"Скрыть окно")
+               : Tr(L"Show window", L"Показать окно"))
+          .c_str());
   AppendMenuW(menu, MF_SEPARATOR, 0, nullptr);
-  AppendMenuW(menu, MF_STRING, kTrayMenuExit, L"Exit");
+  AppendMenuW(menu, MF_STRING, kTrayMenuExit,
+              Tr(L"Exit", L"Выход").c_str());
 
   POINT pt;
   GetCursorPos(&pt);

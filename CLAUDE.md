@@ -197,8 +197,17 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization
   delegates in their `MaterialApp`.
-- **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
-  the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
+- **Native surfaces**: the Android Compose player/mini-player uses `stringResource` with
+  `res/values/strings.xml` (English) and `res/values-ru/strings.xml` (Russian) — the OS locale
+  picks the translation (the Flutter Language setting does not cross the method channel); covered
+  are `PlayerControls.kt` (transport, seek, zapping/quick list, favorite, aspect, orientation, PiP,
+  info, menus' labels/descriptions, live badge, EPG next line, reconnect/audio notices),
+  `ListMenu.kt` (menu headers, pace/speed/aspect options, quick-list close) and `InfoPanel.kt`
+  (title + row labels + channel unit). The Windows GDI overlay runs the same strings through
+  `Tr(en, ru)` / `LocalizedAspectLabel` in `windows/runner/flutter_window.cpp`, keyed on
+  `GetUserDefaultUILanguage()` (`LANG_RUSSIAN`); the aspect-mode identity strings (`Fit`/`Fill`/
+  `Stretch`, `16:9`, `4:3`) remain the stored English keys and are translated only for display.
+  The iOS player plugin (`packages/iptvs_ios_player`) is still English and is a separate pass.
 
 ## Release cycle
 
