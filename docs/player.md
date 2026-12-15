@@ -2238,7 +2238,12 @@ subtitles, aspect, picture-in-picture, stream info) so a preview-less live open
 Flutter overlay. The Player controls screen itself (`PlayerControlsScreen`) is
 localized with the rest of Settings. Exiting the Windows native surface also
 returns focus to the Flutter view and releases any capture on a native child
-window, so keyboard/mouse input does not stay on the hidden surface.
+window, so keyboard/mouse input does not stay on the hidden surface. The GDI
+overlay also draws the two zapping toggles (shuffle / bolt) with the Flutter
+bundle's own `MaterialIcons-Regular.otf` (loaded privately from
+`data\flutter_assets\fonts`, falling back to Segoe MDL2 if absent) and the same
+pressed/focus fills as `player_overlay.dart`, so the icons match the embedded
+overlay's filled glyphs instead of MDL2's thin outlines.
 
 Pinned by `test/player_controls_prefs_test.dart` (encoding, unknown names,
 publish-then-persist, the key cleared when everything is shown again).

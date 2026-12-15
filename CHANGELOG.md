@@ -77,7 +77,10 @@ each release's notes also appear on GitHub Releases. New work lands under
   releases any capture held by a native child window, hides the surface and returns
   foreground/keyboard focus to the Flutter view, and the channel list retries focus restoration
   briefly across the route-pop frame so profile/menu shortcuts work again without opening another
-  screen first.
+  screen first. The GDI overlay's Random / auto-switch buttons now draw the same filled Material
+  shuffle/bolt glyphs and pressed/focus colours as the embedded Flutter overlay (bundled
+  `MaterialIcons-Regular.otf` loaded privately, MDL2 fallback), so the two Windows player surfaces
+  look identical for the same channel.
 
 ### Changed
 

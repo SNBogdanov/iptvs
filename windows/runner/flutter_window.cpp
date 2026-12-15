@@ -1523,13 +1523,53 @@ void DrawWrappedTextEllipsized(HDC hdc, const std::wstring &text, RECT rect,
 // favourited but keeps a neutral background unless it is also focused — the
 // same split the Flutter overlay draws, where `_button` takes an icon `color`
 // independently of its `active` flag.
+// Loads the Flutter bundle's tree-shaken MaterialIcons font as a private
+// process font so the GDI overlay can draw the exact same glyphs as the shared
+// Flutter overlay (shuffle / bolt) instead of the thinner Segoe MDL2 outlines.
+bool MaterialIconsAvailable() {
+  static const bool loaded = []() {
+    wchar_t exe_path[MAX_PATH];
+    const DWORD len = GetModuleFileNameW(nullptr, exe_path, MAX_PATH);
+    if (len == 0 || len >= MAX_PATH) {
+      return false;
+    }
+    std::wstring path(exe_path, len);
+    const size_t slash = path.find_last_of(L"\\/");
+    if (slash == std::wstring::npos) {
+      return false;
+    }
+    path.resize(slash + 1);
+    path += L"data\\flutter_assets\\fonts\\MaterialIcons-Regular.otf";
+    return AddFontResourceExW(path.c_str(), FR_PRIVATE, nullptr) > 0;
+  }();
+  return loaded;
+}
+
+void DrawMaterialIconButton(HDC hdc, const RECT &rect, wchar_t codepoint,
+                            bool focused, bool on, int icon_size = 20) {
+  constexpr COLORREF kIdleBg = RGB(18, 20, 28);
+  // Matches the shared Flutter overlay's `Color.alphaBlend(accent 30%,
+  // panel)` focus/active fallback and `AppColors.accentFill` pressed fill.
+  constexpr COLORREF kActiveBg = RGB(52, 49, 96);
+  constexpr COLORREF kPressedBg = RGB(111, 95, 236);
+  const COLORREF bg = on ? kPressedBg : (focused ? kActiveBg : kIdleBg);
+  const COLORREF fg =
+      (focused || on) ? RGB(255, 255, 255) : RGB(232, 235, 244);
+  FillRoundRectAA(hdc, rect, NativeScale(kNativeButtonRadius), bg);
+  HFONT icon_font = UiFont(icon_size, FW_NORMAL, L"Material Icons");
+  const std::wstring glyph(1, codepoint);
+  DrawTextWithFont(hdc, glyph, rect, DT_CENTER | DT_VCENTER | DT_SINGLELINE,
+                   icon_font, fg);
+  DeleteObject(icon_font);
+}
+
 void DrawIconButton(HDC hdc, const RECT &rect, const std::wstring &icon,
                     bool active = false,
                     std::optional<COLORREF> fg_override = std::nullopt,
                     int radius = kNativeButtonRadius, int icon_size = 20,
                     std::optional<COLORREF> bg_override = std::nullopt) {
   const COLORREF bg =
-      bg_override.value_or(active ? RGB(38, 34, 78) : RGB(18, 20, 28));
+      bg_override.value_or(active ? RGB(52, 49, 96) : RGB(18, 20, 28));
   const COLORREF fg = fg_override.value_or(active ? RGB(255, 255, 255)
                                                   : RGB(232, 235, 244));
   FillRoundRectAA(hdc, rect, NativeScale(radius), bg);
@@ -1548,7 +1588,7 @@ void DrawIconButton(HDC hdc, const RECT &rect, const std::wstring &icon,
 // the same button box and colours.
 void DrawFullscreenEnterButton(HDC hdc, const RECT &rect, bool active = false,
                                int radius = kNativeButtonRadius) {
-  const COLORREF bg = active ? RGB(38, 34, 78) : RGB(18, 20, 28);
+  const COLORREF bg = active ? RGB(52, 49, 96) : RGB(18, 20, 28);
   const COLORREF fg = active ? RGB(255, 255, 255) : RGB(232, 235, 244);
   FillRoundRectAA(hdc, rect, NativeScale(radius), bg);
 
@@ -1591,7 +1631,7 @@ void DrawFullscreenEnterButton(HDC hdc, const RECT &rect, bool active = false,
 // set in a font, in the same button box and colours `DrawIconButton` uses.
 void DrawFullscreenExitButton(HDC hdc, const RECT &rect, bool active = false,
                               int radius = kNativeButtonRadius) {
-  const COLORREF bg = active ? RGB(38, 34, 78) : RGB(18, 20, 28);
+  const COLORREF bg = active ? RGB(52, 49, 96) : RGB(18, 20, 28);
   const COLORREF fg = active ? RGB(255, 255, 255) : RGB(232, 235, 244);
   FillRoundRectAA(hdc, rect, NativeScale(radius), bg);
 
@@ -1640,7 +1680,7 @@ void DrawFullscreenExitButton(HDC hdc, const RECT &rect, bool active = false,
 // so the native bar draws the same picture at the same weight.
 void DrawPictureInPictureButton(HDC hdc, const RECT &rect, bool active = false,
                                 int radius = kNativeButtonRadius) {
-  const COLORREF bg = active ? RGB(38, 34, 78) : RGB(18, 20, 28);
+  const COLORREF bg = active ? RGB(52, 49, 96) : RGB(18, 20, 28);
   const COLORREF fg = active ? RGB(255, 255, 255) : RGB(232, 235, 244);
   FillRoundRectAA(hdc, rect, NativeScale(radius), bg);
 
@@ -1711,7 +1751,7 @@ int MeasureTextChipWidth(const std::wstring &label) {
 
 void DrawTextButton(HDC hdc, const RECT &rect, const std::wstring &label,
                     bool active = false) {
-  const COLORREF bg = active ? RGB(38, 34, 78) : RGB(18, 20, 28);
+  const COLORREF bg = active ? RGB(52, 49, 96) : RGB(18, 20, 28);
   const COLORREF fg = active ? RGB(255, 255, 255) : RGB(232, 235, 244);
   FillRoundRectAA(hdc, rect, NativeScale(kNativeButtonRadius), bg);
   // Bold, matching the badges — a button label is a handful of short words at
@@ -4021,7 +4061,7 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
       ring.top -= pad;
       ring.bottom += pad;
       FillRoundRectAA(paint_hdc, ring, NativeScale(kNativeButtonRadius),
-                      RGB(38, 34, 78));
+                      RGB(52, 49, 96));
     }
     // While the scrubber is being dragged the thumb follows the pointer; the
     // seek itself is committed on release.
@@ -4136,18 +4176,29 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     // `active`. Dart pushes the state back on `setZapModes`, so the button and
     // the session can never disagree. The bolt carries the countdown on
     // Android; here the number stays in the banner, already on screen.
-    const COLORREF accent = RGB(123, 108, 246);  // AppColors.accent
     const bool random_on = g_native_control_state.zap_random;
     const bool auto_on = g_native_control_state.zap_auto;
-    DrawIconButton(
-        paint_hdc, l.zap_random, L"\xE8B1",
-        is_focused(NativeFocusItem::kZapRandom) || random_on, std::nullopt,
-        kNativeButtonRadius, 20,
-        random_on ? std::optional<COLORREF>(accent) : std::nullopt);
-    DrawIconButton(paint_hdc, l.zap_auto, L"\xE945",
-                   is_focused(NativeFocusItem::kZapAuto) || auto_on,
-                   std::nullopt, kNativeButtonRadius, 20,
-                   auto_on ? std::optional<COLORREF>(accent) : std::nullopt);
+    const bool random_focused = is_focused(NativeFocusItem::kZapRandom);
+    const bool auto_focused = is_focused(NativeFocusItem::kZapAuto);
+    if (MaterialIconsAvailable()) {
+      // The same filled Material glyphs the shared Flutter overlay draws:
+      // `Icons.shuffle` (U+E5A1) and `Icons.bolt` (U+E0EE).
+      DrawMaterialIconButton(paint_hdc, l.zap_random, L'\xE5A1',
+                             random_focused, random_on);
+      DrawMaterialIconButton(paint_hdc, l.zap_auto, L'\xE0EE', auto_focused,
+                             auto_on);
+    } else {
+      const COLORREF accent_fill = RGB(111, 95, 236);  // AppColors.accentFill
+      DrawIconButton(
+          paint_hdc, l.zap_random, L"\xE8B1", random_focused || random_on,
+          std::nullopt, kNativeButtonRadius, 20,
+          random_on ? std::optional<COLORREF>(accent_fill) : std::nullopt);
+      DrawIconButton(paint_hdc, l.zap_auto, L"\xE945",
+                     auto_focused || auto_on, std::nullopt,
+                     kNativeButtonRadius, 20,
+                     auto_on ? std::optional<COLORREF>(accent_fill)
+                             : std::nullopt);
+    }
   }
   }  // !l.is_mini (full chrome)
   else {
