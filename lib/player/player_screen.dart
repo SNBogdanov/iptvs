@@ -2586,6 +2586,11 @@ class _PlayerScreenState extends State<PlayerScreen>
       // zapping pace by a long press does not work on Windows").
       unawaited(_pushZapModes());
       _logPlayback('native hdr surface created platform=windows hwnd=$handle');
+      // Seed the native GDI overlay with the cursor's identity/EPG/mode state
+      // right away, so its bottom bar (identity row, programme strip and the
+      // random/auto-switch status chip) matches the embedded Flutter overlay
+      // from the first frame instead of only after the first zap.
+      unawaited(_pushZapBanner());
       return handle;
     } on TimeoutException {
       _logPlayback('native hdr surface timed out platform=windows');

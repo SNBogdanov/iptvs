@@ -2237,17 +2237,34 @@ subtitles, aspect, picture-in-picture, stream info) so a preview-less live open
 (the EPG grid, last-channel recall) shows the same button set as the shared
 Flutter overlay. The Player controls screen itself (`PlayerControlsScreen`) is
 localized with the rest of Settings. Exiting the Windows native surface also
-returns focus to the Flutter view, releases any capture on a native child
-window and destroys the native video surface instead of only hiding it, so
-keyboard/mouse input does not stay on a leftover native window. The profile
-avatar opens its menu through the same `showProfileMenu` path as the MENU/F10
-shortcut rather than `PopupMenuButton`'s cached render-object positioner, so a
-stale cache cannot place the menu off-screen after the player route closes. The GDI
+returns focus to the Flutter view, releases any capture held anywhere in the
+native window's child chain and hides the native video surface, so
+keyboard/mouse input does not stay on a native window. The runner applies
+`setAlwaysOnTop` through a posted message rather than calling `SetWindowPos`
+synchronously inside the platform-channel dispatch (a hung dump showed the UI
+thread blocked in `NtUserSetWindowPos` there). The profile avatar is an
+`IconButton` like the AppBar actions and opens its menu through the same
+`showProfileMenu` path as the MENU/F10 shortcut (not `PopupMenuButton`'s cached
+render-object positioner), with diagnostics logged for taps and menu open/close. The GDI
 overlay also draws the two zapping toggles (shuffle / bolt) with the Flutter
 bundle's own `MaterialIcons-Regular.otf` (loaded privately from
 `data\flutter_assets\fonts`, falling back to Segoe MDL2 if absent) and the same
 pressed/focus fills as `player_overlay.dart`, so the icons match the embedded
-overlay's filled glyphs instead of MDL2's thin outlines.
+overlay's filled glyphs instead of MDL2's thin outlines. The native bottom bar
+now uses the Flutter pointer metrics scaled by DPI (20 px side inset, 36 px top
+/ 14 px bottom padding, 28 px identity row, 54 px programme strip with 14/12 px
+fonts and a measured `HH:mm - HH:mm` range), and the cursor's `setZapBanner`
+state is pushed when the native surface opens so the identity row is present
+from the first frame. `DrawChannelIdentityRow` mirrors the Flutter
+`Expanded`/`Flexible` split: the position counter and the red transient mode
+message start around the middle of the bar, while the Random / auto-switch
+status chip (shuffle marker, autorenew + countdown, drawn source-over so its
+rounded corners stay clean over the bar) sits at the far right both with the
+chrome hidden and while channel info is visible. Reconnecting is a centred chip
+near the top rather than a badge in the top-right cluster. Ctrl+R / Ctrl+Z are
+handled on the native surface (the Flutter shortcuts never see its keys), and
+the overlay's back button resolves on mouse-up so closing the player does not
+release a click onto the profile avatar underneath.
 
 Pinned by `test/player_controls_prefs_test.dart` (encoding, unknown names,
 publish-then-persist, the key cleared when everything is shown again).

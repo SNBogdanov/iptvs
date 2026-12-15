@@ -11,6 +11,8 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.11] - 2026-12-15
+
 ### Added
 
 - **Localization scaffold and a Language setting (System / English / Русский).** The UI now has a
@@ -80,11 +82,25 @@ each release's notes also appear on GitHub Releases. New work lands under
   screen first. The GDI overlay's Random / auto-switch buttons now draw the same filled Material
   shuffle/bolt glyphs and pressed/focus colours as the embedded Flutter overlay (bundled
   `MaterialIcons-Regular.otf` loaded privately, MDL2 fallback), so the two Windows player surfaces
-  look identical for the same channel. Exiting the native player also destroys its surface instead of
-  only hiding it and releases any capture held by a native child window, and the profile avatar now
-  opens the menu through the same `showProfileMenu` path as MENU/F10 (avoiding a stale
-  `PopupMenuButton` position cache after the player route closes), so the profile icon keeps working
-  with the mouse right after playback.
+  look identical for the same channel. Exiting the native player releases any capture held anywhere in
+  the native child chain and hides the surface, and the runner applies `setAlwaysOnTop` via a posted
+  message instead of calling `SetWindowPos` synchronously from the platform-channel callback (the UI
+  thread could deadlock in `NtUserSetWindowPos`). The profile avatar is now an `IconButton` like the
+  AppBar actions and opens the menu through the same `showProfileMenu` path as MENU/F10 (avoiding a
+  stale `PopupMenuButton` position cache after the player route closes), with diagnostics logged for
+  avatar pointer/tap events and menu open/close.
+
+- **The Windows native player (EPG path) matches the embedded overlay and no longer loses mouse or
+  keyboard input.** The bottom bar's EPG/identity geometry and fonts now follow the Flutter overlay's
+  pointer metrics and scale with the display DPI; the programme range is measured instead of clipped
+  in a fixed 110 px slot, and the cursor identity row is pushed when the native surface opens, so the
+  bottom bar looks the same from the first frame. The channel position (`1/37`) and the red transient
+  mode message sit near the middle like the Flutter `Expanded`/`Flexible` row, and the Random /
+  auto-switch status chip (shuffle marker, autorenew + countdown) stays on screen both with the
+  chrome hidden and while the channel info is shown, drawn with antialiased corners over the bar.
+  The Reconnecting indicator is a centred chip at the top instead of a badge in the top-right info
+  cluster. Ctrl+R / Ctrl+Z reach the native surface, the fullscreen back button resolves on mouse-up
+  (no stray avatar-menu click on the release), and `setAlwaysOnTop` is applied from a posted message.
 
 ### Changed
 

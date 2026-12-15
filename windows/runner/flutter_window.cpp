@@ -121,6 +121,12 @@ constexpr UINT kNativeControlsLayoutMessage = WM_APP + 0x4F;
 // drag request was swallowed by the tray handler and the mini window could not
 // be dragged by its picture at all. That is the "PiP does not drag" report.
 constexpr UINT kMiniDragStartMessage = WM_APP + 0x51;
+// Applies a topmost-state change on the next message-loop turn. `setAlwaysOnTop`
+// used to call SetWindowPos synchronously from the platform-channel callback,
+// which runs inside the engine's window-procedure dispatch; a dump of a hung
+// instance showed the UI thread blocked in NtUserSetWindowPos there, so the
+// window-manager call is deferred to this posted message instead.
+constexpr UINT kApplyAlwaysOnTopMessage = WM_APP + 0x52;
 
 constexpr UINT_PTR kNativeControlsHideTimer = 0x5031;
 constexpr UINT_PTR kNativeVideoResyncTimer = 0x5032;
@@ -162,21 +168,21 @@ constexpr int kNativeDescriptionBlockHeight = 44;
 constexpr int kNativeDescriptionMaxLines = 2;
 // The bottom bar is a single row for live (no scrubber) and two rows for VOD
 // (scrubber row + control row).
-constexpr int kNativeBottomControlsHeightLive = 80;
+constexpr int kNativeBottomControlsHeightLive = 90;
 constexpr int kNativeBottomControlsHeightVod = 116;
 // Live with an EPG snapshot gets a taller bar: a programme row (title + progress
 // + next) sits where the VOD scrubber would be.
-constexpr int kNativeBottomControlsHeightLiveEpg = 150;
+constexpr int kNativeBottomControlsHeightLiveEpg = 152;
 // Picture-in-picture / mini-player chrome: one compact transport row, no top
 // bar and no scrubber (see ComputeBottomLayout's mini branch).
 constexpr int kNativeBottomControlsHeightMini = 64;
 // The live EPG strip's own height, from its top edge to the bottom of the
 // "Next ·" line. The one number both the bottom bar and the zap banner lay
 // their copy of the strip out against (DrawLiveEpgStrip).
-constexpr int kNativeEpgStripHeight = 64;
+constexpr int kNativeEpgStripHeight = 54;
 // The channel-identity run ("12 · BBC One"), drawn above the strip. 26 px is
 // Kotlin's `ChannelIdentityRow` and the Lua OSD's `IDENTITY_ROW_PX`.
-constexpr int kNativeIdentityRowHeight = 26;
+constexpr int kNativeIdentityRowHeight = 28;
 // Gap between the identity run and the strip below it (Compose's
 // `Spacer(10.dp)`).
 constexpr int kNativeIdentityRowGap = 10;
@@ -488,6 +494,13 @@ struct NativeZapHoldState {
 };
 NativeZapHoldState g_native_zap_hold;
 
+// The fullscreen back button is resolved on release like a normal button.
+// Acting on WM_LBUTTONDOWN closed the native player while the mouse button was
+// still held over its top-left corner, and the release that followed landed on
+// the channel list's profile avatar at the same spot (opening its menu right
+// after playback closed).
+bool g_native_back_armed = false;
+
 // A long OK on the picture, with the chrome down, opens the TV guide: the first
 // press of that gesture used to merely reveal the bar, so the hold is tracked
 // here and resolved on release (a repeat means "held"). Short press keeps the
@@ -537,6 +550,15 @@ struct NativeZapState {
   // banner reads and *that the user pressed something*, never whether it is on
   // screen.
   bool visible = false;
+  // Dart's `atMs` stamp (0 before the first zap). Only a changed stamp restarts
+  // the banner timer, so the once-a-second auto-switch push refreshes the mode
+  // chip without holding the banner open forever.
+  long long last_at_ms = 0;
+  // `bannerPayload`'s printed mode state: the shuffle marker for random
+  // zapping, and the already-formatted auto-switch countdown (`null`/absent
+  // when off). Printed by Dart so every surface shows the same seconds.
+  bool random = false;
+  std::wstring auto_switch_label;
 };
 
 NativeZapState g_native_zap_state;
@@ -602,6 +624,18 @@ bool ZapBannerShown() {
   }
   return g_native_control_state.is_live && z.has_banner &&
          (z.visible || !z.digits.empty() || !z.message.empty());
+}
+
+// Whether the mode-status chip (shuffle marker / auto-switch countdown) has
+// something to say. Mirrors the shared Flutter overlay's `_autoSwitchChip`,
+// which stays on screen outside the banner timer and outside the chrome's
+// auto-hide while either mode is on.
+bool ZapModeChipShown() {
+  if (!g_native_control_state.is_live || g_native_window_mini) {
+    return false;
+  }
+  const NativeZapState &z = g_native_zap_state;
+  return z.has_banner && (z.random || !z.auto_switch_label.empty());
 }
 
 // Whether the **bottom bar** draws the identity run: only when it says
@@ -1937,14 +1971,15 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
     return l;
   }
   const bool live = g_native_control_state.is_live;
-  // Control row sits a fixed 40px above the bottom edge in every layout
-  // (VOD = scrubber above; live-EPG = programme row above; bare live = single row).
-  const int cy = by + (BottomControlsHeight() - NativeScale(40));
+  // Control row sits 14px above the bottom edge (40px button height => centre
+  // 34px from the bottom), matching the Flutter overlay's bottom padding.
+  const int cy = by + (BottomControlsHeight() - NativeScale(34));
   l.control_center_y = cy;
   const int top = cy - kBtnHeight / 2;
   const int bot = top + NativeScale(kNativeButtonHeight);
 
-  int x = NativeScale(16);
+  const int inset = NativeScale(20);
+  int x = inset;
   l.play = RectFrom(x, top, x + kBtn, bot);
   x += kBtn + NativeScale(8);
   // The step pair sits in the transport beside play/pause, ahead of the seek
@@ -1978,7 +2013,7 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
                         cy + NativeScale(3));
   }
 
-  int rx = right - NativeScale(16);
+  int rx = right - inset;
   const auto place = [&](RECT &out, int w) {
     out = RectFrom(rx - w, top, rx, bot);
     rx -= w + NativeScale(8);
@@ -2062,32 +2097,34 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
     const int sy = by + NativeScale(30);
     const int time_w = NativeScale(62);
     l.position_text =
-        RectFrom(NativeScale(16), sy - NativeScale(12),
-                 NativeScale(16) + time_w, sy + NativeScale(12));
-    l.duration_text = RectFrom(right - NativeScale(16) - time_w,
-                               sy - NativeScale(12), right - NativeScale(16),
-                               sy + NativeScale(12));
-    l.progress = RectFrom(NativeScale(16) + time_w + NativeScale(12),
-                          sy - NativeScale(3), right - NativeScale(16) - time_w -
-                              NativeScale(12),
+        RectFrom(inset, sy - NativeScale(12), inset + time_w,
+                 sy + NativeScale(12));
+    l.duration_text = RectFrom(right - inset - time_w, sy - NativeScale(12),
+                               right - inset, sy + NativeScale(12));
+    l.progress = RectFrom(inset + time_w + NativeScale(12),
+                          sy - NativeScale(3),
+                          right - inset - time_w - NativeScale(12),
                           sy + NativeScale(3));
   }
 
   // The live block sits in the upper part of the (taller) live bar, well clear
   // of the control row below: the identity run first when there is one, then
-  // the programme strip.
-  int ey = by + 18;
+  // the programme strip. Mirrors the shared Flutter overlay's pointer metrics:
+  // 36 top padding, identity row, 10 gap, programme strip, 8 gap, transport
+  // row, 14 bottom padding.
+  int ey = by + NativeScale(36);
   l.has_identity = ShowsChannelIdentity();
   if (l.has_identity) {
-    l.identity = RectFrom(16, ey, MaxInt(20, right - 16),
-                          ey + kNativeIdentityRowHeight);
-    ey += kNativeIdentityRowHeight + kNativeIdentityRowGap;
+    l.identity = RectFrom(inset, ey, MaxInt(NativeScale(20), right - inset),
+                          ey + NativeScale(kNativeIdentityRowHeight));
+    ey += NativeScale(kNativeIdentityRowHeight + kNativeIdentityRowGap);
   }
   l.has_epg = HasLiveEpg();
   if (l.has_epg) {
     // Upstream's layout: one band, laid out inside by DrawLiveEpgStrip — the
     // same band the zap banner draws (PaintZapBanner), so the two agree.
-    l.epg = RectFrom(16, ey, MaxInt(20, right - 16), ey + kNativeEpgStripHeight);
+    l.epg = RectFrom(inset, ey, MaxInt(NativeScale(20), right - inset),
+                     ey + NativeScale(kNativeEpgStripHeight));
   }
   return l;
 }
@@ -2787,34 +2824,48 @@ int DrawLiveEpgStrip(HDC hdc, int x1, int x2, int top_y,
                      const std::wstring &now_title, double now_start_ms,
                      double now_stop_ms, const std::wstring &next_title,
                      double next_start_ms, double next_stop_ms, bool aa) {
-  const int time_w = 110;
-  const int title_right = MaxInt(x1 + 4, x2 - time_w - 10);
-  HFONT title_font = UiFont(17, FW_SEMIBOLD);
+  const int title_h = NativeScale(20);
+  const int gap = NativeScale(6);
+  const int progress_h = NativeScale(4);
+  const int next_h = NativeScale(18);
+  const int meta_font_size = 12;
+  HFONT meta_font = UiFont(meta_font_size, FW_NORMAL);
+  const std::wstring range = FormatClockHm(now_start_ms) + L" \x2013 " +
+                             FormatClockHm(now_stop_ms);
+  // The range is rigid and takes its natural width (Flutter lays the row out
+  // as Expanded(title) + SizedBox(8) + Text(range)); measuring it here is what
+  // stops HH:mm - HH:mm from being clipped at non-100% display scaling.
+  const int range_w = MeasureTextWidth(hdc, range, meta_font);
+  const int title_right = MaxInt(x1 + 4, x2 - range_w - NativeScale(8));
+  HFONT title_font = UiFont(14, FW_SEMIBOLD);
   DrawTextWithFont(hdc, now_title,
-                   RectFrom(x1, top_y, title_right, top_y + 20),
+                   RectFrom(x1, top_y, title_right, top_y + title_h),
                    DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
                    title_font, kNativeTextHiColor);
   DeleteObject(title_font);
 
-  HFONT meta_font = UiFont(16, FW_SEMIBOLD);
-  const std::wstring range = FormatClockHm(now_start_ms) + L" \x2013 " +
-                             FormatClockHm(now_stop_ms);
   DrawTextWithFont(hdc, range,
-                   RectFrom(MaxInt(x1, x2 - time_w), top_y, x2, top_y + 20),
+                   RectFrom(x2 - range_w, top_y, x2, top_y + title_h),
                    DT_RIGHT | DT_VCENTER | DT_SINGLELINE, meta_font,
-                   RGB(184, 190, 204));
+                   kNativeTextLoColor);
 
-  // Programme progress: a thin track + elapsed fill (no thumb).
+  // Programme progress: a thin track + elapsed fill (no thumb), 6px below the
+  // title row and 4px tall, matching the Flutter overlay.
   const double span = std::max(1.0, now_stop_ms - now_start_ms);
   const double progress = std::clamp(
       (static_cast<double>(NowMs()) - now_start_ms) / span, 0.0, 1.0);
-  const int track_cy = top_y + 33;
-  FillRoundRectMaybeAA(hdc, RectFrom(x1, track_cy - 3, x2, track_cy + 3), 6,
-                       RGB(39, 43, 58), aa);
+  const int track_top = top_y + title_h + gap;
+  const int track_cy = track_top + progress_h / 2;
+  const int half_progress = std::max(1, progress_h / 2);
+  FillRoundRectMaybeAA(
+      hdc, RectFrom(x1, track_cy - half_progress, x2, track_cy + half_progress),
+      half_progress, RGB(39, 43, 58), aa);
   const int fill_x = x1 + static_cast<int>((x2 - x1) * progress);
   if (fill_x > x1) {
-    FillRoundRectMaybeAA(hdc, RectFrom(x1, track_cy - 3, fill_x, track_cy + 3),
-                         6, kNativeAccentColor, aa);
+    FillRoundRectMaybeAA(
+        hdc, RectFrom(x1, track_cy - half_progress, fill_x,
+                      track_cy + half_progress),
+        half_progress, kNativeAccentColor, aa);
   }
 
   if (!next_title.empty()) {
@@ -2826,12 +2877,14 @@ int DrawLiveEpgStrip(HDC hdc, int x1, int x2, int top_y,
     DrawTextWithFont(hdc,
                      Tr(L"Next \x00B7 ", L"Далее \x00B7 ") + next_range +
                          L" \x00B7 " + next_title,
-                     RectFrom(x1, top_y + 46, x2, top_y + 64),
+                     RectFrom(x1, top_y + title_h + gap + progress_h + gap, x2,
+                              top_y + title_h + gap + progress_h + gap +
+                                  next_h),
                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
-                     meta_font, RGB(184, 190, 204));
+                     meta_font, kNativeTextLoColor);
   }
   DeleteObject(meta_font);
-  return kNativeEpgStripHeight;
+  return NativeScale(kNativeEpgStripHeight);
 }
 
 // `12 · BBC One`, with the half-typed channel number leading it (accent, and
@@ -2858,7 +2911,7 @@ void DrawChannelIdentityRow(HDC hdc, const RECT &row) {
                      DT_LEFT | DT_VCENTER | DT_SINGLELINE, digit_font,
                      kNativeAccentColor);
     DeleteObject(digit_font);
-    x += width + 12;
+    x += width + NativeScale(12);
   }
 
   // The trailing run is measured first: it is right-anchored, and the identity
@@ -2871,22 +2924,38 @@ void DrawChannelIdentityRow(HDC hdc, const RECT &row) {
   } else if (z.position > 0 && z.total > 0) {
     trailing = std::to_wstring(z.position) + L"/" + std::to_wstring(z.total);
   }
-  int trailing_w = 0;
+  // The Flutter row gives the identity text `Expanded` (flex 1) and the
+  // trailing count/message `Flexible` (also flex 1, after an 8px gap). With a
+  // short trailing run (1/37) that places it near the middle of the bar, well
+  // clear of the mode chip at the right edge; a long transient message
+  // ellipsizes within its half instead of running under the chip.
+  const int gap = NativeScale(8);
+  // The Flutter row's logo slot (28px logo + 10px gap) is non-flexible ahead
+  // of the identity text, so the two flex children split what is left after
+  // it; reserving the same slot keeps 1/37 at the same middle-of-the-bar
+  // position even though this renderer does not draw the logo image itself.
+  const int logo_slot = NativeScale(38);
+  const int flex =
+      trailing.empty() ? 0 : MaxInt(0, right - x - gap - logo_slot);
+  const int half = flex / 2;
+  const int identity_right = trailing.empty() ? right : x + half;
+  const int trailing_left =
+      trailing.empty() ? right : x + logo_slot + half + gap;
   HFONT trailing_font = UiFont(12, FW_NORMAL);
   if (!trailing.empty()) {
-    trailing_w = MeasureTextWidth(hdc, trailing, trailing_font) + 8;
     DrawTextWithFont(hdc, trailing,
-                     RectFrom(MaxInt(x, right - trailing_w), row.top, right,
+                     RectFrom(trailing_left, row.top, trailing_left + half,
                               row.bottom),
-                     DT_RIGHT | DT_VCENTER | DT_SINGLELINE, trailing_font,
-                     trailing_color);
+                     DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
+                     trailing_font, trailing_color);
   }
   DeleteObject(trailing_font);
 
   if (!identity.empty()) {
     HFONT font = UiFont(16, FW_SEMIBOLD);
     DrawTextWithFont(hdc, identity,
-                     RectFrom(x, row.top, MaxInt(x + 40, right - trailing_w),
+                     RectFrom(x, row.top,
+                              MaxInt(x + NativeScale(40), identity_right),
                               row.bottom),
                      DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS,
                      font, kNativeTextHiColor);
@@ -2907,21 +2976,52 @@ bool ZapBannerHasEpg() {
 // small to hold it — every caller checks, and nothing paints or clips to an
 // empty rect (NormalizeNativeControlBitmapAlpha does not bounds-check, so the
 // rect this returns must always be inside the client area).
-RECT ZapBannerRect(const RECT &rect) {
+int ZapBannerContentHeightLogical() {
   int content = kNativeIdentityRowHeight;
   if (ZapBannerHasEpg()) {
     content += kNativeIdentityRowGap + kNativeEpgStripHeight;
   }
-  const int panel_height = content + kNativeZapBannerPadY * 2;
-  const int left = kNativeZapBannerMarginX;
-  const int right = static_cast<int>(rect.right) - kNativeZapBannerMarginX;
+  return content;
+}
+
+RECT ZapBannerRect(const RECT &rect) {
+  const int panel_height =
+      NativeScale(ZapBannerContentHeightLogical() + kNativeZapBannerPadY * 2);
+  const int left = NativeScale(kNativeZapBannerMarginX);
+  const int right = static_cast<int>(rect.right) -
+                    NativeScale(kNativeZapBannerMarginX);
   const int bottom =
-      static_cast<int>(rect.bottom) - kNativeZapBannerMarginBottom;
+      static_cast<int>(rect.bottom) - NativeScale(kNativeZapBannerMarginBottom);
   const int top = bottom - panel_height;
   if (right <= left || top < 0) {
     return RectFrom(0, 0, 0, 0);
   }
   return RectFrom(left, top, right, bottom);
+}
+
+// The floating mode-status chip from the Flutter overlay's `_autoSwitchChip`:
+// a right-aligned pill above the zap banner slot, on screen for as long as
+// random zapping or the auto-switch countdown is on (independent of the banner
+// timer and the chrome auto-hide). The returned rect is a right-aligned band;
+// the paint measures the label and right-aligns the actual pill inside it.
+RECT ZapModeChipRect(const RECT &rect) {
+  if (!ZapModeChipShown()) {
+    return RectFrom(0, 0, 0, 0);
+  }
+  const int panel_height =
+      NativeScale(ZapBannerContentHeightLogical() + kNativeZapBannerPadY * 2);
+  const int chip_height = NativeScale(26);
+  const int bottom = static_cast<int>(rect.bottom) -
+                     NativeScale(kNativeZapBannerMarginBottom) - panel_height -
+                     NativeScale(8);
+  const int right = static_cast<int>(rect.right) -
+                    NativeScale(kNativeZapBannerMarginX);
+  const int width = NativeScale(260);
+  const int top = bottom - chip_height;
+  if (top < 0 || right - width < 0) {
+    return RectFrom(0, 0, 0, 0);
+  }
+  return RectFrom(right - width, top, right, bottom);
 }
 
 // The banner: what a channel change says while the chrome is hidden. It
@@ -2938,21 +3038,25 @@ void PaintZapBanner(HDC hdc, uint32_t *pixels, int width, int height,
   if (RectWidth(panel) <= 0 || RectHeight(panel) <= 0) {
     return;
   }
-  FillRoundRect(hdc, panel, kNativeZapBannerRadius, kNativeZapBannerBg);
-  const int x1 = static_cast<int>(panel.left) + kNativeZapBannerPadX;
-  const int x2 = static_cast<int>(panel.right) - kNativeZapBannerPadX;
+  FillRoundRect(hdc, panel, NativeScale(kNativeZapBannerRadius),
+                kNativeZapBannerBg);
+  const int x1 =
+      static_cast<int>(panel.left) + NativeScale(kNativeZapBannerPadX);
+  const int x2 =
+      static_cast<int>(panel.right) - NativeScale(kNativeZapBannerPadX);
   if (x2 <= x1) {
     return;
   }
-  int y = static_cast<int>(panel.top) + kNativeZapBannerPadY;
-  DrawChannelIdentityRow(hdc,
-                         RectFrom(x1, y, x2, y + kNativeIdentityRowHeight));
-  y += kNativeIdentityRowHeight;
+  int y = static_cast<int>(panel.top) + NativeScale(kNativeZapBannerPadY);
+  const int identity_h = NativeScale(kNativeIdentityRowHeight);
+  DrawChannelIdentityRow(hdc, RectFrom(x1, y, x2, y + identity_h));
+  y += identity_h;
   if (ZapBannerHasEpg()) {
     const NativeZapState &z = g_native_zap_state;
-    DrawLiveEpgStrip(hdc, x1, x2, y + kNativeIdentityRowGap, z.epg_now_title,
-                     z.epg_now_start_ms, z.epg_now_stop_ms, z.epg_next_title,
-                     z.epg_next_start_ms, z.epg_next_stop_ms, /*aa=*/false);
+    DrawLiveEpgStrip(hdc, x1, x2, y + NativeScale(kNativeIdentityRowGap),
+                     z.epg_now_title, z.epg_now_start_ms, z.epg_now_stop_ms,
+                     z.epg_next_title, z.epg_next_start_ms, z.epg_next_stop_ms,
+                     /*aa=*/false);
   }
   // Everything above was GDI; the two passes below read and write the DIB's
   // bits directly. FillRoundRectAA flushes for itself, but this path never
@@ -2961,7 +3065,99 @@ void PaintZapBanner(HDC hdc, uint32_t *pixels, int width, int height,
   NormalizeNativeControlBitmapAlpha(pixels, width, height, panel,
                                     kNativeZapBannerBg, 0xFF);
   ApplyRoundRectAlphaMask(pixels, width, height, panel,
-                          kNativeZapBannerRadius);
+                          NativeScale(kNativeZapBannerRadius));
+}
+
+// Paints the floating status chip for random zapping (shuffle marker) and the
+// auto-switch countdown (autorenew marker + Dart's printed label), on the
+// same row the shared Flutter overlay uses. Follows the floating-panel alpha
+// path: GDI leaves alpha 0, so normalize then mask the rounded pill.
+void PaintZapModeChip(HDC hdc, uint32_t *pixels, int width, int height,
+                      const RECT &area) {
+  if (!ZapModeChipShown() || RectWidth(area) <= 0 || RectHeight(area) <= 0) {
+    return;
+  }
+  const NativeZapState &z = g_native_zap_state;
+  const bool has_countdown = !z.auto_switch_label.empty();
+  if (!z.random && !has_countdown) {
+    return;
+  }
+  HFONT text_font = UiFont(12, FW_SEMIBOLD);
+  const int icon_size = NativeScale(14);
+  const int gap = NativeScale(6);
+  const int pad_h = NativeScale(10);
+  const int text_w =
+      has_countdown ? MeasureTextWidth(hdc, z.auto_switch_label, text_font) : 0;
+  int content_w = 0;
+  if (z.random) {
+    content_w += icon_size;
+  }
+  if (z.random && has_countdown) {
+    content_w += gap;
+  }
+  if (has_countdown) {
+    content_w += icon_size + gap + text_w;
+  }
+  const int chip_w = content_w + pad_h * 2;
+  if (chip_w > RectWidth(area)) {
+    DeleteObject(text_font);
+    return;
+  }
+  const RECT pill = RectFrom(area.right - chip_w, area.top, area.right,
+                             area.bottom);
+  const int radius = NativeScale(10);
+  // Source-over rounded fill: in the chrome-visible mode this sits on top of
+  // the bottom bar's already-composited pixels, so the corners must blend
+  // with what is behind them instead of being masked after the fact (masking
+  // the bar pixels left a dark square remnant around the rounded corners).
+  FillRoundRectAA(hdc, pill, radius, RGB(22, 24, 31));
+  const int cy = (pill.top + pill.bottom) / 2;
+  const bool material = MaterialIconsAvailable();
+  HFONT icon_font =
+      UiFont(14, FW_NORMAL, material ? L"Material Icons" : L"Segoe MDL2 Assets");
+  const COLORREF accent = RGB(123, 108, 246);
+  const auto draw_icon = [&](wchar_t cp, int x) {
+    std::wstring glyph(1, cp);
+    DrawTextWithFont(hdc, glyph,
+                     RectFrom(x, cy - icon_size / 2, x + icon_size,
+                              cy + icon_size / 2),
+                     DT_CENTER | DT_VCENTER | DT_SINGLELINE, icon_font, accent);
+  };
+  int x = pill.left + pad_h;
+  if (z.random) {
+    draw_icon(material ? L'\xE5A1' : L'\xE8B1', x);
+    x += icon_size;
+    if (has_countdown) {
+      x += gap;
+    }
+  }
+  if (has_countdown) {
+    draw_icon(material ? L'\xE0C1' : L'\xE72C', x);
+    x += icon_size + gap;
+    DrawTextWithFont(hdc, z.auto_switch_label,
+                     RectFrom(x, pill.top, x + text_w + 2, pill.bottom),
+                     DT_LEFT | DT_VCENTER | DT_SINGLELINE, text_font,
+                     RGB(255, 255, 255));
+  }
+  DeleteObject(icon_font);
+  DeleteObject(text_font);
+  GdiFlush();
+  // GDI text/icon glyphs carry alpha 0; mark only those glyph pixels opaque.
+  // The pill's own antialiased edges already hold correct premultiplied alpha
+  // from FillRoundRectAA, so they must not be normalized/masked a second time.
+  const int left = std::max(0, static_cast<int>(pill.left));
+  const int top = std::max(0, static_cast<int>(pill.top));
+  const int right = std::min(width, static_cast<int>(pill.right));
+  const int bottom = std::min(height, static_cast<int>(pill.bottom));
+  for (int y = top; y < bottom; ++y) {
+    uint32_t *row = pixels + static_cast<size_t>(y) * width;
+    for (int px = left; px < right; ++px) {
+      uint32_t &pixel = row[px];
+      if ((pixel >> 24) == 0 && (pixel & 0x00FFFFFFu) != 0) {
+        pixel |= 0xFF000000u;
+      }
+    }
+  }
 }
 
 // Composites the dirty bands of the cached back-buffer onto the layered
@@ -3572,6 +3768,65 @@ void PaintNativeLoading(HDC hdc, uint32_t *pixels, int width, int height,
                                     0);
 }
 
+// Flutter's `PlayerReconnectChip` is centred horizontally near the top of the
+// video (`Positioned(top: 24, left: 0, right: 0, child: Center(...))`), not a
+// badge in the top-right information cluster. The GDI overlay mirrors that
+// with its own centred pill: accent spinner, 14px label, panel background and
+// 8px corners.
+RECT NativeReconnectRect(const RECT &rect) {
+  const int width = NativeScale(260);
+  const int height = NativeScale(40);
+  const int cx = (rect.left + rect.right) / 2;
+  const int top = NativeScale(24);
+  return RectFrom(cx - width / 2, top, cx + width / 2, top + height);
+}
+
+void PaintReconnectChip(HDC hdc, const RECT &area, bool aa) {
+  if (RectWidth(area) <= 0 || RectHeight(area) <= 0 ||
+      !g_native_control_state.reconnecting) {
+    return;
+  }
+  const std::wstring label = Tr(
+      L"Reconnecting\x2026",
+      L"\u041F\u0435\u0440\u0435\u043F\u043E\u0434\u043A\u043B\u044E\u0447"
+      L"\u0435\u043D\u0438\u0435\u2026");
+  HFONT font = UiFont(14, FW_NORMAL);
+  const int text_w = MeasureTextWidth(hdc, label, font);
+  const int spinner = NativeScale(16);
+  const int gap = NativeScale(10);
+  const int pad_h = NativeScale(16);
+  const int pill_w = spinner + gap + text_w + pad_h * 2;
+  const int pill_h = NativeScale(40);
+  const int cx = (area.left + area.right) / 2;
+  const int cy = (area.top + area.bottom) / 2;
+  const RECT pill = RectFrom(cx - pill_w / 2, cy - pill_h / 2,
+                             cx - pill_w / 2 + pill_w, cy - pill_h / 2 + pill_h);
+  if (aa) {
+    FillRoundRectAA(hdc, pill, NativeScale(8), RGB(22, 24, 31));
+  } else {
+    FillRoundRect(hdc, pill, NativeScale(8), RGB(22, 24, 31));
+  }
+  const int sp_cx = pill.left + pad_h + spinner / 2;
+  const int sp_cy = (pill.top + pill.bottom) / 2;
+  const int radius = spinner / 2;
+  HPEN pen = CreatePen(PS_SOLID, std::max(1, NativeScale(2)),
+                       RGB(123, 108, 246));
+  HPEN old_pen = static_cast<HPEN>(SelectObject(hdc, pen));
+  HBRUSH null_brush =
+      static_cast<HBRUSH>(SelectObject(hdc, GetStockObject(NULL_BRUSH)));
+  Ellipse(hdc, sp_cx - radius, sp_cy - radius, sp_cx + radius,
+          sp_cy + radius);
+  SelectObject(hdc, old_pen);
+  SelectObject(hdc, null_brush);
+  DeleteObject(pen);
+  DrawTextWithFont(hdc, label,
+                   RectFrom(pill.left + pad_h + spinner + gap, pill.top,
+                            pill.right - pad_h, pill.bottom),
+                   DT_LEFT | DT_VCENTER | DT_SINGLELINE, font,
+                   kNativeTextHiColor);
+  DeleteObject(font);
+}
+
 // The centred VOD error panel: title, message and two buttons — Retry (re-open)
 // and Ignore (remember this title cannot play here and move on). Both are hit
 // targets that post their command back to Dart. Native for the same reason as
@@ -3678,12 +3933,22 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
         ZapBannerShown() ? ZapBannerRect(rect) : RectFrom(0, 0, 0, 0);
     const RECT quick_list =
         QuickListShown() ? QuickListRect(rect) : RectFrom(0, 0, 0, 0);
+    const RECT mode_chip = ZapModeChipRect(rect);
+    const RECT reconnect = g_native_control_state.reconnecting
+                               ? NativeReconnectRect(rect)
+                               : RectFrom(0, 0, 0, 0);
     std::vector<RECT> current_rects;
     if (RectWidth(banner) > 0 && RectHeight(banner) > 0) {
       current_rects.push_back(banner);
     }
     if (RectWidth(quick_list) > 0 && RectHeight(quick_list) > 0) {
       current_rects.push_back(quick_list);
+    }
+    if (RectWidth(mode_chip) > 0 && RectHeight(mode_chip) > 0) {
+      current_rects.push_back(mode_chip);
+    }
+    if (RectWidth(reconnect) > 0 && RectHeight(reconnect) > 0) {
+      current_rects.push_back(reconnect);
     }
     // The persistent clock / VOD time readout (see NativeHudShown).
     const bool hud = NativeHudShown();
@@ -3742,8 +4007,16 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     if (RectWidth(banner) > 0 && RectHeight(banner) > 0) {
       PaintZapBanner(paint_hdc, pixels, width, height, banner);
     }
+    if (RectWidth(mode_chip) > 0 && RectHeight(mode_chip) > 0) {
+      PaintZapModeChip(paint_hdc, pixels, width, height, mode_chip);
+    }
     if (RectWidth(quick_list) > 0 && RectHeight(quick_list) > 0) {
       PaintQuickList(paint_hdc, pixels, width, height, quick_list);
+    }
+    if (RectWidth(reconnect) > 0 && RectHeight(reconnect) > 0) {
+      PaintReconnectChip(paint_hdc, reconnect, /*aa=*/true);
+      NormalizeNativeControlBitmapAlpha(pixels, width, height, reconnect,
+                                        RGB(0, 0, 0), 0);
     }
     const COLORREF hud_bg = RGB(30, 33, 45);
     const COLORREF hud_fg = RGB(206, 210, 224);
@@ -3864,6 +4137,13 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
   if (RectWidth(error) > 0 && RectHeight(error) > 0) {
     current_rects.push_back(error);
   }
+  // The random/auto-switch status chip stays visible while the chrome/info
+  // overlay is up too (the Flutter overlay draws `_autoSwitchChip` outside the
+  // banner timer and the chrome auto-hide).
+  const RECT mode_chip = ZapModeChipRect(rect);
+  if (RectWidth(mode_chip) > 0 && RectHeight(mode_chip) > 0) {
+    current_rects.push_back(mode_chip);
+  }
   // Clear the current rects plus anything the previous paint touched, so a
   // closed menu / shrunk bar is erased from the reused buffer rather than left
   // stale. Only these bands are cleared; the middle is skipped.
@@ -3933,12 +4213,6 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
   const COLORREF kNeutralBg = RGB(30, 33, 45);
   const COLORREF kNeutralFg = RGB(206, 210, 224);
   int badge_right = rect.right - NativeScale(16);
-  if (g_native_control_state.reconnecting) {
-    badge_right -=
-        DrawBadge(paint_hdc, badge_right, top_cy,
-                  Tr(L"\x21BB Reconnecting\x2026", L"\x21BB Переподключение\x2026"),
-                  RGB(150, 102, 24), RGB(255, 236, 196));
-  }
   const std::wstring clock = FormatClock();
   if (g_native_control_state.show_clock && !clock.empty()) {
     badge_right -=
@@ -3998,6 +4272,9 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
                  top.right - NativeScale(16), top.bottom - NativeScale(5)),
         desc_font, RGB(200, 205, 216), kNativeDescriptionMaxLines);
     DeleteObject(desc_font);
+  }
+  if (g_native_control_state.reconnecting) {
+    PaintReconnectChip(paint_hdc, NativeReconnectRect(rect), /*aa=*/true);
   }
   }  // !l.is_mini (top bar)
 
@@ -4291,6 +4568,11 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     PaintNativeError(paint_hdc, pixels, width, height, error,
                      NativeErrorRetryRect(error),
                      g_native_control_state.error);
+  }
+  // Painted after the bars' alpha passes so its own normalize + rounded-corner
+  // mask is not overwritten by the bottom bar's normalization.
+  if (RectWidth(mode_chip) > 0 && RectHeight(mode_chip) > 0) {
+    PaintZapModeChip(paint_hdc, pixels, width, height, mode_chip);
   }
 
   // Composite only the dirty bands (current + previously-touched control rects,
@@ -4653,6 +4935,23 @@ LRESULT CALLBACK NativeControlsWndProc(HWND hwnd, UINT message, WPARAM wparam,
     break;
   }
   case WM_LBUTTONUP:
+    if (g_native_back_armed) {
+      g_native_back_armed = false;
+      if (GetCapture() == hwnd) {
+        ReleaseCapture();
+      }
+      const int control_kind =
+          static_cast<int>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
+      if (NativeControlCommandFromPoint(
+              hwnd, control_kind, GET_X_LPARAM(lparam),
+              GET_Y_LPARAM(lparam)) == "back") {
+        if (HWND parent = NativeControlsOwner(hwnd)) {
+          PostMessage(parent, kNativeControlCommandMessage,
+                      reinterpret_cast<WPARAM>(new std::string("back")), 0);
+        }
+      }
+      return 0;
+    }
     if (g_native_zap_hold.mouse_down) {
       // The bolt's press resolves here: a click toggles the mode, a hold that
       // already opened the pace menu leaves it standing, and a release off the
@@ -4689,6 +4988,7 @@ LRESULT CALLBACK NativeControlsWndProc(HWND hwnd, UINT message, WPARAM wparam,
   case WM_CAPTURECHANGED:
     // Something else took the mouse — abandon rather than commit a value the
     // user never released on.
+    g_native_back_armed = false;
     if (g_native_zap_hold.mouse_down) {
       g_native_zap_hold.mouse_down = false;
       g_native_zap_hold.mouse_opened = false;
@@ -4765,6 +5065,11 @@ LRESULT CALLBACK NativeControlsWndProc(HWND hwnd, UINT message, WPARAM wparam,
         static_cast<int>(GetWindowLongPtr(hwnd, GWLP_USERDATA));
     const std::string command = NativeControlCommandFromPoint(
         hwnd, control_kind, GET_X_LPARAM(lparam), GET_Y_LPARAM(lparam));
+    if (command == "back") {
+      g_native_back_armed = true;
+      SetCapture(hwnd);
+      return 0;
+    }
     // The auto-switch button is one gesture deeper than a toggle: a **hold**
     // opens the pace menu, a click still flips the mode. The button is the
     // only control with a second action, so this is the one place the press is
@@ -5855,6 +6160,17 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   }
 
   if (message == WM_KEYDOWN && native_video_surface_ != nullptr) {
+    // Ctrl+R / Ctrl+Z: the same two mode toggles the shared Flutter overlay
+    // binds in PlayerScreen. The native surface holds Windows focus, so the
+    // keys never reach Flutter's CallbackShortcuts and must be translated to
+    // the shared zap vocabulary here.
+    if ((GetKeyState(VK_CONTROL) & 0x8000) != 0 &&
+        (wparam == 'R' || wparam == 'Z')) {
+      if (!IsKeyRepeat(lparam)) {
+        NotifyNativeControlCommand(wparam == 'R' ? "zap:random" : "zap:auto");
+      }
+      return 0;
+    }
     // In-player live zapping claims its keys before every other branch on
     // this surface — including the Escape/Back one below, because a
     // half-typed channel number is the first rung of this screen's Back
@@ -6389,6 +6705,9 @@ FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
   case kMiniDragStartMessage:
     StartMiniPlayerDrag();
     return 0;
+  case kApplyAlwaysOnTopMessage:
+    SetAlwaysOnTop(wparam != 0);
+    return 0;
   case kNativeVideoSurfaceInputMessage:
     if (GetTickCount64() < native_ignore_input_until_) {
       return 0;
@@ -6620,6 +6939,7 @@ void FlutterWindow::DestroyNativeControls() {
   g_native_slider_drag = NativeSliderDrag::kNone;
   g_native_slider_last_sent = -1.0;
   g_native_seek_preview = -1.0;
+  g_native_back_armed = false;
   if (native_controls_overlay_) {
     SetWindowRgn(native_controls_overlay_, nullptr, TRUE);
     DestroyWindow(native_controls_overlay_);
@@ -6662,7 +6982,7 @@ void FlutterWindow::ResizeNativeControls() {
 // still loading (the spinner must not vanish with the chrome).
 bool FlutterWindow::NativeOverlayTargetVisible() const {
   return native_controls_visible_ || ZapBannerShown() || QuickListShown() ||
-         NativeHudShown() || MiniProgressShown() ||
+         ZapModeChipShown() || NativeHudShown() || MiniProgressShown() ||
          g_native_control_state.loading ||
          !g_native_control_state.error.empty();
 }
@@ -6703,8 +7023,9 @@ void FlutterWindow::UpdateNativeControlsRegion() {
     HRGN banner_region =
         (RectWidth(banner) > 0 && RectHeight(banner) > 0)
             ? CreateRoundRectRgn(banner.left, banner.top, banner.right,
-                                 banner.bottom, kNativeZapBannerRadius * 2,
-                                 kNativeZapBannerRadius * 2)
+                                 banner.bottom,
+                                 NativeScale(kNativeZapBannerRadius) * 2,
+                                 NativeScale(kNativeZapBannerRadius) * 2)
             : CreateRectRgn(0, 0, 0, 0);
     const RECT quick_list =
         QuickListShown() ? QuickListRect(rect) : RectFrom(0, 0, 0, 0);
@@ -6714,6 +7035,20 @@ void FlutterWindow::UpdateNativeControlsRegion() {
           kNativeMenuRadius * 2, kNativeMenuRadius * 2);
       CombineRgn(banner_region, banner_region, list_region, RGN_OR);
       DeleteObject(list_region);
+    }
+    const RECT mode_chip = ZapModeChipRect(rect);
+    if (RectWidth(mode_chip) > 0 && RectHeight(mode_chip) > 0) {
+      HRGN chip_region = CreateRectRgn(mode_chip.left, mode_chip.top,
+                                       mode_chip.right, mode_chip.bottom);
+      CombineRgn(banner_region, banner_region, chip_region, RGN_OR);
+      DeleteObject(chip_region);
+    }
+    if (g_native_control_state.reconnecting) {
+      const RECT reconnect = NativeReconnectRect(rect);
+      HRGN reconnect_region = CreateRectRgn(
+          reconnect.left, reconnect.top, reconnect.right, reconnect.bottom);
+      CombineRgn(banner_region, banner_region, reconnect_region, RGN_OR);
+      DeleteObject(reconnect_region);
     }
     // The persistent HUD rides in the same hidden-chrome region: the clock
     // top-right and, on VOD, the time readout bottom-right.
@@ -7228,15 +7563,31 @@ void FlutterWindow::UpdateZapBanner(const flutter::EncodableValue *args) {
   z.epg_next_title = EncodableStringArg(args, "epgNextTitle", L"");
   z.epg_next_start_ms = EncodableDoubleArg(args, "epgNextStartMs", 0.0);
   z.epg_next_stop_ms = EncodableDoubleArg(args, "epgNextStopMs", 0.0);
-  z.visible = true;
+  z.random = EncodableBoolArg(args, "random", false);
+  z.auto_switch_label = EncodableStringArg(args, "autoSwitch", L"");
+  // `atMs` is 0 before the first zap and bumps on each cursor move / transient
+  // message. The once-a-second auto-switch tick re-sends the same stamp: it
+  // refreshes the countdown label without counting as a new press (otherwise
+  // the banner would never fade while the mode is on).
+  const long long at_ms =
+      static_cast<long long>(EncodableDoubleArg(args, "atMs", 0.0));
+  const bool new_press = at_ms != 0 && at_ms != z.last_at_ms;
+  if (at_ms != 0) {
+    z.last_at_ms = at_ms;
+  }
+  if (new_press) {
+    z.visible = true;
+  }
   // The authoritative buffer has arrived; drop the optimistic mirror the key
   // ring set when it dispatched the digit.
   g_native_zap_digits_optimistic = false;
 
-  if (HWND hwnd = GetHandle()) {
-    // Restart rather than stack: each press gets the full window.
-    KillTimer(hwnd, kNativeZapBannerTimer);
-    SetTimer(hwnd, kNativeZapBannerTimer, kNativeZapBannerVisibleMs, nullptr);
+  if (new_press) {
+    if (HWND hwnd = GetHandle()) {
+      // Restart rather than stack: each press gets the full window.
+      KillTimer(hwnd, kNativeZapBannerTimer);
+      SetTimer(hwnd, kNativeZapBannerTimer, kNativeZapBannerVisibleMs, nullptr);
+    }
   }
   // Two reasons at once, both region-invalidating: the banner's own rect grows
   // and shrinks with whether the cursor channel has a guide, and the bottom
@@ -8085,19 +8436,28 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
           SetNativeWindowMiniPlayer(false);
           // Drop any capture a native window still holds (slider drag / zap
           // hold) before its windows go away: a capture on a native child keeps
-          // steering mouse input away from the Flutter view.
+          // steering mouse input away from the Flutter view. `IsChild` only
+          // checks direct children, so walk the parent chain instead - mpv's VO
+          // window is a grandchild of the top-level window.
           g_native_zap_hold.mouse_down = false;
           g_native_zap_hold.mouse_opened = false;
-          if (HWND capture = GetCapture(); capture != nullptr &&
-              (capture == GetHandle() || IsChild(GetHandle(), capture))) {
-            ReleaseCapture();
+          if (HWND capture = GetCapture(); capture != nullptr) {
+            for (HWND ancestor = capture; ancestor != nullptr;
+                 ancestor = GetParent(ancestor)) {
+              if (ancestor == GetHandle()) {
+                ReleaseCapture();
+                break;
+              }
+            }
           }
           DestroyNativeControls();
-          // Tear the surface down completely instead of only hiding it: a
-          // hidden native child window left over the Flutter view can still
-          // hold focus/capture and swallow clicks meant for the list. The next
-          // native open recreates it.
-          DestroyNativeVideoSurface();
+          // Keep the surface window for the next native open (hiding it is
+          // enough to stop it taking input); destroying it while mpv's VO child
+          // window belongs to the render thread can leave the other window in a
+          // state that later window positioning calls trip over.
+          if (native_video_surface_) {
+            ShowWindow(native_video_surface_, SW_HIDE);
+          }
           // Native playback kept keyboard focus on the video surface; hand it
           // back to the Flutter view or F10/MENU and the D-pad stay dead until
           // the user clicks a Flutter control.
@@ -8334,7 +8694,11 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
           if (args && std::holds_alternative<bool>(*args)) {
             on = std::get<bool>(*args);
           }
-          SetAlwaysOnTop(on);
+          // Defer the SetWindowPos call out of the platform-channel dispatch:
+          // see kApplyAlwaysOnTopMessage.
+          if (HWND hwnd = GetHandle()) {
+            PostMessage(hwnd, kApplyAlwaysOnTopMessage, on ? 1 : 0, 0);
+          }
           result->Success(flutter::EncodableValue(true));
           return;
         }
