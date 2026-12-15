@@ -12,6 +12,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appTitle => 'IPTV Player';
 
   @override
+  String get settingsTitle => 'Settings';
+
+  @override
   String get settingsLanguage => 'Language';
 
   @override
@@ -26,4 +29,239 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get languageRussian => 'Русский';
+
+  @override
+  String get commonOn => 'On';
+
+  @override
+  String get commonOff => 'Off';
+
+  @override
+  String get commonSave => 'Save';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get askProfileTitle => 'Ask for a profile at startup';
+
+  @override
+  String get askProfileSubtitle =>
+      'Off opens the last used profile straight away. A profile protected by a PIN still asks for it.';
+
+  @override
+  String get closeToTrayTitle => 'Close to tray';
+
+  @override
+  String get closeToTraySubtitle =>
+      'Closing the window hides it to the tray instead of quitting. Quit from the tray icon menu, or the in-app exit.';
+
+  @override
+  String get randomZappingTitle => 'Random zapping';
+
+  @override
+  String get randomZappingSubtitle =>
+      'Zapping and the auto-switch timer pick a random channel instead of the next one.';
+
+  @override
+  String get alwaysOnTopTitle => 'Always on top in fullscreen';
+
+  @override
+  String get alwaysOnTopSubtitle =>
+      'While fullscreen playback is active, the window stays above other windows. The windowed preview stays normal.';
+
+  @override
+  String get rememberPlacementTitle => 'Remember window position and size';
+
+  @override
+  String get rememberPlacementSubtitle =>
+      'Reopen the window where you left it. If the monitor it was on is gone, Windows decides where it opens instead.';
+
+  @override
+  String get cardShapeTitle => 'VOD and series card shape';
+
+  @override
+  String get cardShapeSubtitle =>
+      'Portrait shows whole 2:3 posters; landscape crops them to a 16:9 band and fits far more titles on screen. Applies to the poster grid and to the list row artwork a phone shows instead. The Continue watching thumbnails stay landscape either way.';
+
+  @override
+  String get cardShapePortrait => 'Portrait';
+
+  @override
+  String get cardShapeLandscape => 'Landscape';
+
+  @override
+  String get movieQuickPlayTitle => 'Play movies immediately';
+
+  @override
+  String get movieQuickPlaySubtitle =>
+      'Selecting a movie starts playback instead of opening its details sheet with a Play button. A saved resume point is still used. Series keep their details sheet.';
+
+  @override
+  String get autoPlayNextTitle => 'Auto-play the next video';
+
+  @override
+  String get autoPlayNextSubtitle =>
+      'When a film or episode finishes, move on to the next one in the same list automatically. Live channels never finish, so this changes nothing there.';
+
+  @override
+  String get nextBehaviorTitle => 'Next video already watched';
+
+  @override
+  String get nextBehaviorSubtitle =>
+      'What a title you have seen before does when playback moves on to it: resume a partly-watched one and skip a finished one, or always start it over. Applies to auto-play and to the Next button in the player.';
+
+  @override
+  String get nextBehaviorContinueSkip => 'Continue / skip';
+
+  @override
+  String get nextBehaviorStartOver => 'Start over';
+
+  @override
+  String get playerClockTitle => 'Clock in the player';
+
+  @override
+  String get playerClockSubtitle =>
+      'Show the wall clock: in the player\'s top bar while the controls are up, and top-right over the picture once they fade, on every surface.';
+
+  @override
+  String get playbackTimeTitle => 'Playback time in the player';
+
+  @override
+  String get playbackTimeSubtitle =>
+      'Show how far into a film or episode you are: in the control row beside the progress bar, and bottom-right over the picture once the controls fade. Live channels have no progress bar, so this changes nothing there.';
+
+  @override
+  String get seekStepTitle => 'VOD seek step';
+
+  @override
+  String get seekStepSubtitle =>
+      'How far Left/Right on the progress bar, and the -/+ buttons beside it, move a film or episode. Live channels have no progress bar, so this changes nothing there.';
+
+  @override
+  String secondsShort(int seconds) {
+    return '$seconds s';
+  }
+
+  @override
+  String get channelNameTitle => 'Channel name in the player';
+
+  @override
+  String get channelNameSubtitle =>
+      'Show the channel or title. When on, the name also stays on screen top-left while the controls are hidden, mirroring the clock top-right.';
+
+  @override
+  String get proxyTitle => 'Proxy';
+
+  @override
+  String get proxySubtitle =>
+      'System follows this device\'s own proxy (the Wi-Fi network on a phone, Internet options on Windows). Custom uses the server below, Off connects directly. Artwork always tries a direct connection first and only falls back to this proxy. Video streams follow the three switches below, which need this mode to be on.';
+
+  @override
+  String get proxyModeSystem => 'System';
+
+  @override
+  String get proxyModeCustom => 'Custom';
+
+  @override
+  String get proxyModeOff => 'Off';
+
+  @override
+  String get proxyServerTitle => 'Proxy server';
+
+  @override
+  String get proxyServerSubtitle =>
+      'Host and port for Custom mode, for example 192.168.1.4 and 8888. Saving an address also switches the mode above to Custom. The bypass list stays whatever the system proxy declares.';
+
+  @override
+  String get proxyHostLabel => 'Host';
+
+  @override
+  String get proxyPortLabel => 'Port';
+
+  @override
+  String get proxyErrorHost => 'Enter a host name or IP address.';
+
+  @override
+  String get proxyErrorPort => 'The port must be a number from 1 to 65535.';
+
+  @override
+  String streamProxyTitle(String kind) {
+    return 'Streams through the proxy: $kind';
+  }
+
+  @override
+  String get streamProxyLiveSubtitle =>
+      'Fetch the channel stream itself through the proxy above. Off opens channels directly.';
+
+  @override
+  String get streamProxyMovieSubtitle =>
+      'Fetch film streams through the proxy above. Off opens them directly.';
+
+  @override
+  String get streamProxySeriesSubtitle =>
+      'Fetch episode streams through the proxy above. Off opens them directly.';
+
+  @override
+  String get kindLive => 'Live';
+
+  @override
+  String get kindMovies => 'Movies';
+
+  @override
+  String get kindSeries => 'Series';
+
+  @override
+  String get playerControlsTitle => 'Player controls';
+
+  @override
+  String get playerControlsSubtitle =>
+      'Choose which buttons the player shows over the picture — including the TV guide. Play/pause always stays.';
+
+  @override
+  String get playerControlsAll => 'All';
+
+  @override
+  String playerControlsCount(int shown, int total) {
+    return '$shown of $total';
+  }
+
+  @override
+  String get doubleTapTitle => 'Double tap on the picture';
+
+  @override
+  String get doubleTapSubtitle =>
+      'Double tap the left half for back / previous, the right half for forward / next. **Live channels always step** — this choice is for films and episodes: Previous/Next steps to the neighbouring title, Seek moves by the VOD seek step below.';
+
+  @override
+  String get doubleTapPrevNext => 'Previous / Next';
+
+  @override
+  String get doubleTapSeek => 'Seek';
+
+  @override
+  String get swipeSidesTitle => 'Volume and brightness swipes';
+
+  @override
+  String get swipeSidesSubtitle =>
+      'A vertical swipe on the picture changes one level per side. Muting is still the button, and the brightness applies to this player only.';
+
+  @override
+  String get swipeVolumeLeft => 'Volume left';
+
+  @override
+  String get swipeBrightnessLeft => 'Brightness left';
+
+  @override
+  String get backgroundTitle => 'Keep running in the background';
+
+  @override
+  String get backgroundSubtitle =>
+      'Android may stop a minimized app, and a restarted player loses the controls that come from the app (next/previous, random zapping, the pace menu). Allow iptvs to run without battery restrictions. On Samsung also check Device care → Battery → Background usage limits and Auto-launch.';
+
+  @override
+  String get backgroundAllowed => 'Allowed';
+
+  @override
+  String get backgroundNotAllowed => 'Not allowed';
 }

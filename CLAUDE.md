@@ -124,6 +124,12 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   assertions keep working; a widget test that pumps a screen using `AppLocalizations` must include
   `localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales:
   AppLocalizations.supportedLocales` in its `MaterialApp` (see `test/settings_screen_test.dart`).
+- **Settings is migrated** (all tiles + the Proxy server dialog; enum labels such as
+  `NextVideoPlayedBehavior.label` / `ProxyMode.label` / `DoubleTapAction.label` are mapped to
+  localized ARB strings in the screen, since the enums are shared with logic and tests). Its
+  English strings in `app_en.arb` must stay identical to the old literals — tests and
+  `debugLabel: 'settings.$title'` selectors (`settings.Auto-play…`, `settings.VOD seek step`, …) are
+  written against them.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

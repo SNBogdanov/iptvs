@@ -85,4 +85,25 @@ void main() {
     expect(await store.seekStepSeconds(), 15);
     expect(find.text('15 s'), findsOneWidget);
   });
+
+  testWidgets('the whole screen renders in Russian under the ru locale', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('ru'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: SettingsScreen(store: store),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Настройки'), findsOneWidget);
+    expect(find.text('Автовоспроизведение следующего видео'), findsOneWidget);
+    expect(find.text('Шаг перемотки VOD'), findsOneWidget);
+    expect(find.text('Вкл'), findsWidgets);
+    expect(find.text('Continue / skip'), findsNothing);
+  });
 }

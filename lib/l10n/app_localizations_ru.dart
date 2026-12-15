@@ -12,6 +12,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get appTitle => 'IPTV Player';
 
   @override
+  String get settingsTitle => 'Настройки';
+
+  @override
   String get settingsLanguage => 'Язык';
 
   @override
@@ -26,4 +29,239 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get languageRussian => 'Русский';
+
+  @override
+  String get commonOn => 'Вкл';
+
+  @override
+  String get commonOff => 'Выкл';
+
+  @override
+  String get commonSave => 'Сохранить';
+
+  @override
+  String get commonCancel => 'Отмена';
+
+  @override
+  String get askProfileTitle => 'Спрашивать профиль при запуске';
+
+  @override
+  String get askProfileSubtitle =>
+      'Выкл — сразу открывается последний использованный профиль. Профиль с PIN-кодом всё равно его спросит.';
+
+  @override
+  String get closeToTrayTitle => 'Закрывать в трей';
+
+  @override
+  String get closeToTraySubtitle =>
+      'Закрытие окна сворачивает его в трей вместо выхода. Выход — через меню значка в трее или «Выход» в приложении.';
+
+  @override
+  String get randomZappingTitle => 'Случайное переключение';
+
+  @override
+  String get randomZappingSubtitle =>
+      'Переключение каналов и таймер автопереключения выбирают случайный канал вместо следующего.';
+
+  @override
+  String get alwaysOnTopTitle => 'Поверх всех окон в полноэкранном режиме';
+
+  @override
+  String get alwaysOnTopSubtitle =>
+      'Во время полноэкранного воспроизведения окно остаётся поверх других окон. Оконный предпросмотр остаётся обычным.';
+
+  @override
+  String get rememberPlacementTitle => 'Запоминать размер и положение окна';
+
+  @override
+  String get rememberPlacementSubtitle =>
+      'Открывать окно там, где вы его оставили. Если монитор, на котором оно было, отключён, Windows сама выберет, где его открыть.';
+
+  @override
+  String get cardShapeTitle => 'Форма карточек фильмов и сериалов';
+
+  @override
+  String get cardShapeSubtitle =>
+      '«Портрет» показывает постеры 2:3 целиком; «альбом» обрезает их до полосы 16:9 и вмещает гораздо больше названий на экране. Касается сетки постеров и обложек в строках списка на телефоне. Миниатюры «Продолжить просмотр» остаются альбомными в любом случае.';
+
+  @override
+  String get cardShapePortrait => 'Портрет';
+
+  @override
+  String get cardShapeLandscape => 'Альбом';
+
+  @override
+  String get movieQuickPlayTitle => 'Сразу включать фильмы';
+
+  @override
+  String get movieQuickPlaySubtitle =>
+      'Выбор фильма сразу запускает воспроизведение, а не открывает карточку с кнопкой «Смотреть». Сохранённая позиция при этом используется. Для сериалов по-прежнему открывается карточка.';
+
+  @override
+  String get autoPlayNextTitle => 'Автовоспроизведение следующего видео';
+
+  @override
+  String get autoPlayNextSubtitle =>
+      'Когда фильм или серия заканчивается, автоматически включается следующее в том же списке. Прямые эфиры не заканчиваются, поэтому там ничего не меняется.';
+
+  @override
+  String get nextBehaviorTitle => 'Следующее видео уже просмотрено';
+
+  @override
+  String get nextBehaviorSubtitle =>
+      'Что делать с уже виденным названием, когда до него доходит воспроизведение: продолжить частично просмотренное и пропустить досмотренное — или всегда начинать заново. Касается автовоспроизведения и кнопки «Следующее» в плеере.';
+
+  @override
+  String get nextBehaviorContinueSkip => 'Продолжить / пропустить';
+
+  @override
+  String get nextBehaviorStartOver => 'Начать заново';
+
+  @override
+  String get playerClockTitle => 'Часы в плеере';
+
+  @override
+  String get playerClockSubtitle =>
+      'Показывать текущее время: в верхней панели плеера, пока видны элементы управления, и в правом верхнем углу поверх картинки, когда они скрыты — на всех поверхностях.';
+
+  @override
+  String get playbackTimeTitle => 'Время воспроизведения в плеере';
+
+  @override
+  String get playbackTimeSubtitle =>
+      'Показывать, на каком месте фильма или серии вы находитесь: в строке управления рядом с полосой прогресса и в правом нижнем углу поверх картинки, когда элементы управления скрыты. У прямых эфиров полосы прогресса нет, поэтому там ничего не меняется.';
+
+  @override
+  String get seekStepTitle => 'Шаг перемотки VOD';
+
+  @override
+  String get seekStepSubtitle =>
+      'На сколько сдвигают фильм или серию Влево/Вправо на полосе прогресса и кнопки −/+ рядом с ней. У прямых эфиров полосы прогресса нет, поэтому там ничего не меняется.';
+
+  @override
+  String secondsShort(int seconds) {
+    return '$seconds с';
+  }
+
+  @override
+  String get channelNameTitle => 'Название канала в плеере';
+
+  @override
+  String get channelNameSubtitle =>
+      'Показывать канал или название. Если включено, название остаётся в левом верхнем углу, пока элементы управления скрыты — зеркально часам справа вверху.';
+
+  @override
+  String get proxyTitle => 'Прокси';
+
+  @override
+  String get proxySubtitle =>
+      '«Система» использует прокси устройства (Wi-Fi-сеть на телефоне, параметры Интернета в Windows). «Свой» использует сервер ниже, «Выкл» подключается напрямую. Постеры и обложки всегда сначала пробуют прямое соединение и только потом этот прокси. Видеопотоки идут по трём переключателям ниже, для которых этот режим должен быть включён.';
+
+  @override
+  String get proxyModeSystem => 'Система';
+
+  @override
+  String get proxyModeCustom => 'Свой';
+
+  @override
+  String get proxyModeOff => 'Выкл';
+
+  @override
+  String get proxyServerTitle => 'Сервер прокси';
+
+  @override
+  String get proxyServerSubtitle =>
+      'Хост и порт для режима «Свой», например 192.168.1.4 и 8888. Сохранение адреса также переводит режим выше в «Свой». Список обхода остаётся таким, как его задаёт системный прокси.';
+
+  @override
+  String get proxyHostLabel => 'Хост';
+
+  @override
+  String get proxyPortLabel => 'Порт';
+
+  @override
+  String get proxyErrorHost => 'Введите имя хоста или IP-адрес.';
+
+  @override
+  String get proxyErrorPort => 'Порт должен быть числом от 1 до 65535.';
+
+  @override
+  String streamProxyTitle(String kind) {
+    return 'Потоки через прокси: $kind';
+  }
+
+  @override
+  String get streamProxyLiveSubtitle =>
+      'Загружать сам поток канала через прокси выше. Выкл — каналы открываются напрямую.';
+
+  @override
+  String get streamProxyMovieSubtitle =>
+      'Загружать потоки фильмов через прокси выше. Выкл — они открываются напрямую.';
+
+  @override
+  String get streamProxySeriesSubtitle =>
+      'Загружать потоки серий через прокси выше. Выкл — они открываются напрямую.';
+
+  @override
+  String get kindLive => 'Прямой эфир';
+
+  @override
+  String get kindMovies => 'Фильмы';
+
+  @override
+  String get kindSeries => 'Сериалы';
+
+  @override
+  String get playerControlsTitle => 'Кнопки плеера';
+
+  @override
+  String get playerControlsSubtitle =>
+      'Выберите, какие кнопки плеер показывает поверх картинки — включая телегид. Кнопка «Пауза» остаётся всегда.';
+
+  @override
+  String get playerControlsAll => 'Все';
+
+  @override
+  String playerControlsCount(int shown, int total) {
+    return '$shown из $total';
+  }
+
+  @override
+  String get doubleTapTitle => 'Двойной тап по картинке';
+
+  @override
+  String get doubleTapSubtitle =>
+      'Двойной тап по левой половине — назад / предыдущее, по правой — вперёд / следующее. **Прямые эфиры всегда переключаются** — этот выбор для фильмов и серий: «Пред. / след.» переключает на соседнее название, «Перемотка» сдвигает на шаг перемотки VOD ниже.';
+
+  @override
+  String get doubleTapPrevNext => 'Пред. / след.';
+
+  @override
+  String get doubleTapSeek => 'Перемотка';
+
+  @override
+  String get swipeSidesTitle => 'Свайпы громкости и яркости';
+
+  @override
+  String get swipeSidesSubtitle =>
+      'Вертикальный свайп по картинке меняет уровень: одна сторона — одно, другая — другое. Отключение звука по-прежнему кнопкой, а яркость действует только на этот плеер.';
+
+  @override
+  String get swipeVolumeLeft => 'Громкость слева';
+
+  @override
+  String get swipeBrightnessLeft => 'Яркость слева';
+
+  @override
+  String get backgroundTitle => 'Работать в фоне';
+
+  @override
+  String get backgroundSubtitle =>
+      'Android может остановить свёрнутое приложение, и перезапущенный плеер теряет кнопки, которые приходят из приложения (след./пред., случайное переключение, меню темпа). Разрешите iptvs работать без ограничений батареи. На Samsung также проверьте «Уход за устройством» → «Батарея» → «Ограничения фоновой работы» и «Автозапуск».';
+
+  @override
+  String get backgroundAllowed => 'Разрешено';
+
+  @override
+  String get backgroundNotAllowed => 'Не разрешено';
 }

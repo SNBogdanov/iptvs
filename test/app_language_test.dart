@@ -113,9 +113,7 @@ void main() {
       );
 
       expect(find.text('Language'), findsWidgets);
-      // The proxy tile also reads "System", so the language tile's own value is
-      // checked through its Russian label ("Система"), which nothing else uses.
-      expect(find.text('Система'), findsNothing);
+      expect(find.text('Язык'), findsNothing);
 
       await tester.tap(tile('settings.Language'));
       await tester.pumpAndSettle();
@@ -127,7 +125,7 @@ void main() {
       expect(appLanguage.value, AppLanguage.russian);
       // The whole screen is Russian now, without a restart.
       expect(find.text('Язык'), findsWidgets);
-      expect(find.text('Система'), findsNothing);
+      expect(find.text('Настройки'), findsWidgets);
 
       await tester.tap(tile('settings.Язык'));
       await tester.pumpAndSettle();

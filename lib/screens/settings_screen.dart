@@ -328,8 +328,9 @@ class _SettingsScreenState extends State<SettingsScreen>
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
+    String onOff(bool value) => value ? l10n.commonOn : l10n.commonOff;
     return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
+      appBar: AppBar(title: Text(l10n.settingsTitle)),
       body: SafeArea(
         top: false,
         child: ListView(
@@ -348,162 +349,125 @@ class _SettingsScreenState extends State<SettingsScreen>
             ),
             _SettingTile(
               icon: Icons.switch_account_outlined,
-              title: 'Ask for a profile at startup',
-              subtitle:
-                  'Off opens the last used profile straight away. A profile '
-                  'protected by a PIN still asks for it.',
+              title: l10n.askProfileTitle,
+              subtitle: l10n.askProfileSubtitle,
               trailing:
                   (_pickerStartup ?? ProfilePickerStartup.auto) ==
                       ProfilePickerStartup.off
-                  ? 'Off'
-                  : 'On',
+                  ? l10n.commonOff
+                  : l10n.commonOn,
               onTap: _toggleAskForProfile,
             ),
             if (Platform.isWindows)
               _SettingTile(
                 icon: Icons.close_fullscreen_outlined,
-                title: 'Close to tray',
-                subtitle:
-                    'Closing the window hides it to the tray instead of '
-                    'quitting. Quit from the tray icon menu, or the in-app exit.',
-                trailing: (_closeToTray ?? true) ? 'On' : 'Off',
+                title: l10n.closeToTrayTitle,
+                subtitle: l10n.closeToTraySubtitle,
+                trailing: onOff(_closeToTray ?? true),
                 onTap: _toggleCloseToTray,
               ),
             _SettingTile(
               icon: Icons.shuffle,
-              title: 'Random zapping',
-              subtitle:
-                  'Zapping and the auto-switch timer pick a random channel '
-                  'instead of the next one.',
-              trailing: (_randomZapping ?? false) ? 'On' : 'Off',
+              title: l10n.randomZappingTitle,
+              subtitle: l10n.randomZappingSubtitle,
+              trailing: onOff(_randomZapping ?? false),
               onTap: _toggleRandomZapping,
             ),
             if (Platform.isWindows)
               _SettingTile(
                 icon: Icons.vertical_align_top,
-                title: 'Always on top in fullscreen',
-                subtitle:
-                    'While fullscreen playback is active, the window stays '
-                    'above other windows. The windowed preview stays normal.',
-                trailing: (_alwaysOnTop ?? false) ? 'On' : 'Off',
+                title: l10n.alwaysOnTopTitle,
+                subtitle: l10n.alwaysOnTopSubtitle,
+                trailing: onOff(_alwaysOnTop ?? false),
                 onTap: _toggleAlwaysOnTop,
               ),
             if (Platform.isWindows)
               _SettingTile(
                 icon: Icons.crop_free,
-                title: 'Remember window position and size',
-                subtitle:
-                    'Reopen the window where you left it. If the monitor it '
-                    'was on is gone, Windows decides where it opens instead.',
-                trailing: (_rememberPlacement ?? true) ? 'On' : 'Off',
+                title: l10n.rememberPlacementTitle,
+                subtitle: l10n.rememberPlacementSubtitle,
+                trailing: onOff(_rememberPlacement ?? true),
                 onTap: _toggleRememberPlacement,
               ),
             _SettingTile(
               icon: Icons.grid_view_outlined,
-              title: 'VOD and series card shape',
-              subtitle:
-                  'Portrait shows whole 2:3 posters; landscape crops them to a '
-                  '16:9 band and fits far more titles on screen. Applies to the '
-                  'poster grid and to the list row artwork a phone shows '
-                  'instead. The Continue watching thumbnails stay landscape '
-                  'either way.',
-              trailing: (_cards ?? VodCardOrientation.portrait).label,
+              title: l10n.cardShapeTitle,
+              subtitle: l10n.cardShapeSubtitle,
+              trailing: switch (_cards ?? VodCardOrientation.portrait) {
+                VodCardOrientation.portrait => l10n.cardShapePortrait,
+                VodCardOrientation.landscape => l10n.cardShapeLandscape,
+              },
               onTap: _cycleCardOrientation,
             ),
             _SettingTile(
               icon: Icons.play_circle_outline,
-              title: 'Play movies immediately',
-              subtitle:
-                  'Selecting a movie starts playback instead of opening its '
-                  'details sheet with a Play button. A saved resume point is '
-                  'still used. Series keep their details sheet.',
-              trailing: (_movieQuickPlay ?? false) ? 'On' : 'Off',
+              title: l10n.movieQuickPlayTitle,
+              subtitle: l10n.movieQuickPlaySubtitle,
+              trailing: onOff(_movieQuickPlay ?? false),
               onTap: _toggleMovieQuickPlay,
             ),
             _SettingTile(
               icon: Icons.skip_next_outlined,
-              title: 'Auto-play the next video',
-              subtitle:
-                  'When a film or episode finishes, move on to the next one in '
-                  'the same list automatically. Live channels never finish, so '
-                  'this changes nothing there.',
-              trailing: (_autoPlayNext ?? false) ? 'On' : 'Off',
+              title: l10n.autoPlayNextTitle,
+              subtitle: l10n.autoPlayNextSubtitle,
+              trailing: onOff(_autoPlayNext ?? false),
               onTap: _toggleAutoPlayNext,
             ),
             _SettingTile(
               icon: Icons.replay_circle_filled_outlined,
-              title: 'Next video already watched',
-              subtitle:
-                  'What a title you have seen before does when playback moves '
-                  'on to it: resume a partly-watched one and skip a finished '
-                  'one, or always start it over. Applies to auto-play and to '
-                  'the Next button in the player.',
-              trailing:
-                  (_nextBehavior ?? NextVideoPlayedBehavior.resumeOrSkip).label,
+              title: l10n.nextBehaviorTitle,
+              subtitle: l10n.nextBehaviorSubtitle,
+              trailing: switch (_nextBehavior ??
+                  NextVideoPlayedBehavior.resumeOrSkip) {
+                NextVideoPlayedBehavior.resumeOrSkip =>
+                  l10n.nextBehaviorContinueSkip,
+                NextVideoPlayedBehavior.startOver => l10n.nextBehaviorStartOver,
+              },
               onTap: _cycleNextBehavior,
             ),
             _SettingTile(
               icon: Icons.schedule_outlined,
-              title: 'Clock in the player',
-              subtitle:
-                  'Show the wall clock: in the player\'s top bar while the '
-                  'controls are up, and top-right over the picture once they '
-                  'fade, on every surface.',
-              trailing: (_showClock ?? true) ? 'On' : 'Off',
+              title: l10n.playerClockTitle,
+              subtitle: l10n.playerClockSubtitle,
+              trailing: onOff(_showClock ?? true),
               onTap: _toggleShowClock,
             ),
             _SettingTile(
               icon: Icons.timelapse_outlined,
-              title: 'Playback time in the player',
-              subtitle:
-                  'Show how far into a film or episode you are: in the control '
-                  'row beside the progress bar, and bottom-right over the '
-                  'picture once the controls fade. Live channels have no '
-                  'progress bar, so this changes nothing there.',
-              trailing: (_showPlaybackTimes ?? true) ? 'On' : 'Off',
+              title: l10n.playbackTimeTitle,
+              subtitle: l10n.playbackTimeSubtitle,
+              trailing: onOff(_showPlaybackTimes ?? true),
               onTap: _toggleShowPlaybackTimes,
             ),
             _SettingTile(
               icon: Icons.fast_forward_outlined,
-              title: 'VOD seek step',
-              subtitle:
-                  'How far Left/Right on the progress bar, and the -/+ buttons '
-                  'beside it, move a film or episode. Live channels have no '
-                  'progress bar, so this changes nothing there.',
-              trailing: '${_seekStep ?? kDefaultSeekStepSeconds} s',
+              title: l10n.seekStepTitle,
+              subtitle: l10n.seekStepSubtitle,
+              trailing: l10n.secondsShort(_seekStep ?? kDefaultSeekStepSeconds),
               onTap: _cycleSeekStep,
             ),
             _SettingTile(
               icon: Icons.label_outline,
-              title: 'Channel name in the player',
-              subtitle:
-                  'Show the channel or title. When on, the name also stays on '
-                  'screen top-left while the controls are hidden, mirroring the '
-                  'clock top-right.',
-              trailing: (_showChannelName ?? true) ? 'On' : 'Off',
+              title: l10n.channelNameTitle,
+              subtitle: l10n.channelNameSubtitle,
+              trailing: onOff(_showChannelName ?? true),
               onTap: _toggleShowChannelName,
             ),
             _SettingTile(
               icon: Icons.vpn_lock_outlined,
-              title: 'Proxy',
-              subtitle:
-                  'System follows this device\'s own proxy (the Wi-Fi network on '
-                  'a phone, Internet options on Windows). Custom uses the server '
-                  'below, Off connects directly. Artwork always tries a direct '
-                  'connection first and only falls back to this proxy. Video '
-                  'streams follow the three switches below, which need this '
-                  'mode to be on.',
-              trailing: (_proxy ?? const ProxyConfig()).mode.label,
+              title: l10n.proxyTitle,
+              subtitle: l10n.proxySubtitle,
+              trailing: switch ((_proxy ?? const ProxyConfig()).mode) {
+                ProxyMode.system => l10n.proxyModeSystem,
+                ProxyMode.custom => l10n.proxyModeCustom,
+                ProxyMode.off => l10n.proxyModeOff,
+              },
               onTap: _cycleProxyMode,
             ),
             _SettingTile(
               icon: Icons.dns_outlined,
-              title: 'Proxy server',
-              subtitle:
-                  'Host and port for Custom mode, for example 192.168.1.4 and '
-                  '8888. Saving an address also switches the mode above to '
-                  'Custom. The bypass list stays whatever the system proxy '
-                  'declares.',
+              title: l10n.proxyServerTitle,
+              subtitle: l10n.proxyServerSubtitle,
               trailing: _proxyServerLabel(),
               onTap: _editProxyServer,
             ),
@@ -519,28 +483,24 @@ class _SettingsScreenState extends State<SettingsScreen>
                   StreamKind.movie => Icons.movie_outlined,
                   StreamKind.series => Icons.video_library_outlined,
                 },
-                title: 'Streams through the proxy: ${kind.label}',
+                title: l10n.streamProxyTitle(switch (kind) {
+                  StreamKind.live => l10n.kindLive,
+                  StreamKind.movie => l10n.kindMovies,
+                  StreamKind.series => l10n.kindSeries,
+                }),
                 subtitle: switch (kind) {
-                  StreamKind.live =>
-                    'Fetch the channel stream itself through the proxy above. '
-                        'Off opens channels directly.',
-                  StreamKind.movie =>
-                    'Fetch film streams through the proxy above. Off opens '
-                        'them directly.',
-                  StreamKind.series =>
-                    'Fetch episode streams through the proxy above. Off opens '
-                        'them directly.',
+                  StreamKind.live => l10n.streamProxyLiveSubtitle,
+                  StreamKind.movie => l10n.streamProxyMovieSubtitle,
+                  StreamKind.series => l10n.streamProxySeriesSubtitle,
                 },
-                trailing: (_streamProxy[kind] ?? false) ? 'On' : 'Off',
+                trailing: onOff(_streamProxy[kind] ?? false),
                 onTap: () => _toggleStreamProxy(kind),
               ),
             _SettingTile(
               icon: Icons.tune,
-              title: 'Player controls',
-              subtitle:
-                  'Choose which buttons the player shows over the picture — '
-                  'including the TV guide. Play/pause always stays.',
-              trailing: _playerControlsTrailing(),
+              title: l10n.playerControlsTitle,
+              subtitle: l10n.playerControlsSubtitle,
+              trailing: _playerControlsTrailing(l10n),
               onTap: _openPlayerControls,
             ),
             // Touch gestures: only the phone/tablet surfaces wire them. A TV has
@@ -549,26 +509,22 @@ class _SettingsScreenState extends State<SettingsScreen>
             if (hasTouchPlayerGestures)
               _SettingTile(
                 icon: Icons.touch_app_outlined,
-                title: 'Double tap on the picture',
-                subtitle:
-                    'Double tap the left half for back / previous, the right half '
-                    'for forward / next. **Live channels always step** — this '
-                    'choice is for films and episodes: Previous/Next steps to the '
-                    'neighbouring title, Seek moves by the VOD seek step below.',
-                trailing: (_doubleTap ?? DoubleTapAction.previousNext).label,
+                title: l10n.doubleTapTitle,
+                subtitle: l10n.doubleTapSubtitle,
+                trailing: switch (_doubleTap ?? DoubleTapAction.previousNext) {
+                  DoubleTapAction.previousNext => l10n.doubleTapPrevNext,
+                  DoubleTapAction.seek => l10n.doubleTapSeek,
+                },
                 onTap: _cycleDoubleTap,
               ),
             if (Platform.isAndroid && hasTouchPlayerGestures)
               _SettingTile(
                 icon: Icons.swap_horiz_outlined,
-                title: 'Volume and brightness swipes',
-                subtitle:
-                    'A vertical swipe on the picture changes one level per side. '
-                    'Muting is still the button, and the brightness applies to '
-                    'this player only.',
+                title: l10n.swipeSidesTitle,
+                subtitle: l10n.swipeSidesSubtitle,
                 trailing: volumeSwipeOnLeft.value
-                    ? 'Volume left'
-                    : 'Brightness left',
+                    ? l10n.swipeVolumeLeft
+                    : l10n.swipeBrightnessLeft,
                 onTap: _toggleSwipeSides,
               ),
             // Android kills a minimized app at will; the exemption makes that
@@ -577,16 +533,11 @@ class _SettingsScreenState extends State<SettingsScreen>
             if (Platform.isAndroid)
               _SettingTile(
                 icon: Icons.battery_saver_outlined,
-                title: 'Keep running in the background',
-                subtitle:
-                    'Android may stop a minimized app, and a restarted player '
-                    'loses the controls that come from the app (next/previous, '
-                    'random zapping, the pace menu). Allow iptvs to run without '
-                    'battery restrictions. On Samsung also check Device care → '
-                    'Battery → Background usage limits and Auto-launch.',
+                title: l10n.backgroundTitle,
+                subtitle: l10n.backgroundSubtitle,
                 trailing: switch (_backgroundAllowed) {
-                  true => 'Allowed',
-                  false => 'Not allowed',
+                  true => l10n.backgroundAllowed,
+                  false => l10n.backgroundNotAllowed,
                   null => '…',
                 },
                 // Already allowed taps through to the system list, so the tile
@@ -640,12 +591,12 @@ class _SettingsScreenState extends State<SettingsScreen>
   /// "All" or "n of m", counted over the controls **this device** offers: a
   /// television has no picture-in-picture, so a total that included it would
   /// read "9 of 10" on a screen that only lists nine rows.
-  String _playerControlsTrailing() {
+  String _playerControlsTrailing(AppLocalizations l10n) {
     final available = playerControlsForDevice();
     final prefs = playerControlsPrefs.value;
-    if (prefs.hidden.isEmpty) return 'All';
+    if (prefs.hidden.isEmpty) return l10n.playerControlsAll;
     final shown = available.where(prefs.shows).length;
-    return '$shown of ${available.length}';
+    return l10n.playerControlsCount(shown, available.length);
   }
 
   String _proxyServerLabel() {
@@ -695,11 +646,15 @@ class _ProxyServerDialogState extends State<_ProxyServerDialog> {
       return;
     }
     if (host.isEmpty) {
-      setState(() => _error = 'Enter a host name or IP address.');
+      setState(
+        () => _error = AppLocalizations.of(context).proxyErrorHost,
+      );
       return;
     }
     if (port == null || port <= 0 || port > 65535) {
-      setState(() => _error = 'The port must be a number from 1 to 65535.');
+      setState(
+        () => _error = AppLocalizations.of(context).proxyErrorPort,
+      );
       return;
     }
     Navigator.of(context).pop(widget.initial.copyWith(host: host, port: port));
@@ -707,8 +662,9 @@ class _ProxyServerDialogState extends State<_ProxyServerDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
-      title: const Text('Proxy server'),
+      title: Text(l10n.proxyServerTitle),
       content: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -718,8 +674,8 @@ class _ProxyServerDialogState extends State<_ProxyServerDialog> {
             autofocus: true,
             keyboardType: TextInputType.url,
             textInputAction: TextInputAction.next,
-            decoration: const InputDecoration(
-              labelText: 'Host',
+            decoration: InputDecoration(
+              labelText: l10n.proxyHostLabel,
               hintText: '192.168.1.4',
             ),
           ),
@@ -729,8 +685,8 @@ class _ProxyServerDialogState extends State<_ProxyServerDialog> {
             keyboardType: TextInputType.number,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _save(),
-            decoration: const InputDecoration(
-              labelText: 'Port',
+            decoration: InputDecoration(
+              labelText: l10n.proxyPortLabel,
               hintText: '8888',
             ),
           ),
@@ -743,9 +699,9 @@ class _ProxyServerDialogState extends State<_ProxyServerDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
-        FilledButton(onPressed: _save, child: const Text('Save')),
+        FilledButton(onPressed: _save, child: Text(l10n.commonSave)),
       ],
     );
   }

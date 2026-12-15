@@ -6,6 +6,10 @@
     "description": "Application title (task switcher / window title). Brand name — normally left untranslated."
   },
 
+  "settingsTitle": "Settings",
+  "@settingsTitle": {
+    "description": "Settings screen app-bar title."
+  },
   "settingsLanguage": "Language",
   "@settingsLanguage": {
     "description": "Settings tile title: the app's UI language."
@@ -25,5 +29,311 @@
   "languageRussian": "Русский",
   "@languageRussian": {
     "description": "Language choice: Russian. Shown in its own language."
+  },
+
+  "commonOn": "On",
+  "@commonOn": {
+    "description": "Trailing label of a switch that is on."
+  },
+  "commonOff": "Off",
+  "@commonOff": {
+    "description": "Trailing label of a switch that is off."
+  },
+  "commonSave": "Save",
+  "@commonSave": {
+    "description": "Generic dialog primary button."
+  },
+  "commonCancel": "Cancel",
+  "@commonCancel": {
+    "description": "Generic dialog cancel button."
+  },
+
+  "askProfileTitle": "Ask for a profile at startup",
+  "@askProfileTitle": {
+    "description": "Settings tile title: show the profile picker on launch."
+  },
+  "askProfileSubtitle": "Off opens the last used profile straight away. A profile protected by a PIN still asks for it.",
+  "@askProfileSubtitle": {
+    "description": "Settings tile description under 'Ask for a profile at startup'."
+  },
+
+  "closeToTrayTitle": "Close to tray",
+  "@closeToTrayTitle": {
+    "description": "Settings tile title: closing the window hides it to the system tray (Windows)."
+  },
+  "closeToTraySubtitle": "Closing the window hides it to the tray instead of quitting. Quit from the tray icon menu, or the in-app exit.",
+  "@closeToTraySubtitle": {
+    "description": "Settings tile description under 'Close to tray'."
+  },
+
+  "randomZappingTitle": "Random zapping",
+  "@randomZappingTitle": {
+    "description": "Settings tile title: channel up/down picks a random channel."
+  },
+  "randomZappingSubtitle": "Zapping and the auto-switch timer pick a random channel instead of the next one.",
+  "@randomZappingSubtitle": {
+    "description": "Settings tile description under 'Random zapping'."
+  },
+
+  "alwaysOnTopTitle": "Always on top in fullscreen",
+  "@alwaysOnTopTitle": {
+    "description": "Settings tile title: keep the fullscreen window above other windows (Windows)."
+  },
+  "alwaysOnTopSubtitle": "While fullscreen playback is active, the window stays above other windows. The windowed preview stays normal.",
+  "@alwaysOnTopSubtitle": {
+    "description": "Settings tile description under 'Always on top in fullscreen'."
+  },
+
+  "rememberPlacementTitle": "Remember window position and size",
+  "@rememberPlacementTitle": {
+    "description": "Settings tile title: restore the window placement on launch (Windows)."
+  },
+  "rememberPlacementSubtitle": "Reopen the window where you left it. If the monitor it was on is gone, Windows decides where it opens instead.",
+  "@rememberPlacementSubtitle": {
+    "description": "Settings tile description under 'Remember window position and size'."
+  },
+
+  "cardShapeTitle": "VOD and series card shape",
+  "@cardShapeTitle": {
+    "description": "Settings tile title: poster orientation in the VOD/series grid."
+  },
+  "cardShapeSubtitle": "Portrait shows whole 2:3 posters; landscape crops them to a 16:9 band and fits far more titles on screen. Applies to the poster grid and to the list row artwork a phone shows instead. The Continue watching thumbnails stay landscape either way.",
+  "@cardShapeSubtitle": {
+    "description": "Settings tile description under 'VOD and series card shape'."
+  },
+  "cardShapePortrait": "Portrait",
+  "@cardShapePortrait": {
+    "description": "Card shape choice: 2:3 poster."
+  },
+  "cardShapeLandscape": "Landscape",
+  "@cardShapeLandscape": {
+    "description": "Card shape choice: 16:9 cropped band."
+  },
+
+  "movieQuickPlayTitle": "Play movies immediately",
+  "@movieQuickPlayTitle": {
+    "description": "Settings tile title: selecting a movie starts playback instead of opening the details sheet."
+  },
+  "movieQuickPlaySubtitle": "Selecting a movie starts playback instead of opening its details sheet with a Play button. A saved resume point is still used. Series keep their details sheet.",
+  "@movieQuickPlaySubtitle": {
+    "description": "Settings tile description under 'Play movies immediately'."
+  },
+
+  "autoPlayNextTitle": "Auto-play the next video",
+  "@autoPlayNextTitle": {
+    "description": "Settings tile title: auto-advance to the next sibling when a title finishes."
+  },
+  "autoPlayNextSubtitle": "When a film or episode finishes, move on to the next one in the same list automatically. Live channels never finish, so this changes nothing there.",
+  "@autoPlayNextSubtitle": {
+    "description": "Settings tile description under 'Auto-play the next video'."
+  },
+
+  "nextBehaviorTitle": "Next video already watched",
+  "@nextBehaviorTitle": {
+    "description": "Settings tile title: policy for the next title when it was already watched."
+  },
+  "nextBehaviorSubtitle": "What a title you have seen before does when playback moves on to it: resume a partly-watched one and skip a finished one, or always start it over. Applies to auto-play and to the Next button in the player.",
+  "@nextBehaviorSubtitle": {
+    "description": "Settings tile description under 'Next video already watched'."
+  },
+  "nextBehaviorContinueSkip": "Continue / skip",
+  "@nextBehaviorContinueSkip": {
+    "description": "Next-video policy choice: resume partly-watched, skip finished."
+  },
+  "nextBehaviorStartOver": "Start over",
+  "@nextBehaviorStartOver": {
+    "description": "Next-video policy choice: always play the next title from the beginning."
+  },
+
+  "playerClockTitle": "Clock in the player",
+  "@playerClockTitle": {
+    "description": "Settings tile title: wall-clock badge in the player."
+  },
+  "playerClockSubtitle": "Show the wall clock: in the player's top bar while the controls are up, and top-right over the picture once they fade, on every surface.",
+  "@playerClockSubtitle": {
+    "description": "Settings tile description under 'Clock in the player'."
+  },
+
+  "playbackTimeTitle": "Playback time in the player",
+  "@playbackTimeTitle": {
+    "description": "Settings tile title: position/duration readout in the player."
+  },
+  "playbackTimeSubtitle": "Show how far into a film or episode you are: in the control row beside the progress bar, and bottom-right over the picture once the controls fade. Live channels have no progress bar, so this changes nothing there.",
+  "@playbackTimeSubtitle": {
+    "description": "Settings tile description under 'Playback time in the player'."
+  },
+
+  "seekStepTitle": "VOD seek step",
+  "@seekStepTitle": {
+    "description": "Settings tile title: how far a seek moves in VOD."
+  },
+  "seekStepSubtitle": "How far Left/Right on the progress bar, and the -/+ buttons beside it, move a film or episode. Live channels have no progress bar, so this changes nothing there.",
+  "@seekStepSubtitle": {
+    "description": "Settings tile description under 'VOD seek step'."
+  },
+  "secondsShort": "{seconds} s",
+  "@secondsShort": {
+    "description": "Trailing value for the seek step, e.g. '15 s'.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+
+  "channelNameTitle": "Channel name in the player",
+  "@channelNameTitle": {
+    "description": "Settings tile title: show the channel or title name in the player."
+  },
+  "channelNameSubtitle": "Show the channel or title. When on, the name also stays on screen top-left while the controls are hidden, mirroring the clock top-right.",
+  "@channelNameSubtitle": {
+    "description": "Settings tile description under 'Channel name in the player'."
+  },
+
+  "proxyTitle": "Proxy",
+  "@proxyTitle": {
+    "description": "Settings tile title: HTTP proxy for API/guide requests."
+  },
+  "proxySubtitle": "System follows this device's own proxy (the Wi-Fi network on a phone, Internet options on Windows). Custom uses the server below, Off connects directly. Artwork always tries a direct connection first and only falls back to this proxy. Video streams follow the three switches below, which need this mode to be on.",
+  "@proxySubtitle": {
+    "description": "Settings tile description under 'Proxy'."
+  },
+  "proxyModeSystem": "System",
+  "@proxyModeSystem": {
+    "description": "Proxy mode: follow the device proxy."
+  },
+  "proxyModeCustom": "Custom",
+  "@proxyModeCustom": {
+    "description": "Proxy mode: use the configured host and port."
+  },
+  "proxyModeOff": "Off",
+  "@proxyModeOff": {
+    "description": "Proxy mode: connect directly."
+  },
+  "proxyServerTitle": "Proxy server",
+  "@proxyServerTitle": {
+    "description": "Settings tile title and dialog title: proxy host and port."
+  },
+  "proxyServerSubtitle": "Host and port for Custom mode, for example 192.168.1.4 and 8888. Saving an address also switches the mode above to Custom. The bypass list stays whatever the system proxy declares.",
+  "@proxyServerSubtitle": {
+    "description": "Settings tile description under 'Proxy server'."
+  },
+  "proxyHostLabel": "Host",
+  "@proxyHostLabel": {
+    "description": "Proxy dialog text field label: host name or IP."
+  },
+  "proxyPortLabel": "Port",
+  "@proxyPortLabel": {
+    "description": "Proxy dialog text field label: port."
+  },
+  "proxyErrorHost": "Enter a host name or IP address.",
+  "@proxyErrorHost": {
+    "description": "Proxy dialog validation error: host is required when a port was given."
+  },
+  "proxyErrorPort": "The port must be a number from 1 to 65535.",
+  "@proxyErrorPort": {
+    "description": "Proxy dialog validation error: port is out of range."
+  },
+
+  "streamProxyTitle": "Streams through the proxy: {kind}",
+  "@streamProxyTitle": {
+    "description": "Settings tile title for one stream kind through the proxy.",
+    "placeholders": {
+      "kind": { "type": "String" }
+    }
+  },
+  "streamProxyLiveSubtitle": "Fetch the channel stream itself through the proxy above. Off opens channels directly.",
+  "@streamProxyLiveSubtitle": {
+    "description": "Settings tile description: live streams through the proxy."
+  },
+  "streamProxyMovieSubtitle": "Fetch film streams through the proxy above. Off opens them directly.",
+  "@streamProxyMovieSubtitle": {
+    "description": "Settings tile description: movie streams through the proxy."
+  },
+  "streamProxySeriesSubtitle": "Fetch episode streams through the proxy above. Off opens them directly.",
+  "@streamProxySeriesSubtitle": {
+    "description": "Settings tile description: series streams through the proxy."
+  },
+  "kindLive": "Live",
+  "@kindLive": {
+    "description": "Content kind name: live TV channels."
+  },
+  "kindMovies": "Movies",
+  "@kindMovies": {
+    "description": "Content kind name: movies."
+  },
+  "kindSeries": "Series",
+  "@kindSeries": {
+    "description": "Content kind name: series."
+  },
+
+  "playerControlsTitle": "Player controls",
+  "@playerControlsTitle": {
+    "description": "Settings tile title: which optional player controls are shown."
+  },
+  "playerControlsSubtitle": "Choose which buttons the player shows over the picture — including the TV guide. Play/pause always stays.",
+  "@playerControlsSubtitle": {
+    "description": "Settings tile description under 'Player controls'."
+  },
+  "playerControlsAll": "All",
+  "@playerControlsAll": {
+    "description": "Trailing value when every optional player control is shown."
+  },
+  "playerControlsCount": "{shown} of {total}",
+  "@playerControlsCount": {
+    "description": "Trailing value: number of shown controls out of the available ones.",
+    "placeholders": {
+      "shown": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+
+  "doubleTapTitle": "Double tap on the picture",
+  "@doubleTapTitle": {
+    "description": "Settings tile title: touch double-tap action in the player (phone/tablet)."
+  },
+  "doubleTapSubtitle": "Double tap the left half for back / previous, the right half for forward / next. **Live channels always step** — this choice is for films and episodes: Previous/Next steps to the neighbouring title, Seek moves by the VOD seek step below.",
+  "@doubleTapSubtitle": {
+    "description": "Settings tile description under 'Double tap on the picture'."
+  },
+  "doubleTapPrevNext": "Previous / Next",
+  "@doubleTapPrevNext": {
+    "description": "Double-tap action: step to previous/next title or channel."
+  },
+  "doubleTapSeek": "Seek",
+  "@doubleTapSeek": {
+    "description": "Double-tap action: seek by the VOD seek step."
+  },
+
+  "swipeSidesTitle": "Volume and brightness swipes",
+  "@swipeSidesTitle": {
+    "description": "Settings tile title: vertical swipes on the player change volume/brightness."
+  },
+  "swipeSidesSubtitle": "A vertical swipe on the picture changes one level per side. Muting is still the button, and the brightness applies to this player only.",
+  "@swipeSidesSubtitle": {
+    "description": "Settings tile description under 'Volume and brightness swipes'."
+  },
+  "swipeVolumeLeft": "Volume left",
+  "@swipeVolumeLeft": {
+    "description": "Trailing value: volume swipe lives on the left half."
+  },
+  "swipeBrightnessLeft": "Brightness left",
+  "@swipeBrightnessLeft": {
+    "description": "Trailing value: brightness swipe lives on the left half."
+  },
+
+  "backgroundTitle": "Keep running in the background",
+  "@backgroundTitle": {
+    "description": "Settings tile title: Android battery-optimisation exemption."
+  },
+  "backgroundSubtitle": "Android may stop a minimized app, and a restarted player loses the controls that come from the app (next/previous, random zapping, the pace menu). Allow iptvs to run without battery restrictions. On Samsung also check Device care → Battery → Background usage limits and Auto-launch.",
+  "@backgroundSubtitle": {
+    "description": "Settings tile description under 'Keep running in the background'."
+  },
+  "backgroundAllowed": "Allowed",
+  "@backgroundAllowed": {
+    "description": "Trailing value: the app is exempt from battery optimisation."
+  },
+  "backgroundNotAllowed": "Not allowed",
+  "@backgroundNotAllowed": {
+    "description": "Trailing value: the app is not exempt from battery optimisation."
   }
 }
