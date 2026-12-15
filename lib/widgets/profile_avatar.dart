@@ -161,39 +161,62 @@ class ProfileAvatarButton extends StatelessWidget {
     final name = (profileName?.isNotEmpty == true) ? profileName! : null;
     final initial = name != null ? name[0].toUpperCase() : null;
     final color = profileAvatarColor(colorIndex);
+    final label = name ?? l10n.profileDefaultName;
 
-    return PopupMenuButton<ProfileMenuAction>(
-      tooltip: name ?? l10n.profileDefaultName,
-      offset: const Offset(0, 48),
-      onSelected: (action) => _profileMenuSelected(
-        action,
-        onChangeProfile: onChangeProfile,
-        onProfileSettings: onProfileSettings,
-        onSettings: onSettings,
-      ),
-      itemBuilder: (_) => _profileMenuItems(
-        onChangeProfile: onChangeProfile,
-        onProfileSettings: onProfileSettings,
-        onSettings: onSettings,
-        l10n: l10n,
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(8),
-        child: CircleAvatar(
-          radius: 16,
-          backgroundColor: color,
-          child: initial != null
-              ? Text(
-                  initial,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                )
-              : const Icon(Icons.person_outline, color: Colors.white, size: 18),
-        ),
-      ),
+    // Uses the same `showProfileMenu` path as the MENU/F10 shortcut instead of
+    // PopupMenuButton's cached-render-object positioning. After a native
+    // Windows player closes, that cache could go stale and the menu opened
+    // off-screen, making a click on the avatar look dead until another route
+    // rebuilt the tree.
+    return Builder(
+      builder: (buttonContext) {
+        void openMenu() {
+          final box = buttonContext.findRenderObject() as RenderBox?;
+          final overlay =
+              Navigator.of(buttonContext).overlay?.context.findRenderObject()
+                  as RenderBox?;
+          if (box == null || overlay == null) return;
+          final origin = box.localToGlobal(Offset.zero, ancestor: overlay);
+          showProfileMenu(
+            buttonContext,
+            anchor: Offset(origin.dx, origin.dy + 48),
+            onChangeProfile: onChangeProfile,
+            onProfileSettings: onProfileSettings,
+            onSettings: onSettings,
+          );
+        }
+
+        return Center(
+          child: Tooltip(
+            message: label,
+            child: InkWell(
+              onTap: openMenu,
+              customBorder: const CircleBorder(),
+              child: Padding(
+                padding: const EdgeInsets.all(8),
+                child: CircleAvatar(
+                  radius: 16,
+                  backgroundColor: color,
+                  child: initial != null
+                      ? Text(
+                          initial,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        )
+                      : const Icon(
+                          Icons.person_outline,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

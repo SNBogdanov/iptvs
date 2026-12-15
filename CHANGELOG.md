@@ -80,7 +80,11 @@ each release's notes also appear on GitHub Releases. New work lands under
   screen first. The GDI overlay's Random / auto-switch buttons now draw the same filled Material
   shuffle/bolt glyphs and pressed/focus colours as the embedded Flutter overlay (bundled
   `MaterialIcons-Regular.otf` loaded privately, MDL2 fallback), so the two Windows player surfaces
-  look identical for the same channel.
+  look identical for the same channel. Exiting the native player also destroys its surface instead of
+  only hiding it and releases any capture held by a native child window, and the profile avatar now
+  opens the menu through the same `showProfileMenu` path as MENU/F10 (avoiding a stale
+  `PopupMenuButton` position cache after the player route closes), so the profile icon keeps working
+  with the mouse right after playback.
 
 ### Changed
 

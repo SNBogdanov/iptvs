@@ -2237,8 +2237,12 @@ subtitles, aspect, picture-in-picture, stream info) so a preview-less live open
 (the EPG grid, last-channel recall) shows the same button set as the shared
 Flutter overlay. The Player controls screen itself (`PlayerControlsScreen`) is
 localized with the rest of Settings. Exiting the Windows native surface also
-returns focus to the Flutter view and releases any capture on a native child
-window, so keyboard/mouse input does not stay on the hidden surface. The GDI
+returns focus to the Flutter view, releases any capture on a native child
+window and destroys the native video surface instead of only hiding it, so
+keyboard/mouse input does not stay on a leftover native window. The profile
+avatar opens its menu through the same `showProfileMenu` path as the MENU/F10
+shortcut rather than `PopupMenuButton`'s cached render-object positioner, so a
+stale cache cannot place the menu off-screen after the player route closes. The GDI
 overlay also draws the two zapping toggles (shuffle / bolt) with the Flutter
 bundle's own `MaterialIcons-Regular.otf` (loaded privately from
 `data\flutter_assets\fonts`, falling back to Segoe MDL2 if absent) and the same

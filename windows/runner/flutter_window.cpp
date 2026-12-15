@@ -8083,24 +8083,21 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
           native_controls_region_dirty_ = true;
           SetNativeWindowFullscreen(false);
           SetNativeWindowMiniPlayer(false);
-          // Drop any capture a native child still holds (slider drag / zap hold)
-          // before its windows go away: a capture on a hidden window would keep
-          // steering every mouse event away from the Flutter view.
+          // Drop any capture a native window still holds (slider drag / zap
+          // hold) before its windows go away: a capture on a native child keeps
+          // steering mouse input away from the Flutter view.
           g_native_zap_hold.mouse_down = false;
           g_native_zap_hold.mouse_opened = false;
-          if (native_controls_overlay_ && GetCapture() == native_controls_overlay_) {
-            ReleaseCapture();
-          }
-          if (native_video_surface_ && GetCapture() == native_video_surface_) {
-            ReleaseCapture();
-          }
-          if (GetCapture() == GetHandle()) {
+          if (HWND capture = GetCapture(); capture != nullptr &&
+              (capture == GetHandle() || IsChild(GetHandle(), capture))) {
             ReleaseCapture();
           }
           DestroyNativeControls();
-          if (native_video_surface_) {
-            ShowWindow(native_video_surface_, SW_HIDE);
-          }
+          // Tear the surface down completely instead of only hiding it: a
+          // hidden native child window left over the Flutter view can still
+          // hold focus/capture and swallow clicks meant for the list. The next
+          // native open recreates it.
+          DestroyNativeVideoSurface();
           // Native playback kept keyboard focus on the video surface; hand it
           // back to the Flutter view or F10/MENU and the D-pad stay dead until
           // the user clicks a Flutter control.

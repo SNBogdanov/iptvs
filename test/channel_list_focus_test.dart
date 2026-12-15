@@ -43,6 +43,7 @@ import 'package:iptvs/sources/demo_source.dart';
 import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/sources/source_config.dart';
 import 'package:iptvs/theme.dart';
+import 'package:iptvs/widgets/profile_avatar.dart';
 import 'package:iptvs/widgets/routed_focus_node.dart';
 import 'package:iptvs/widgets/tv_text_field.dart';
 
@@ -1069,6 +1070,32 @@ supportedLocales: AppLocalizations.supportedLocales,
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.f10);
+    await tester.pumpAndSettle();
+
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.text('Change profile'), findsOneWidget);
+
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    expect(settingsOpened, isTrue);
+    expect(profileOpened, isFalse);
+
+    await unmount(tester);
+  });
+
+  testWidgets('tapping the profile avatar opens the profile menu', (
+    tester,
+  ) async {
+    var settingsOpened = false;
+    var profileOpened = false;
+    await pumpNarrowScreenWith(
+      tester,
+      DemoSource(),
+      onSettings: () => settingsOpened = true,
+      onChangeProfile: () => profileOpened = true,
+    );
+
+    await tester.tap(find.byType(ProfileAvatarButton));
     await tester.pumpAndSettle();
 
     expect(find.text('Settings'), findsOneWidget);
