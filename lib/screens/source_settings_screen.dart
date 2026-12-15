@@ -6,6 +6,7 @@ import '../data/net.dart' show looksLikeValidUrl;
 import '../player/buffer_preset.dart';
 import '../player/channel_dwell.dart';
 import '../data/source_store.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/epg_guides.dart' show kMaxEpgGuides;
 import '../sources/m3u_upgrade.dart';
 import '../sources/refresh_interval.dart';
@@ -279,8 +280,10 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     } else {
       if (_config.visibleSections.length <= 1) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('At least one section has to stay visible'),
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).sourceSettingsAtLeastOneSection,
+            ),
           ),
         );
         return;
@@ -329,13 +332,13 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   /// for the read-only first row of the editor. Null when there is none, which
   /// is an M3U playlist carrying neither an explicit EPG URL nor a `url-tvg`
   /// header — there, a user-added guide is the *only* guide.
-  String? get _builtInGuideLabel => switch (_config.kind) {
-    SourceKind.xtream => "The panel's own guide (xmltv.php)",
-    SourceKind.stalker => 'The portal\'s own guide',
+  String? _builtInGuideLabel(AppLocalizations l10n) => switch (_config.kind) {
+    SourceKind.xtream => l10n.builtInGuideXtream,
+    SourceKind.stalker => l10n.builtInGuideStalker,
     SourceKind.m3u =>
       (_config.fields['epgUrl'] ?? '').isNotEmpty
-          ? 'The EPG URL set on this source'
-          : "The playlist's own url-tvg guide, if it has one",
+          ? l10n.builtInGuideM3uUrl
+          : l10n.builtInGuideM3uTvg,
     SourceKind.demo => null,
   };
 
@@ -431,22 +434,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   }
 
   Future<void> _saveEpgGuides() async {
+    final l10n = AppLocalizations.of(context);
     final urls = <String>[];
     for (final controller in _epgControllers) {
       final url = controller.text.trim();
       if (url.isEmpty) continue; // a blank row is "not filled in yet"
       if (!looksLikeValidUrl(url, requireScheme: true)) {
-        setState(
-          () =>
-              _epgError = 'Enter a valid URL starting with http:// or https://',
-        );
+        setState(() => _epgError = l10n.sourceFieldInvalidUrl);
         return;
       }
       // A duplicate would be silently dropped by the merge anyway (the second
       // copy finds every channel already claimed), so say so rather than
       // letting the user think it did something.
       if (urls.contains(url)) {
-        setState(() => _epgError = 'That guide is already in the list.');
+        setState(() => _epgError = l10n.epgErrDuplicate);
         return;
       }
       urls.add(url);
@@ -473,13 +474,12 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
       // Honest about the timing: the running `Source` still holds the old URL
       // list, so the guides take effect when the source is next built — the
       // same "applies on next load" contract the catch-up overrides above have.
-      const SnackBar(
-        content: Text('EPG guides saved — applied on next reload'),
-      ),
+      SnackBar(content: Text(l10n.sourceSettingsEpgSaved)),
     );
   }
 
   Future<void> _saveCatchupOverrides() async {
+    final l10n = AppLocalizations.of(context);
     final timezone = _catchupTimezoneController.text.trim();
     final offsetText = _catchupOffsetController.text.trim();
     final daysText = _catchupDaysController.text.trim();
@@ -487,14 +487,13 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     final days = daysText.isEmpty ? null : int.tryParse(daysText);
     String? error;
     if (!isSupportedCatchupTimezone(timezone)) {
-      error =
-          'Use an IANA timezone such as Europe/London, UTC, or a fixed offset.';
+      error = l10n.catchupErrTimezone;
     } else if (offsetText.isNotEmpty &&
         (offset == null || offset < -14 * 60 || offset > 14 * 60)) {
-      error = 'Fixed offset must be minutes between -840 and 840.';
+      error = l10n.catchupErrOffset;
     } else if (daysText.isNotEmpty &&
         (days == null || days <= 0 || days > 365)) {
-      error = 'Archive window must be between 1 and 365 days.';
+      error = l10n.catchupErrDays;
     }
     if (error != null) {
       setState(() => _catchupError = error);
@@ -510,9 +509,9 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     await _save(_config.copyWith(settings: settings));
     if (!mounted) return;
     setState(() => _catchupError = null);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Catch-up overrides saved')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(l10n.sourceSettingsCatchupSaved)),
+    );
   }
 
   /// The explicit override, or `null` for "unset" (the automatic case — the
@@ -578,14 +577,10 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     }
     if (!mounted) return;
     final messenger = ScaffoldMessenger.of(context);
+    final l10n = AppLocalizations.of(context);
     if (upgraded == null) {
       messenger.showSnackBar(
-        const SnackBar(
-          content: Text(
-            "Couldn't reach an Xtream panel at that address — the source is "
-            'unchanged.',
-          ),
-        ),
+        SnackBar(content: Text(l10n.sourceSettingsUpgradeFailed)),
       );
       return;
     }
@@ -596,12 +591,9 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
     await _load();
     if (!mounted) return;
     messenger.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'Upgraded to Xtream. Movies and Series are now available — push to '
-          'the cloud panel to keep it across your devices.',
-        ),
-        duration: Duration(seconds: 5),
+      SnackBar(
+        content: Text(l10n.sourceSettingsUpgradeDone),
+        duration: const Duration(seconds: 5),
       ),
     );
   }
@@ -611,8 +603,9 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text('${_config.label} · settings')),
+      appBar: AppBar(title: Text(l10n.sourceSettingsTitle(_config.label))),
       // Edge-to-edge (targetSdk 35+): keep the category list clear of the system
       // bar (it sits on the side in landscape).
       body: SafeArea(
@@ -640,19 +633,18 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                         padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
                         sliver: SliverList.list(
                           children: [
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 8, 6, 12),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 8, 6, 12),
                               child: Text(
-                                'Turn categories off to hide them — and everything in them '
-                                '— from browsing for this source.',
-                                style: TextStyle(color: AppColors.textLo),
+                                l10n.sourceSettingsCategoriesHint,
+                                style: const TextStyle(color: AppColors.textLo),
                               ),
                             ),
                             Padding(
                               padding: const EdgeInsets.fromLTRB(2, 0, 2, 4),
                               child: TvTextField(
                                 controller: _searchController,
-                                hintText: 'Search categories',
+                                hintText: l10n.sourceSettingsSearchCategories,
                                 autofocus: true,
                                 textInputAction: TextInputAction.search,
                                 prefixIcon: const Icon(Icons.search, size: 20),
@@ -673,7 +665,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                   children: [
                                     Expanded(
                                       child: _BulkButton(
-                                        label: 'Show all',
+                                        label: l10n.sourceSettingsShowAll,
                                         icon: Icons.visibility,
                                         onTap: () => _bulkAll(hide: false),
                                       ),
@@ -681,7 +673,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                     const SizedBox(width: 8),
                                     Expanded(
                                       child: _BulkButton(
-                                        label: 'Hide all',
+                                        label: l10n.sourceSettingsHideAll,
                                         icon: Icons.visibility_off_outlined,
                                         onTap: () => _bulkAll(hide: true),
                                       ),
@@ -689,21 +681,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                   ],
                                 ),
                               ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Sections',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsSectionsHeading,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                               child: Text(
-                                'Which sections this source offers. A hidden '
-                                'section is skipped entirely — its tab, its '
-                                'catalogue and, for Live, its preview pane. At '
-                                'least one has to stay.',
-                                style: TextStyle(
+                                l10n.sourceSettingsSectionsHint,
+                                style: const TextStyle(
                                   color: AppColors.textLo,
                                   fontSize: 12,
                                 ),
@@ -727,19 +718,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                   onTap: () => _toggleSection(kind),
                                 ),
                               ],
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Advanced catch-up',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsAdvancedCatchup,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                               child: Text(
-                                'Leave these empty to use provider values. A fixed offset '
-                                'takes precedence over the timezone.',
-                                style: TextStyle(
+                                l10n.sourceSettingsAdvancedCatchupHint,
+                                style: const TextStyle(
                                   color: AppColors.textLo,
                                   fontSize: 12,
                                 ),
@@ -747,22 +739,22 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                             ),
                             TvTextField(
                               controller: _catchupTimezoneController,
-                              hintText: 'Europe/London or UTC',
-                              label: 'Provider timezone',
+                              hintText: l10n.sourceSettingsTimezoneHint,
+                              label: l10n.sourceSettingsTimezoneLabel,
                               textInputAction: TextInputAction.next,
                             ),
                             const SizedBox(height: 8),
                             TvTextField(
                               controller: _catchupOffsetController,
-                              hintText: 'e.g. 120',
-                              label: 'Fixed offset in minutes',
+                              hintText: l10n.sourceSettingsOffsetHint,
+                              label: l10n.sourceSettingsOffsetLabel,
                               textInputAction: TextInputAction.next,
                             ),
                             const SizedBox(height: 8),
                             TvTextField(
                               controller: _catchupDaysController,
-                              hintText: 'e.g. 7',
-                              label: 'Maximum archive days',
+                              hintText: l10n.sourceSettingsDaysHint,
+                              label: l10n.sourceSettingsDaysLabel,
                               textInputAction: TextInputAction.done,
                               onSubmitted: (_) => _saveCatchupOverrides(),
                             ),
@@ -783,15 +775,17 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                 child: FilledButton.icon(
                                   onPressed: _saveCatchupOverrides,
                                   icon: const Icon(Icons.save_outlined),
-                                  label: const Text('Save catch-up overrides'),
+                                  label: Text(l10n.sourceSettingsSaveCatchup),
                                 ),
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Playback buffer',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsBufferTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             _BufferPresetTile(
@@ -800,33 +794,39 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                               ),
                               onTap: _cycleBufferPreset,
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'On start',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsOnStartHeading,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             _ResumeOnLaunchTile(
                               enabled: _config.autoResumeLastChannel,
                               onTap: _toggleResumeOnLaunch,
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Catalogue refresh',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsRefreshTitle,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             _RefreshIntervalTile(
                               interval: _config.refreshInterval,
                               onTap: _cycleRefreshInterval,
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Channel switching',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsChannelSwitchingHeading,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             _ChannelDwellTile(
@@ -835,11 +835,13 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                               ),
                               onTap: _cycleChannelDwell,
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'Metadata',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsMetadataHeading,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                             _EnrichMetadataTile(
@@ -852,26 +854,26 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                             // one up — and because Xtream and Stalker have no
                             // EPG field on that form at all, while both can use
                             // a top-up guide.
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                               child: Text(
-                                'EPG guides',
-                                style: TextStyle(fontWeight: FontWeight.w700),
+                                l10n.sourceSettingsEpgGuidesHeading,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            const Padding(
-                              padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                               child: Text(
-                                'Extra XMLTV guides, used in order to fill in '
-                                'channels the guide above them does not cover. '
-                                'A channel is only ever served by one guide.',
-                                style: TextStyle(
+                                l10n.sourceSettingsEpgGuidesHint,
+                                style: const TextStyle(
                                   color: AppColors.textLo,
                                   fontSize: 12,
                                 ),
                               ),
                             ),
-                            if (_builtInGuideLabel != null)
+                            if (_builtInGuideLabel(l10n) != null)
                               Padding(
                                 padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                                 child: Row(
@@ -885,7 +887,7 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                     ),
                                     Expanded(
                                       child: Text(
-                                        _builtInGuideLabel!,
+                                        _builtInGuideLabel(l10n)!,
                                         style: const TextStyle(
                                           color: AppColors.textLo,
                                           fontSize: 13,
@@ -905,7 +907,8 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                   key: ObjectKey(_epgControllers[i]),
                                   controller: _epgControllers[i],
                                   position:
-                                      i + (_builtInGuideLabel == null ? 1 : 2),
+                                      i +
+                                      (_builtInGuideLabel(l10n) == null ? 1 : 2),
                                   onSubmitted: _saveEpgGuides,
                                 ),
                               ),
@@ -933,18 +936,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                                     onPressed:
                                         _epgControllers.length >=
                                             kMaxEpgGuides -
-                                                (_builtInGuideLabel == null
+                                                (_builtInGuideLabel(l10n) == null
                                                     ? 0
                                                     : 1)
                                         ? null
                                         : _addEpgGuide,
                                     icon: const Icon(Icons.add),
-                                    label: const Text('Add guide'),
+                                    label: Text(l10n.sourceSettingsAddGuide),
                                   ),
                                   FilledButton.icon(
                                     onPressed: _saveEpgGuides,
                                     icon: const Icon(Icons.save_outlined),
-                                    label: const Text('Save EPG guides'),
+                                    label: Text(
+                                      l10n.sourceSettingsSaveEpgGuides,
+                                    ),
                                   ),
                                 ],
                               ),
@@ -957,21 +962,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                             // and it is the one place the user can ask for it
                             // explicitly and then push.
                             if (couldBeXtreamPanel(_config)) ...[
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                                 child: Text(
-                                  'Source type',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                  l10n.sourceSettingsSourceTypeHeading,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                                 child: Text(
-                                  'This playlist URL looks like an Xtream panel. As '
-                                  'an Xtream source it also gives Movies, Series and '
-                                  'the subscription expiry, which a playlist can’t '
-                                  'carry.',
-                                  style: TextStyle(
+                                  l10n.sourceSettingsSourceTypeHint,
+                                  style: const TextStyle(
                                     color: AppColors.textLo,
                                     fontSize: 12,
                                   ),
@@ -983,19 +987,20 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                               ),
                             ],
                             if (_config.kind == SourceKind.xtream) ...[
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(6, 20, 6, 8),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 20, 6, 8),
                                 child: Text(
-                                  'Live stream format',
-                                  style: TextStyle(fontWeight: FontWeight.w700),
+                                  l10n.sourceSettingsStreamFormatHeading,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
                               ),
-                              const Padding(
-                                padding: EdgeInsets.fromLTRB(6, 0, 6, 10),
+                              Padding(
+                                padding: const EdgeInsets.fromLTRB(6, 0, 6, 10),
                                 child: Text(
-                                  'Some providers only serve one stream format — '
-                                  'switch this if channels fail to load.',
-                                  style: TextStyle(
+                                  l10n.sourceSettingsStreamFormatHeadingHint,
+                                  style: const TextStyle(
                                     color: AppColors.textLo,
                                     fontSize: 12,
                                   ),
@@ -1013,9 +1018,21 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                           ],
                         ),
                       ),
-                      ..._sectionSlivers('Live TV', ContentKind.live),
-                      ..._sectionSlivers('Movies', ContentKind.movie),
-                      ..._sectionSlivers('Series', ContentKind.series),
+                      ..._sectionSlivers(
+                        l10n.sourceSettingsLiveTvHeading,
+                        ContentKind.live,
+                        l10n,
+                      ),
+                      ..._sectionSlivers(
+                        l10n.sourcesMoviesHeading,
+                        ContentKind.movie,
+                        l10n,
+                      ),
+                      ..._sectionSlivers(
+                        l10n.sourcesSeriesHeading,
+                        ContentKind.series,
+                        l10n,
+                      ),
                       const SliverToBoxAdapter(child: SizedBox(height: 32)),
                     ],
                   ),
@@ -1030,7 +1047,11 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
   /// The hidden set is resolved **once here**, not per row —
   /// [SourceConfig.hiddenCategoryIds] rebuilds a `Set` from the stored settings
   /// on every call, and the row builder runs per visible row per frame.
-  List<Widget> _sectionSlivers(String title, ContentKind kind) {
+  List<Widget> _sectionSlivers(
+    String title,
+    ContentKind kind,
+    AppLocalizations l10n,
+  ) {
     final items = _filtered(kind);
     final total = _all(kind).length;
     final hidden = _effectiveHidden(kind);
@@ -1054,14 +1075,14 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                 ),
                 if (items.isNotEmpty) ...[
                   _BulkButton(
-                    label: 'Show all',
+                    label: l10n.sourceSettingsShowAll,
                     icon: Icons.visibility,
                     dense: true,
                     onTap: () => _bulkSection(kind, hide: false),
                   ),
                   const SizedBox(width: 6),
                   _BulkButton(
-                    label: 'Hide all',
+                    label: l10n.sourceSettingsHideAll,
                     icon: Icons.visibility_off_outlined,
                     dense: true,
                     onTap: () => _bulkSection(kind, hide: true),
@@ -1080,8 +1101,8 @@ class _SourceSettingsScreenState extends State<SourceSettingsScreen> {
                   padding: const EdgeInsets.fromLTRB(6, 0, 6, 8),
                   child: Text(
                     total == 0
-                        ? 'Browse this source once to load its categories.'
-                        : 'No categories match your search.',
+                        ? l10n.sourceSettingsNoCategoriesYet
+                        : l10n.sourceSettingsNoCategoriesMatch,
                     style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
@@ -1167,28 +1188,29 @@ class _UpgradeToXtreamTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: busy ? () {} : onTap,
       scrollOnFocus: false,
       debugLabel: 'sourceSettings.upgradeXtream',
-      semanticsLabel:
-          'Upgrade to Xtream, unlocks Movies, Series and the '
-          'subscription expiry',
+      semanticsLabel: l10n.sourceSettingsUpgradeSemantics,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         child: Row(
           children: [
             const Icon(Icons.upgrade, size: 20, color: AppColors.textLo),
             const SizedBox(width: 12),
-            const Expanded(
+            Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('Upgrade to Xtream'),
+                  Text(l10n.sourceSettingsUpgradeTitle),
                   Text(
-                    'Checks the panel first — nothing changes if it does not '
-                    'answer.',
-                    style: TextStyle(fontSize: 12, color: AppColors.textLo),
+                    l10n.sourceSettingsUpgradeSubtitle,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.textLo,
+                    ),
                   ),
                 ],
               ),
@@ -1199,9 +1221,9 @@ class _UpgradeToXtreamTile extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               )
             else
-              const Text(
-                'Upgrade',
-                style: TextStyle(
+              Text(
+                l10n.sourceSettingsUpgradeAction,
+                style: const TextStyle(
                   color: AppColors.accent,
                   fontWeight: FontWeight.w600,
                 ),
@@ -1232,25 +1254,28 @@ class _SectionToggleTile extends StatelessWidget {
     required this.onTap,
   });
 
-  static const _hints = {
-    ContentKind.live: 'Live channels, their categories and the preview pane.',
-    ContentKind.movie: 'The Movies tab and its catalogue.',
-    ContentKind.series: 'The Series tab and its catalogue.',
-  };
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final label = switch (kind) {
-      ContentKind.live => 'Live section',
-      ContentKind.movie => 'Movies section',
-      _ => 'Series section',
+      ContentKind.live => l10n.sourceSettingsLiveSection,
+      ContentKind.movie => l10n.sourceSettingsMoviesSection,
+      _ => l10n.sourceSettingsSeriesSection,
     };
-    final hint = _hints[kind]!;
+    final hint = switch (kind) {
+      ContentKind.live => l10n.sourceSettingsLiveSectionHint,
+      ContentKind.movie => l10n.sourceSettingsMoviesSectionHint,
+      _ => l10n.sourceSettingsSeriesSectionHint,
+    };
+    final state = visible ? l10n.commonOn : l10n.commonOff;
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel:
-          '$label: ${visible ? 'on' : 'off'}. $hint Activate to turn it '
-          '${visible ? 'off' : 'on'}.',
+      semanticsLabel: l10n.sourceSettingsToggleSemantics(
+        label,
+        visible ? l10n.stateLowerOn : l10n.stateLowerOff,
+        hint,
+        visible ? l10n.stateLowerOff : l10n.stateLowerOn,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1270,7 +1295,7 @@ class _SectionToggleTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '$label: ${visible ? 'On' : 'Off'}',
+                    l10n.sourceSettingsTileTitle(label, state),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
@@ -1297,17 +1322,19 @@ class _ResumeOnLaunchTile extends StatelessWidget {
 
   const _ResumeOnLaunchTile({required this.enabled, required this.onTap});
 
-  static const _hint =
-      'When this app starts, put the cursor back on the channel this device was '
-      'last watching and show its preview. Off starts the channel list as usual.';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.sourceSettingsResumeTitle;
+    final hint = l10n.sourceSettingsResumeHint;
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel:
-          'Resume last channel on start: ${enabled ? 'on' : 'off'}. '
-          '$_hint Activate to turn it ${enabled ? 'off' : 'on'}.',
+      semanticsLabel: l10n.sourceSettingsToggleSemantics(
+        label,
+        enabled ? l10n.stateLowerOn : l10n.stateLowerOff,
+        hint,
+        enabled ? l10n.stateLowerOff : l10n.stateLowerOn,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1323,12 +1350,15 @@ class _ResumeOnLaunchTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Resume last channel: ${enabled ? 'On' : 'Off'}',
+                    l10n.sourceSettingsTileTitle(
+                      label,
+                      enabled ? l10n.commonOn : l10n.commonOff,
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _hint,
+                    hint,
                     style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
@@ -1350,20 +1380,15 @@ class _ChannelDwellTile extends StatelessWidget {
 
   const _ChannelDwellTile({required this.dwell, required this.onTap});
 
-  /// A period this app has no use for yet: nothing acts on the value until the
-  /// auto-switch feature lands, and a control that looks live and silently does
-  /// nothing is worse than one that says so.
-  static const _hint =
-      'How long each channel stays on screen when auto-switching. No shortcut '
-      'acts on this yet.';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.sourceSettingsDwellTitle;
+    final value = l10n.secondsShort(dwell.seconds);
+    final hint = l10n.sourceSettingsDwellHint;
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel:
-          'Auto-switch dwell: ${channelDwellLabel(dwell)}. $_hint '
-          'Activate to change.',
+      semanticsLabel: l10n.sourceSettingsDwellSemantics(value, hint),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1375,12 +1400,12 @@ class _ChannelDwellTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Auto-switch dwell: ${channelDwellLabel(dwell)}',
+                    l10n.sourceSettingsTileTitle(label, value),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    channelDwellHint(dwell),
+                    _dwellHint(l10n, dwell),
                     style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
@@ -1396,21 +1421,59 @@ class _ChannelDwellTile extends StatelessWidget {
   }
 }
 
+String _dwellHint(AppLocalizations l10n, ChannelDwell dwell) =>
+    switch (dwell) {
+      ChannelDwell.seconds5 => l10n.dwellVeryFastHint,
+      ChannelDwell.seconds10 => l10n.dwellDefaultHint,
+      ChannelDwell.seconds15 ||
+      ChannelDwell.seconds20 => l10n.dwellRelaxedHint,
+      ChannelDwell.seconds30 => l10n.dwellSlowHint,
+      ChannelDwell.seconds60 => l10n.dwellVerySlowHint,
+    };
+
+String _bufferLabel(AppLocalizations l10n, BufferPreset preset) =>
+    switch (preset) {
+      BufferPreset.low => l10n.bufferSmall,
+      BufferPreset.normal => l10n.bufferNormal,
+      BufferPreset.high => l10n.bufferLarge,
+      BufferPreset.max => l10n.bufferExtraLarge,
+    };
+
+String _bufferHint(AppLocalizations l10n, BufferPreset preset) =>
+    switch (preset) {
+      BufferPreset.low => l10n.bufferSmallHint,
+      BufferPreset.normal => l10n.bufferNormalHint,
+      BufferPreset.high => l10n.bufferLargeHint,
+      BufferPreset.max => l10n.bufferExtraLargeHint,
+    };
+
+String _refreshLabel(AppLocalizations l10n, SourceRefreshInterval interval) =>
+    switch (interval) {
+      SourceRefreshInterval.atStartup => l10n.refreshAtStartup,
+      SourceRefreshInterval.every6h => l10n.refreshEvery6Hours,
+      SourceRefreshInterval.every12h => l10n.refreshEvery12Hours,
+      SourceRefreshInterval.every24h => l10n.refreshEvery24Hours,
+      SourceRefreshInterval.every48h => l10n.refreshEvery48Hours,
+    };
+
 class _RefreshIntervalTile extends StatelessWidget {
   final SourceRefreshInterval interval;
   final VoidCallback onTap;
 
   const _RefreshIntervalTile({required this.interval, required this.onTap});
 
-  static const _hint =
-      'How often new channels and VOD titles are fetched in the background. '
-      'The TV guide keeps its own schedule. Activate to change.';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.sourceSettingsRefreshTitle;
+    final value = _refreshLabel(l10n, interval);
+    final hint = l10n.sourceSettingsRefreshHint;
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel: 'Catalogue refresh: ${interval.label}. $_hint',
+      semanticsLabel: l10n.sourceSettingsRefreshSemantics(
+        value,
+        hint,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1422,13 +1485,16 @@ class _RefreshIntervalTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Catalogue refresh: ${interval.label}',
+                    l10n.sourceSettingsTileTitle(label, value),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
-                  const Text(
-                    _hint,
-                    style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                  Text(
+                    hint,
+                    style: const TextStyle(
+                      color: AppColors.textLo,
+                      fontSize: 12,
+                    ),
                   ),
                 ],
               ),
@@ -1448,11 +1514,12 @@ class _BufferPresetTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final value = _bufferLabel(l10n, preset);
+    final hint = _bufferHint(l10n, preset);
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel:
-          'Playback buffer: ${bufferPresetLabel(preset)}. '
-          '${bufferPresetHint(preset)} Activate to change.',
+      semanticsLabel: l10n.sourceSettingsBufferSemantics(value, hint),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1464,12 +1531,12 @@ class _BufferPresetTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Buffer size: ${bufferPresetLabel(preset)}',
+                    l10n.sourceSettingsBufferValue(value),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    bufferPresetHint(preset),
+                    hint,
                     style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
@@ -1498,17 +1565,19 @@ class _EnrichMetadataTile extends StatelessWidget {
 
   const _EnrichMetadataTile({required this.enabled, required this.onTap});
 
-  static const _hint =
-      'Enrich movies and series with posters, descriptions and ratings from '
-      'TMDB/TVDB. Off shows this source exactly as the provider lists it.';
-
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final label = l10n.sourceSettingsEnrichTitle;
+    final hint = l10n.sourceSettingsEnrichHint;
     return FocusableCard(
       onTap: onTap,
-      semanticsLabel:
-          'Metadata enrichment: ${enabled ? 'on' : 'off'}. $_hint '
-          'Activate to turn it ${enabled ? 'off' : 'on'}.',
+      semanticsLabel: l10n.sourceSettingsToggleSemantics(
+        label,
+        enabled ? l10n.stateLowerOn : l10n.stateLowerOff,
+        hint,
+        enabled ? l10n.stateLowerOff : l10n.stateLowerOn,
+      ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         child: Row(
@@ -1524,12 +1593,15 @@ class _EnrichMetadataTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Metadata enrichment: ${enabled ? 'On' : 'Off'}',
+                    l10n.sourceSettingsTileTitle(
+                      label,
+                      enabled ? l10n.commonOn : l10n.commonOff,
+                    ),
                     style: const TextStyle(fontWeight: FontWeight.w600),
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    _hint,
+                    hint,
                     style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
@@ -1567,6 +1639,7 @@ class _DirectSourceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: onTap,
       scrollOnFocus: false,
@@ -1581,13 +1654,9 @@ class _DirectSourceTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text("Use provider's direct link"),
+                  Text(l10n.directSourceTitle),
                   Text(
-                    value
-                        ? "Plays the channel's own address, when the "
-                              'provider gives one.'
-                        : "Off — the app builds each channel's own address, "
-                              'so an expiring link cannot break it.',
+                    value ? l10n.directSourceOnHint : l10n.directSourceOffHint,
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textLo,
@@ -1597,7 +1666,7 @@ class _DirectSourceTile extends StatelessWidget {
               ),
             ),
             Text(
-              value ? 'On' : 'Off',
+              value ? l10n.commonOn : l10n.commonOff,
               style: TextStyle(
                 color: value ? AppColors.accent : AppColors.textLo,
                 fontWeight: FontWeight.w600,
@@ -1616,22 +1685,23 @@ class _StreamFormatTile extends StatelessWidget {
 
   const _StreamFormatTile({required this.value, required this.onTap});
 
-  String get _valueLabel => switch (value) {
-    'ts' => 'Always .ts',
-    'm3u8' => 'Always .m3u8',
-    _ => 'Automatic',
+  String _valueLabel(AppLocalizations l10n) => switch (value) {
+    'ts' => l10n.streamFormatTs,
+    'm3u8' => l10n.streamFormatM3u8,
+    _ => l10n.streamFormatAuto,
   };
 
-  String get _hint => switch (value) {
-    'ts' => 'Live channels always request the .ts format.',
-    'm3u8' => 'Live channels always request the .m3u8 format.',
+  String _hint(AppLocalizations l10n) => switch (value) {
+    'ts' => l10n.streamFormatTsHint,
+    'm3u8' => l10n.streamFormatM3u8Hint,
     // "Automatic" now means the panel's own answer first, so saying only
     // "this device's default" would misdescribe what is about to happen.
-    _ => "Follows each channel's format, or this device's default.",
+    _ => l10n.streamFormatAutoHint,
   };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: onTap,
       scrollOnFocus: false,
@@ -1646,9 +1716,9 @@ class _StreamFormatTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text('Stream format'),
+                  Text(l10n.sourceSettingsStreamFormatTitle),
                   Text(
-                    _hint,
+                    _hint(l10n),
                     style: const TextStyle(
                       fontSize: 12,
                       color: AppColors.textLo,
@@ -1658,7 +1728,7 @@ class _StreamFormatTile extends StatelessWidget {
               ),
             ),
             Text(
-              _valueLabel,
+              _valueLabel(l10n),
               style: const TextStyle(
                 color: AppColors.accent,
                 fontWeight: FontWeight.w600,
@@ -1774,7 +1844,9 @@ class _EpgGuideRowState extends State<_EpgGuideRow> {
     return TvTextField(
       controller: widget.controller,
       hintText: 'http://.../guide.xml or .xml.gz',
-      label: 'Guide ${widget.position}',
+      label: AppLocalizations.of(
+        context,
+      ).sourceSettingsGuideLabel(widget.position),
       textInputAction: TextInputAction.done,
       onSubmitted: (_) => widget.onSubmitted(),
       showClear: widget.controller.text.isNotEmpty,

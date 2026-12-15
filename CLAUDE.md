@@ -145,10 +145,18 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   actions, empty state, card badges/capability/expiry chips, tooltips, delete dialog), the
   add/edit source form (`_specs(kind, l10n)` builds the localized field labels,
   `_validate(specs, l10n)` the localized errors) and `MetadataSettingsScreen` (in the same file,
-  including its confirm dialogs and snackbars). The widget tests that pump these screens/dialogs
+  including its confirm dialogs and snackbars). Per-source settings
+  (`lib/screens/source_settings_screen.dart`): the AppBar title, category search/bulk buttons,
+  sections and section toggle tiles, on-start/dwell/refresh/buffer/metadata-enrichment tiles
+  (the `BufferPreset` / `ChannelDwell` / `SourceRefreshInterval` labels are mapped locally —
+  `_bufferLabel`, `_dwellHint`, `_refreshLabel` — the enum `.label` getters stay English for
+  tests/logic; the dwell value uses `secondsShort`), catch-up overrides and their validation,
+  the EPG guides editor (built-in guide labels per source kind, row labels, save/duplicate/URL
+  errors), the M3U→Xtream upgrade offer, and the Xtream stream-format/direct-link tiles. The
+  widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
-  `sources_screen_test`, `update_dialog_test`, `route_autofocus_test`) install the localization
-  delegates in their `MaterialApp`.
+  `sources_screen_test`, `source_settings_test`, `update_dialog_test`, `route_autofocus_test`)
+  install the localization delegates in their `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

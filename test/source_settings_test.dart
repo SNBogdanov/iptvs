@@ -8,6 +8,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/source_store.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/source_settings_screen.dart';
 import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/sources/source_config.dart';
@@ -123,7 +124,7 @@ void main() {
         await store.setAll(const [config]);
         await tester.pumpWidget(
           MaterialApp(
-            home: SourceSettingsScreen(store: store, db: db!, config: config),
+            localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: SourceSettingsScreen(store: store, db: db!, config: config),
           ),
         );
         // Let `initState`'s category read finish before the frame that matters.
@@ -217,7 +218,7 @@ void main() {
         await store.setAll([initial]);
         await tester.pumpWidget(
           MaterialApp(
-            home: SourceSettingsScreen(store: store, db: db!, config: initial),
+            localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: SourceSettingsScreen(store: store, db: db!, config: initial),
           ),
         );
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -421,7 +422,7 @@ void main() {
         await store.setAll([initial]);
         await tester.pumpWidget(
           MaterialApp(
-            home: SourceSettingsScreen(store: store, db: db!, config: initial),
+            localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: SourceSettingsScreen(store: store, db: db!, config: initial),
           ),
         );
         await Future<void>.delayed(const Duration(milliseconds: 300));
@@ -529,7 +530,7 @@ void main() {
         await store.setAll([initial]);
         await tester.pumpWidget(
           MaterialApp(
-            home: SourceSettingsScreen(store: store, db: db!, config: initial),
+            localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales: AppLocalizations.supportedLocales, home: SourceSettingsScreen(store: store, db: db!, config: initial),
           ),
         );
         await Future<void>.delayed(const Duration(milliseconds: 300));

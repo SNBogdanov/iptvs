@@ -28,7 +28,11 @@ each release's notes also appear on GitHub Releases. New work lands under
   avatar menu's items; the profile PIN dialog (`pin_entry.dart` — prompts, errors, cooldown, keypad
   accessibility labels); the Sources screen (`sources_screen.dart` — card badges and capability
   chips, delete dialog, add/edit source form with its field specs and validation errors, and the
-  Metadata settings screen); plus every update prompt/dialog/snackbar (`update_flow.dart`,
+  Metadata settings screen); the per-source settings screen (`source_settings_screen.dart` — sections
+  and categories with bulk buttons, catch-up overrides and their validation, buffer/dwell/refresh
+  tiles with localized enum labels mapped in the screen, EPG guides editor, M3U→Xtream upgrade
+  offer, Xtream stream format/direct link tiles); plus every update prompt/dialog/snackbar
+  (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
 

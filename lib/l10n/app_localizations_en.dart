@@ -872,4 +872,364 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get metadataSave => 'Save';
+
+  @override
+  String sourceSettingsTitle(String name) {
+    return '$name · settings';
+  }
+
+  @override
+  String get sourceSettingsAtLeastOneSection =>
+      'At least one section has to stay visible';
+
+  @override
+  String get sourceSettingsEpgSaved =>
+      'EPG guides saved — applied on next reload';
+
+  @override
+  String get sourceSettingsCatchupSaved => 'Catch-up overrides saved';
+
+  @override
+  String get sourceSettingsUpgradeFailed =>
+      'Couldn\'t reach an Xtream panel at that address — the source is unchanged.';
+
+  @override
+  String get sourceSettingsUpgradeDone =>
+      'Upgraded to Xtream. Movies and Series are now available — push to the cloud panel to keep it across your devices.';
+
+  @override
+  String get sourceSettingsCategoriesHint =>
+      'Turn categories off to hide them — and everything in them — from browsing for this source.';
+
+  @override
+  String get sourceSettingsSearchCategories => 'Search categories';
+
+  @override
+  String get sourceSettingsShowAll => 'Show all';
+
+  @override
+  String get sourceSettingsHideAll => 'Hide all';
+
+  @override
+  String get sourceSettingsSectionsHeading => 'Sections';
+
+  @override
+  String get sourceSettingsSectionsHint =>
+      'Which sections this source offers. A hidden section is skipped entirely — its tab, its catalogue and, for Live, its preview pane. At least one has to stay.';
+
+  @override
+  String get sourceSettingsLiveSection => 'Live section';
+
+  @override
+  String get sourceSettingsMoviesSection => 'Movies section';
+
+  @override
+  String get sourceSettingsSeriesSection => 'Series section';
+
+  @override
+  String get sourceSettingsLiveSectionHint =>
+      'Live channels, their categories and the preview pane.';
+
+  @override
+  String get sourceSettingsMoviesSectionHint =>
+      'The Movies tab and its catalogue.';
+
+  @override
+  String get sourceSettingsSeriesSectionHint =>
+      'The Series tab and its catalogue.';
+
+  @override
+  String sourceSettingsTileTitle(String label, String state) {
+    return '$label: $state';
+  }
+
+  @override
+  String sourceSettingsToggleSemantics(
+    String label,
+    String state,
+    String hint,
+    String next,
+  ) {
+    return '$label: $state. $hint Activate to turn it $next.';
+  }
+
+  @override
+  String get stateLowerOn => 'on';
+
+  @override
+  String get stateLowerOff => 'off';
+
+  @override
+  String get sourceSettingsResumeTitle => 'Resume last channel';
+
+  @override
+  String get sourceSettingsResumeHint =>
+      'When this app starts, put the cursor back on the channel this device was last watching and show its preview. Off starts the channel list as usual.';
+
+  @override
+  String get sourceSettingsOnStartHeading => 'On start';
+
+  @override
+  String get sourceSettingsDwellTitle => 'Auto-switch dwell';
+
+  @override
+  String get sourceSettingsDwellHint =>
+      'How long each channel stays on screen when auto-switching. No shortcut acts on this yet.';
+
+  @override
+  String sourceSettingsDwellSemantics(String value, String hint) {
+    return 'Auto-switch dwell: $value. $hint Activate to change.';
+  }
+
+  @override
+  String get dwellVeryFastHint =>
+      'Very fast. Each channel is barely on screen.';
+
+  @override
+  String get dwellDefaultHint =>
+      'Default. Long enough to see what a channel is.';
+
+  @override
+  String get dwellRelaxedHint =>
+      'A relaxed pace, for browsing rather than skimming.';
+
+  @override
+  String get dwellSlowHint =>
+      'Slow. Good for leaving a wall of channels running.';
+
+  @override
+  String get dwellVerySlowHint => 'Very slow. Longest of the options.';
+
+  @override
+  String get sourceSettingsRefreshTitle => 'Catalogue refresh';
+
+  @override
+  String get sourceSettingsRefreshHint =>
+      'How often new channels and VOD titles are fetched in the background. The TV guide keeps its own schedule. Activate to change.';
+
+  @override
+  String sourceSettingsRefreshSemantics(String value, String hint) {
+    return 'Catalogue refresh: $value. $hint';
+  }
+
+  @override
+  String get refreshAtStartup => 'At startup';
+
+  @override
+  String get refreshEvery6Hours => 'Every 6 hours';
+
+  @override
+  String get refreshEvery12Hours => 'Every 12 hours';
+
+  @override
+  String get refreshEvery24Hours => 'Every 24 hours';
+
+  @override
+  String get refreshEvery48Hours => 'Every 48 hours';
+
+  @override
+  String get sourceSettingsBufferTitle => 'Playback buffer';
+
+  @override
+  String sourceSettingsBufferValue(String value) {
+    return 'Buffer size: $value';
+  }
+
+  @override
+  String sourceSettingsBufferSemantics(String label, String hint) {
+    return 'Playback buffer: $label. $hint Activate to change.';
+  }
+
+  @override
+  String get bufferSmall => 'Small';
+
+  @override
+  String get bufferNormal => 'Normal';
+
+  @override
+  String get bufferLarge => 'Large';
+
+  @override
+  String get bufferExtraLarge => 'Extra large';
+
+  @override
+  String get bufferSmallHint =>
+      'Playback starts slightly faster, but a brief network hiccup is more likely to interrupt it.';
+
+  @override
+  String get bufferNormalHint => 'Balanced. Use this unless playback stutters.';
+
+  @override
+  String get bufferLargeHint =>
+      'Rides out an unsteady connection. Uses more memory; it cannot help if the connection is simply too slow.';
+
+  @override
+  String get bufferExtraLargeHint =>
+      'The deepest buffer available. Uses noticeably more memory, and it still cannot help a connection that never gets ahead, or a provider that drops the stream on a timer.';
+
+  @override
+  String get sourceSettingsChannelSwitchingHeading => 'Channel switching';
+
+  @override
+  String get sourceSettingsMetadataHeading => 'Metadata';
+
+  @override
+  String get sourceSettingsEnrichTitle => 'Metadata enrichment';
+
+  @override
+  String get sourceSettingsEnrichHint =>
+      'Enrich movies and series with posters, descriptions and ratings from TMDB/TVDB. Off shows this source exactly as the provider lists it.';
+
+  @override
+  String get sourceSettingsAdvancedCatchup => 'Advanced catch-up';
+
+  @override
+  String get sourceSettingsAdvancedCatchupHint =>
+      'Leave these empty to use provider values. A fixed offset takes precedence over the timezone.';
+
+  @override
+  String get sourceSettingsTimezoneLabel => 'Provider timezone';
+
+  @override
+  String get sourceSettingsTimezoneHint => 'Europe/London or UTC';
+
+  @override
+  String get sourceSettingsOffsetLabel => 'Fixed offset in minutes';
+
+  @override
+  String get sourceSettingsOffsetHint => 'e.g. 120';
+
+  @override
+  String get sourceSettingsDaysLabel => 'Maximum archive days';
+
+  @override
+  String get sourceSettingsDaysHint => 'e.g. 7';
+
+  @override
+  String get sourceSettingsSaveCatchup => 'Save catch-up overrides';
+
+  @override
+  String get catchupErrTimezone =>
+      'Use an IANA timezone such as Europe/London, UTC, or a fixed offset.';
+
+  @override
+  String get catchupErrOffset =>
+      'Fixed offset must be minutes between -840 and 840.';
+
+  @override
+  String get catchupErrDays => 'Archive window must be between 1 and 365 days.';
+
+  @override
+  String get sourceSettingsEpgGuidesHeading => 'EPG guides';
+
+  @override
+  String get sourceSettingsEpgGuidesHint =>
+      'Extra XMLTV guides, used in order to fill in channels the guide above them does not cover. A channel is only ever served by one guide.';
+
+  @override
+  String get builtInGuideXtream => 'The panel\'s own guide (xmltv.php)';
+
+  @override
+  String get builtInGuideStalker => 'The portal\'s own guide';
+
+  @override
+  String get builtInGuideM3uUrl => 'The EPG URL set on this source';
+
+  @override
+  String get builtInGuideM3uTvg =>
+      'The playlist\'s own url-tvg guide, if it has one';
+
+  @override
+  String get epgErrDuplicate => 'That guide is already in the list.';
+
+  @override
+  String get sourceSettingsAddGuide => 'Add guide';
+
+  @override
+  String get sourceSettingsSaveEpgGuides => 'Save EPG guides';
+
+  @override
+  String sourceSettingsGuideLabel(int position) {
+    return 'Guide $position';
+  }
+
+  @override
+  String get sourceSettingsSourceTypeHeading => 'Source type';
+
+  @override
+  String get sourceSettingsSourceTypeHint =>
+      'This playlist URL looks like an Xtream panel. As an Xtream source it also gives Movies, Series and the subscription expiry, which a playlist can’t carry.';
+
+  @override
+  String get sourceSettingsUpgradeTitle => 'Upgrade to Xtream';
+
+  @override
+  String get sourceSettingsUpgradeSubtitle =>
+      'Checks the panel first — nothing changes if it does not answer.';
+
+  @override
+  String get sourceSettingsUpgradeAction => 'Upgrade';
+
+  @override
+  String get sourceSettingsUpgradeSemantics =>
+      'Upgrade to Xtream, unlocks Movies, Series and the subscription expiry';
+
+  @override
+  String get sourceSettingsStreamFormatHeading => 'Live stream format';
+
+  @override
+  String get sourceSettingsStreamFormatHeadingHint =>
+      'Some providers only serve one stream format — switch this if channels fail to load.';
+
+  @override
+  String get sourceSettingsStreamFormatTitle => 'Stream format';
+
+  @override
+  String get streamFormatAuto => 'Automatic';
+
+  @override
+  String get streamFormatTs => 'Always .ts';
+
+  @override
+  String get streamFormatM3u8 => 'Always .m3u8';
+
+  @override
+  String get streamFormatAutoHint =>
+      'Follows each channel\'s format, or this device\'s default.';
+
+  @override
+  String get streamFormatTsHint =>
+      'Live channels always request the .ts format.';
+
+  @override
+  String get streamFormatM3u8Hint =>
+      'Live channels always request the .m3u8 format.';
+
+  @override
+  String get directSourceTitle => 'Use provider\'s direct link';
+
+  @override
+  String get directSourceOnHint =>
+      'Plays the channel\'s own address, when the provider gives one.';
+
+  @override
+  String get directSourceOffHint =>
+      'Off — the app builds each channel\'s own address, so an expiring link cannot break it.';
+
+  @override
+  String get sourceSettingsLiveTvHeading => 'Live TV';
+
+  @override
+  String get sourcesMoviesHeading => 'Movies';
+
+  @override
+  String get sourcesSeriesHeading => 'Series';
+
+  @override
+  String get sourceSettingsNoCategoriesYet =>
+      'Browse this source once to load its categories.';
+
+  @override
+  String get sourceSettingsNoCategoriesMatch =>
+      'No categories match your search.';
 }

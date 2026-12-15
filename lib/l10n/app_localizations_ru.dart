@@ -868,4 +868,365 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get metadataSave => 'Сохранить';
+
+  @override
+  String sourceSettingsTitle(String name) {
+    return '$name · настройки';
+  }
+
+  @override
+  String get sourceSettingsAtLeastOneSection =>
+      'Хотя бы один раздел должен оставаться видимым';
+
+  @override
+  String get sourceSettingsEpgSaved =>
+      'Телегиды сохранены — применятся при следующей загрузке';
+
+  @override
+  String get sourceSettingsCatchupSaved => 'Настройки архива сохранены';
+
+  @override
+  String get sourceSettingsUpgradeFailed =>
+      'Не удалось подключиться к панели Xtream по этому адресу — источник не изменён.';
+
+  @override
+  String get sourceSettingsUpgradeDone =>
+      'Источник преобразован в Xtream. Теперь доступны Фильмы и Сериалы — отправьте изменения в облачную панель, чтобы они сохранились на других устройствах.';
+
+  @override
+  String get sourceSettingsCategoriesHint =>
+      'Выключайте категории, чтобы скрыть их — и всё, что в них, — при просмотре этого источника.';
+
+  @override
+  String get sourceSettingsSearchCategories => 'Поиск категорий';
+
+  @override
+  String get sourceSettingsShowAll => 'Показать все';
+
+  @override
+  String get sourceSettingsHideAll => 'Скрыть все';
+
+  @override
+  String get sourceSettingsSectionsHeading => 'Разделы';
+
+  @override
+  String get sourceSettingsSectionsHint =>
+      'Какие разделы предлагает этот источник. Скрытый раздел пропускается целиком — его вкладка, каталог и, для ТВ, панель предпросмотра. Хотя бы один должен остаться.';
+
+  @override
+  String get sourceSettingsLiveSection => 'Раздел «ТВ»';
+
+  @override
+  String get sourceSettingsMoviesSection => 'Раздел «Фильмы»';
+
+  @override
+  String get sourceSettingsSeriesSection => 'Раздел «Сериалы»';
+
+  @override
+  String get sourceSettingsLiveSectionHint =>
+      'ТВ-каналы, их категории и панель предпросмотра.';
+
+  @override
+  String get sourceSettingsMoviesSectionHint =>
+      'Вкладка «Фильмы» и её каталог.';
+
+  @override
+  String get sourceSettingsSeriesSectionHint =>
+      'Вкладка «Сериалы» и её каталог.';
+
+  @override
+  String sourceSettingsTileTitle(String label, String state) {
+    return '$label: $state';
+  }
+
+  @override
+  String sourceSettingsToggleSemantics(
+    String label,
+    String state,
+    String hint,
+    String next,
+  ) {
+    return '$label: $state. $hint Нажмите, чтобы переключить на «$next».';
+  }
+
+  @override
+  String get stateLowerOn => 'вкл';
+
+  @override
+  String get stateLowerOff => 'выкл';
+
+  @override
+  String get sourceSettingsResumeTitle => 'Возобновлять последний канал';
+
+  @override
+  String get sourceSettingsResumeHint =>
+      'При запуске приложения ставить курсор на канал, который это устройство смотрело последним, и показывать его предпросмотр. Выкл — список каналов открывается как обычно.';
+
+  @override
+  String get sourceSettingsOnStartHeading => 'При запуске';
+
+  @override
+  String get sourceSettingsDwellTitle => 'Задержка автопереключения';
+
+  @override
+  String get sourceSettingsDwellHint =>
+      'Сколько каждый канал остаётся на экране при автопереключении. Пока ни одна комбинация клавиш на это не влияет.';
+
+  @override
+  String sourceSettingsDwellSemantics(String value, String hint) {
+    return 'Задержка автопереключения: $value. $hint Нажмите, чтобы изменить.';
+  }
+
+  @override
+  String get dwellVeryFastHint =>
+      'Очень быстро. Канал почти не успевает появиться на экране.';
+
+  @override
+  String get dwellDefaultHint =>
+      'По умолчанию. Достаточно, чтобы понять, что за канал.';
+
+  @override
+  String get dwellRelaxedHint =>
+      'Спокойный темп — для просмотра, а не перелистывания.';
+
+  @override
+  String get dwellSlowHint =>
+      'Медленно. Подходит, если оставить идут каналы фоном.';
+
+  @override
+  String get dwellVerySlowHint => 'Очень медленно. Самый долгий из вариантов.';
+
+  @override
+  String get sourceSettingsRefreshTitle => 'Обновление каталога';
+
+  @override
+  String get sourceSettingsRefreshHint =>
+      'Как часто в фоне загружаются новые каналы и фильмы. У телегида своё расписание. Нажмите, чтобы изменить.';
+
+  @override
+  String sourceSettingsRefreshSemantics(String value, String hint) {
+    return 'Обновление каталога: $value. $hint';
+  }
+
+  @override
+  String get refreshAtStartup => 'При запуске';
+
+  @override
+  String get refreshEvery6Hours => 'Каждые 6 часов';
+
+  @override
+  String get refreshEvery12Hours => 'Каждые 12 часов';
+
+  @override
+  String get refreshEvery24Hours => 'Каждые 24 часа';
+
+  @override
+  String get refreshEvery48Hours => 'Каждые 48 часов';
+
+  @override
+  String get sourceSettingsBufferTitle => 'Буфер воспроизведения';
+
+  @override
+  String sourceSettingsBufferValue(String value) {
+    return 'Размер буфера: $value';
+  }
+
+  @override
+  String sourceSettingsBufferSemantics(String label, String hint) {
+    return 'Буфер воспроизведения: $label. $hint Нажмите, чтобы изменить.';
+  }
+
+  @override
+  String get bufferSmall => 'Маленький';
+
+  @override
+  String get bufferNormal => 'Обычный';
+
+  @override
+  String get bufferLarge => 'Большой';
+
+  @override
+  String get bufferExtraLarge => 'Очень большой';
+
+  @override
+  String get bufferSmallHint =>
+      'Воспроизведение начинается чуть быстрее, но короткий сбой сети чаще его прервёт.';
+
+  @override
+  String get bufferNormalHint =>
+      'Сбалансированно. Подходит, если воспроизведение не прерывается.';
+
+  @override
+  String get bufferLargeHint =>
+      'Переживает нестабильное соединение. Требует больше памяти; не поможет, если соединение просто слишком медленное.';
+
+  @override
+  String get bufferExtraLargeHint =>
+      'Самый глубокий буфер. Заметно больше памяти, но всё равно не поможет, если соединение не успевает, или провайдер сбрасывает поток по таймеру.';
+
+  @override
+  String get sourceSettingsChannelSwitchingHeading => 'Переключение каналов';
+
+  @override
+  String get sourceSettingsMetadataHeading => 'Метаданные';
+
+  @override
+  String get sourceSettingsEnrichTitle => 'Обогащение метаданными';
+
+  @override
+  String get sourceSettingsEnrichHint =>
+      'Дополнять фильмы и сериалы постерами, описаниями и оценками из TMDB/TVDB. Выкл — источник показывается точно так, как его отдаёт провайдер.';
+
+  @override
+  String get sourceSettingsAdvancedCatchup => 'Расширенный архив';
+
+  @override
+  String get sourceSettingsAdvancedCatchupHint =>
+      'Оставьте пустыми, чтобы использовать значения провайдера. Фиксированное смещение важнее часового пояса.';
+
+  @override
+  String get sourceSettingsTimezoneLabel => 'Часовой пояс провайдера';
+
+  @override
+  String get sourceSettingsTimezoneHint => 'Europe/London или UTC';
+
+  @override
+  String get sourceSettingsOffsetLabel => 'Фиксированное смещение, мин';
+
+  @override
+  String get sourceSettingsOffsetHint => 'напр. 120';
+
+  @override
+  String get sourceSettingsDaysLabel => 'Максимум дней архива';
+
+  @override
+  String get sourceSettingsDaysHint => 'напр. 7';
+
+  @override
+  String get sourceSettingsSaveCatchup => 'Сохранить настройки архива';
+
+  @override
+  String get catchupErrTimezone =>
+      'Укажите часовой пояс IANA, например Europe/London, UTC, или фиксированное смещение.';
+
+  @override
+  String get catchupErrOffset =>
+      'Смещение должно быть числом минут от -840 до 840.';
+
+  @override
+  String get catchupErrDays => 'Окно архива должно быть от 1 до 365 дней.';
+
+  @override
+  String get sourceSettingsEpgGuidesHeading => 'Телегиды';
+
+  @override
+  String get sourceSettingsEpgGuidesHint =>
+      'Дополнительные телегиды XMLTV, используются по порядку, чтобы заполнить каналы, которые не покрывает телегид выше. Канал обслуживается только одним телегидом.';
+
+  @override
+  String get builtInGuideXtream => 'Собственный телегид панели (xmltv.php)';
+
+  @override
+  String get builtInGuideStalker => 'Собственный телегид портала';
+
+  @override
+  String get builtInGuideM3uUrl => 'URL EPG, указанный в этом источнике';
+
+  @override
+  String get builtInGuideM3uTvg =>
+      'Собственный телегид url-tvg плейлиста, если он есть';
+
+  @override
+  String get epgErrDuplicate => 'Этот телегид уже в списке.';
+
+  @override
+  String get sourceSettingsAddGuide => 'Добавить телегид';
+
+  @override
+  String get sourceSettingsSaveEpgGuides => 'Сохранить телегиды';
+
+  @override
+  String sourceSettingsGuideLabel(int position) {
+    return 'Телегид $position';
+  }
+
+  @override
+  String get sourceSettingsSourceTypeHeading => 'Тип источника';
+
+  @override
+  String get sourceSettingsSourceTypeHint =>
+      'Этот URL плейлиста похож на панель Xtream. Как источник Xtream он также даёт Фильмы, Сериалы и срок подписки, которые плейлист передать не может.';
+
+  @override
+  String get sourceSettingsUpgradeTitle => 'Преобразовать в Xtream';
+
+  @override
+  String get sourceSettingsUpgradeSubtitle =>
+      'Сначала проверит панель — если она не ответит, ничего не изменится.';
+
+  @override
+  String get sourceSettingsUpgradeAction => 'Преобразовать';
+
+  @override
+  String get sourceSettingsUpgradeSemantics =>
+      'Преобразовать в Xtream: откроет Фильмы, Сериалы и срок подписки';
+
+  @override
+  String get sourceSettingsStreamFormatHeading => 'Формат ТВ-потока';
+
+  @override
+  String get sourceSettingsStreamFormatHeadingHint =>
+      'Некоторые провайдеры отдают только один формат потока — переключите, если каналы не загружаются.';
+
+  @override
+  String get sourceSettingsStreamFormatTitle => 'Формат потока';
+
+  @override
+  String get streamFormatAuto => 'Автоматически';
+
+  @override
+  String get streamFormatTs => 'Всегда .ts';
+
+  @override
+  String get streamFormatM3u8 => 'Всегда .m3u8';
+
+  @override
+  String get streamFormatAutoHint =>
+      'Следует формату каждого канала или умолчанию устройства.';
+
+  @override
+  String get streamFormatTsHint =>
+      'ТВ-каналы всегда запрашиваются в формате .ts.';
+
+  @override
+  String get streamFormatM3u8Hint =>
+      'ТВ-каналы всегда запрашиваются в формате .m3u8.';
+
+  @override
+  String get directSourceTitle => 'Использовать прямую ссылку провайдера';
+
+  @override
+  String get directSourceOnHint =>
+      'Воспроизводит собственный адрес канала, если провайдер его даёт.';
+
+  @override
+  String get directSourceOffHint =>
+      'Выкл — приложение само строит адрес канала, поэтому истекающая ссылка его не сломает.';
+
+  @override
+  String get sourceSettingsLiveTvHeading => 'ТВ';
+
+  @override
+  String get sourcesMoviesHeading => 'Фильмы';
+
+  @override
+  String get sourcesSeriesHeading => 'Сериалы';
+
+  @override
+  String get sourceSettingsNoCategoriesYet =>
+      'Откройте этот источник один раз, чтобы загрузить его категории.';
+
+  @override
+  String get sourceSettingsNoCategoriesMatch =>
+      'Нет категорий по вашему запросу.';
 }

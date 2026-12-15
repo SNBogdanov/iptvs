@@ -1129,5 +1129,441 @@
   "metadataSave": "Save",
   "@metadataSave": {
     "description": "Metadata settings save button."
+  },
+
+  "sourceSettingsTitle": "{name} · settings",
+  "@sourceSettingsTitle": {
+    "description": "App-bar title of the per-source settings screen.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "sourceSettingsAtLeastOneSection": "At least one section has to stay visible",
+  "@sourceSettingsAtLeastOneSection": {
+    "description": "Snackbar when turning off the last visible section."
+  },
+  "sourceSettingsEpgSaved": "EPG guides saved — applied on next reload",
+  "@sourceSettingsEpgSaved": {
+    "description": "Snackbar after saving EPG guides."
+  },
+  "sourceSettingsCatchupSaved": "Catch-up overrides saved",
+  "@sourceSettingsCatchupSaved": {
+    "description": "Snackbar after saving catch-up overrides."
+  },
+  "sourceSettingsUpgradeFailed": "Couldn't reach an Xtream panel at that address — the source is unchanged.",
+  "@sourceSettingsUpgradeFailed": {
+    "description": "Snackbar when the M3U→Xtream probe fails."
+  },
+  "sourceSettingsUpgradeDone": "Upgraded to Xtream. Movies and Series are now available — push to the cloud panel to keep it across your devices.",
+  "@sourceSettingsUpgradeDone": {
+    "description": "Snackbar after a successful M3U→Xtream upgrade."
+  },
+  "sourceSettingsCategoriesHint": "Turn categories off to hide them — and everything in them — from browsing for this source.",
+  "@sourceSettingsCategoriesHint": {
+    "description": "Source settings: intro above the category visibility list."
+  },
+  "sourceSettingsSearchCategories": "Search categories",
+  "@sourceSettingsSearchCategories": {
+    "description": "Source settings: category search field hint."
+  },
+  "sourceSettingsShowAll": "Show all",
+  "@sourceSettingsShowAll": {
+    "description": "Bulk action: show every category/section."
+  },
+  "sourceSettingsHideAll": "Hide all",
+  "@sourceSettingsHideAll": {
+    "description": "Bulk action: hide every category/section."
+  },
+  "sourceSettingsSectionsHeading": "Sections",
+  "@sourceSettingsSectionsHeading": {
+    "description": "Source settings: sections heading."
+  },
+  "sourceSettingsSectionsHint": "Which sections this source offers. A hidden section is skipped entirely — its tab, its catalogue and, for Live, its preview pane. At least one has to stay.",
+  "@sourceSettingsSectionsHint": {
+    "description": "Source settings: sections description."
+  },
+  "sourceSettingsLiveSection": "Live section",
+  "@sourceSettingsLiveSection": {
+    "description": "Section toggle tile label: live TV."
+  },
+  "sourceSettingsMoviesSection": "Movies section",
+  "@sourceSettingsMoviesSection": {
+    "description": "Section toggle tile label: movies."
+  },
+  "sourceSettingsSeriesSection": "Series section",
+  "@sourceSettingsSeriesSection": {
+    "description": "Section toggle tile label: series."
+  },
+  "sourceSettingsLiveSectionHint": "Live channels, their categories and the preview pane.",
+  "@sourceSettingsLiveSectionHint": {
+    "description": "Section toggle hint: live TV."
+  },
+  "sourceSettingsMoviesSectionHint": "The Movies tab and its catalogue.",
+  "@sourceSettingsMoviesSectionHint": {
+    "description": "Section toggle hint: movies."
+  },
+  "sourceSettingsSeriesSectionHint": "The Series tab and its catalogue.",
+  "@sourceSettingsSeriesSectionHint": {
+    "description": "Section toggle hint: series."
+  },
+  "sourceSettingsTileTitle": "{label}: {state}",
+  "@sourceSettingsTileTitle": {
+    "description": "Title of a two-state setting tile: label and On/Off (or a value).",
+    "placeholders": {
+      "label": { "type": "String" },
+      "state": { "type": "String" }
+    }
+  },
+  "sourceSettingsToggleSemantics": "{label}: {state}. {hint} Activate to turn it {next}.",
+  "@sourceSettingsToggleSemantics": {
+    "description": "Accessibility label of a two-state setting tile that toggles on activation.",
+    "placeholders": {
+      "label": { "type": "String" },
+      "state": { "type": "String" },
+      "hint": { "type": "String" },
+      "next": { "type": "String" }
+    }
+  },
+  "stateLowerOn": "on",
+  "@stateLowerOn": {
+    "description": "Lower-case on state for accessibility labels."
+  },
+  "stateLowerOff": "off",
+  "@stateLowerOff": {
+    "description": "Lower-case off state for accessibility labels."
+  },
+  "sourceSettingsResumeTitle": "Resume last channel",
+  "@sourceSettingsResumeTitle": {
+    "description": "Settings tile: resume the last channel on start."
+  },
+  "sourceSettingsResumeHint": "When this app starts, put the cursor back on the channel this device was last watching and show its preview. Off starts the channel list as usual.",
+  "@sourceSettingsResumeHint": {
+    "description": "Settings tile description: resume last channel on start."
+  },
+  "sourceSettingsOnStartHeading": "On start",
+  "@sourceSettingsOnStartHeading": {
+    "description": "Source settings: section heading above the on-start setting."
+  },
+  "sourceSettingsDwellTitle": "Auto-switch dwell",
+  "@sourceSettingsDwellTitle": {
+    "description": "Settings tile: how long each channel stays on screen when auto-switching."
+  },
+  "sourceSettingsDwellHint": "How long each channel stays on screen when auto-switching. No shortcut acts on this yet.",
+  "@sourceSettingsDwellHint": {
+    "description": "Settings tile description: auto-switch dwell."
+  },
+  "sourceSettingsDwellSemantics": "Auto-switch dwell: {value}. {hint} Activate to change.",
+  "@sourceSettingsDwellSemantics": {
+    "description": "Accessibility label of the auto-switch dwell tile.",
+    "placeholders": {
+      "value": { "type": "String" },
+      "hint": { "type": "String" }
+    }
+  },
+  "dwellVeryFastHint": "Very fast. Each channel is barely on screen.",
+  "@dwellVeryFastHint": {
+    "description": "Auto-switch dwell hint for 5 seconds."
+  },
+  "dwellDefaultHint": "Default. Long enough to see what a channel is.",
+  "@dwellDefaultHint": {
+    "description": "Auto-switch dwell hint for 10 seconds."
+  },
+  "dwellRelaxedHint": "A relaxed pace, for browsing rather than skimming.",
+  "@dwellRelaxedHint": {
+    "description": "Auto-switch dwell hint for 15/20 seconds."
+  },
+  "dwellSlowHint": "Slow. Good for leaving a wall of channels running.",
+  "@dwellSlowHint": {
+    "description": "Auto-switch dwell hint for 30 seconds."
+  },
+  "dwellVerySlowHint": "Very slow. Longest of the options.",
+  "@dwellVerySlowHint": {
+    "description": "Auto-switch dwell hint for 60 seconds."
+  },
+  "sourceSettingsRefreshTitle": "Catalogue refresh",
+  "@sourceSettingsRefreshTitle": {
+    "description": "Settings tile: catalogue refresh interval."
+  },
+  "sourceSettingsRefreshHint": "How often new channels and VOD titles are fetched in the background. The TV guide keeps its own schedule. Activate to change.",
+  "@sourceSettingsRefreshHint": {
+    "description": "Settings tile description: catalogue refresh interval."
+  },
+  "sourceSettingsRefreshSemantics": "Catalogue refresh: {value}. {hint}",
+  "@sourceSettingsRefreshSemantics": {
+    "description": "Accessibility label of the catalogue refresh tile.",
+    "placeholders": {
+      "value": { "type": "String" },
+      "hint": { "type": "String" }
+    }
+  },
+  "refreshAtStartup": "At startup",
+  "@refreshAtStartup": {
+    "description": "Refresh interval value: on every app start."
+  },
+  "refreshEvery6Hours": "Every 6 hours",
+  "@refreshEvery6Hours": {
+    "description": "Refresh interval value: every 6 hours."
+  },
+  "refreshEvery12Hours": "Every 12 hours",
+  "@refreshEvery12Hours": {
+    "description": "Refresh interval value: every 12 hours."
+  },
+  "refreshEvery24Hours": "Every 24 hours",
+  "@refreshEvery24Hours": {
+    "description": "Refresh interval value: every 24 hours."
+  },
+  "refreshEvery48Hours": "Every 48 hours",
+  "@refreshEvery48Hours": {
+    "description": "Refresh interval value: every 48 hours."
+  },
+  "sourceSettingsBufferTitle": "Playback buffer",
+  "@sourceSettingsBufferTitle": {
+    "description": "Source settings: heading above the playback buffer tile."
+  },
+  "sourceSettingsBufferValue": "Buffer size: {value}",
+  "@sourceSettingsBufferValue": {
+    "description": "Title of the playback buffer tile: label plus preset name.",
+    "placeholders": {
+      "value": { "type": "String" }
+    }
+  },
+  "sourceSettingsBufferSemantics": "Playback buffer: {label}. {hint} Activate to change.",
+  "@sourceSettingsBufferSemantics": {
+    "description": "Accessibility label of the playback buffer tile.",
+    "placeholders": {
+      "label": { "type": "String" },
+      "hint": { "type": "String" }
+    }
+  },
+  "bufferSmall": "Small",
+  "@bufferSmall": {
+    "description": "Playback buffer preset: small."
+  },
+  "bufferNormal": "Normal",
+  "@bufferNormal": {
+    "description": "Playback buffer preset: normal (default)."
+  },
+  "bufferLarge": "Large",
+  "@bufferLarge": {
+    "description": "Playback buffer preset: large."
+  },
+  "bufferExtraLarge": "Extra large",
+  "@bufferExtraLarge": {
+    "description": "Playback buffer preset: extra large."
+  },
+  "bufferSmallHint": "Playback starts slightly faster, but a brief network hiccup is more likely to interrupt it.",
+  "@bufferSmallHint": {
+    "description": "Playback buffer hint: small."
+  },
+  "bufferNormalHint": "Balanced. Use this unless playback stutters.",
+  "@bufferNormalHint": {
+    "description": "Playback buffer hint: normal."
+  },
+  "bufferLargeHint": "Rides out an unsteady connection. Uses more memory; it cannot help if the connection is simply too slow.",
+  "@bufferLargeHint": {
+    "description": "Playback buffer hint: large."
+  },
+  "bufferExtraLargeHint": "The deepest buffer available. Uses noticeably more memory, and it still cannot help a connection that never gets ahead, or a provider that drops the stream on a timer.",
+  "@bufferExtraLargeHint": {
+    "description": "Playback buffer hint: extra large."
+  },
+  "sourceSettingsChannelSwitchingHeading": "Channel switching",
+  "@sourceSettingsChannelSwitchingHeading": {
+    "description": "Source settings: heading above the auto-switch dwell tile."
+  },
+  "sourceSettingsMetadataHeading": "Metadata",
+  "@sourceSettingsMetadataHeading": {
+    "description": "Source settings: heading above the metadata enrichment tile."
+  },
+  "sourceSettingsEnrichTitle": "Metadata enrichment",
+  "@sourceSettingsEnrichTitle": {
+    "description": "Settings tile: per-source metadata enrichment."
+  },
+  "sourceSettingsEnrichHint": "Enrich movies and series with posters, descriptions and ratings from TMDB/TVDB. Off shows this source exactly as the provider lists it.",
+  "@sourceSettingsEnrichHint": {
+    "description": "Settings tile description: per-source metadata enrichment."
+  },
+  "sourceSettingsAdvancedCatchup": "Advanced catch-up",
+  "@sourceSettingsAdvancedCatchup": {
+    "description": "Source settings: heading above the catch-up overrides."
+  },
+  "sourceSettingsAdvancedCatchupHint": "Leave these empty to use provider values. A fixed offset takes precedence over the timezone.",
+  "@sourceSettingsAdvancedCatchupHint": {
+    "description": "Source settings: catch-up overrides description."
+  },
+  "sourceSettingsTimezoneLabel": "Provider timezone",
+  "@sourceSettingsTimezoneLabel": {
+    "description": "Catch-up override field label: provider timezone."
+  },
+  "sourceSettingsTimezoneHint": "Europe/London or UTC",
+  "@sourceSettingsTimezoneHint": {
+    "description": "Catch-up override field hint: timezone example."
+  },
+  "sourceSettingsOffsetLabel": "Fixed offset in minutes",
+  "@sourceSettingsOffsetLabel": {
+    "description": "Catch-up override field label: fixed offset minutes."
+  },
+  "sourceSettingsOffsetHint": "e.g. 120",
+  "@sourceSettingsOffsetHint": {
+    "description": "Catch-up override field hint: offset example."
+  },
+  "sourceSettingsDaysLabel": "Maximum archive days",
+  "@sourceSettingsDaysLabel": {
+    "description": "Catch-up override field label: maximum archive days."
+  },
+  "sourceSettingsDaysHint": "e.g. 7",
+  "@sourceSettingsDaysHint": {
+    "description": "Catch-up override field hint: days example."
+  },
+  "sourceSettingsSaveCatchup": "Save catch-up overrides",
+  "@sourceSettingsSaveCatchup": {
+    "description": "Button: save the catch-up overrides."
+  },
+  "catchupErrTimezone": "Use an IANA timezone such as Europe/London, UTC, or a fixed offset.",
+  "@catchupErrTimezone": {
+    "description": "Validation error: catch-up timezone."
+  },
+  "catchupErrOffset": "Fixed offset must be minutes between -840 and 840.",
+  "@catchupErrOffset": {
+    "description": "Validation error: catch-up fixed offset range."
+  },
+  "catchupErrDays": "Archive window must be between 1 and 365 days.",
+  "@catchupErrDays": {
+    "description": "Validation error: catch-up archive window range."
+  },
+  "sourceSettingsEpgGuidesHeading": "EPG guides",
+  "@sourceSettingsEpgGuidesHeading": {
+    "description": "Source settings: heading above the extra EPG guides."
+  },
+  "sourceSettingsEpgGuidesHint": "Extra XMLTV guides, used in order to fill in channels the guide above them does not cover. A channel is only ever served by one guide.",
+  "@sourceSettingsEpgGuidesHint": {
+    "description": "Source settings: EPG guides description."
+  },
+  "builtInGuideXtream": "The panel's own guide (xmltv.php)",
+  "@builtInGuideXtream": {
+    "description": "Read-only EPG guide row: an Xtream panel's own guide."
+  },
+  "builtInGuideStalker": "The portal's own guide",
+  "@builtInGuideStalker": {
+    "description": "Read-only EPG guide row: a Stalker portal's own guide."
+  },
+  "builtInGuideM3uUrl": "The EPG URL set on this source",
+  "@builtInGuideM3uUrl": {
+    "description": "Read-only EPG guide row: the M3U source's epgUrl field."
+  },
+  "builtInGuideM3uTvg": "The playlist's own url-tvg guide, if it has one",
+  "@builtInGuideM3uTvg": {
+    "description": "Read-only EPG guide row: the M3U playlist's url-tvg guide."
+  },
+  "epgErrDuplicate": "That guide is already in the list.",
+  "@epgErrDuplicate": {
+    "description": "EPG guides validation error: duplicate URL."
+  },
+  "sourceSettingsAddGuide": "Add guide",
+  "@sourceSettingsAddGuide": {
+    "description": "Button: add another EPG guide row."
+  },
+  "sourceSettingsSaveEpgGuides": "Save EPG guides",
+  "@sourceSettingsSaveEpgGuides": {
+    "description": "Button: save the EPG guides."
+  },
+  "sourceSettingsGuideLabel": "Guide {position}",
+  "@sourceSettingsGuideLabel": {
+    "description": "Label of an editable EPG guide URL field.",
+    "placeholders": {
+      "position": { "type": "int" }
+    }
+  },
+  "sourceSettingsSourceTypeHeading": "Source type",
+  "@sourceSettingsSourceTypeHeading": {
+    "description": "Source settings: heading above the M3U→Xtream upgrade offer."
+  },
+  "sourceSettingsSourceTypeHint": "This playlist URL looks like an Xtream panel. As an Xtream source it also gives Movies, Series and the subscription expiry, which a playlist can’t carry.",
+  "@sourceSettingsSourceTypeHint": {
+    "description": "Source settings: Xtream upgrade offer description."
+  },
+  "sourceSettingsUpgradeTitle": "Upgrade to Xtream",
+  "@sourceSettingsUpgradeTitle": {
+    "description": "Tile title: upgrade the M3U source to Xtream."
+  },
+  "sourceSettingsUpgradeSubtitle": "Checks the panel first — nothing changes if it does not answer.",
+  "@sourceSettingsUpgradeSubtitle": {
+    "description": "Tile description: upgrade the M3U source to Xtream."
+  },
+  "sourceSettingsUpgradeAction": "Upgrade",
+  "@sourceSettingsUpgradeAction": {
+    "description": "Trailing action label of the upgrade tile."
+  },
+  "sourceSettingsUpgradeSemantics": "Upgrade to Xtream, unlocks Movies, Series and the subscription expiry",
+  "@sourceSettingsUpgradeSemantics": {
+    "description": "Accessibility label of the upgrade tile."
+  },
+  "sourceSettingsStreamFormatHeading": "Live stream format",
+  "@sourceSettingsStreamFormatHeading": {
+    "description": "Source settings: heading above the Xtream live stream format tile."
+  },
+  "sourceSettingsStreamFormatHeadingHint": "Some providers only serve one stream format — switch this if channels fail to load.",
+  "@sourceSettingsStreamFormatHeadingHint": {
+    "description": "Source settings: live stream format description."
+  },
+  "sourceSettingsStreamFormatTitle": "Stream format",
+  "@sourceSettingsStreamFormatTitle": {
+    "description": "Tile title: Xtream live stream format override."
+  },
+  "streamFormatAuto": "Automatic",
+  "@streamFormatAuto": {
+    "description": "Stream format value: follow the channel's format."
+  },
+  "streamFormatTs": "Always .ts",
+  "@streamFormatTs": {
+    "description": "Stream format value: always .ts."
+  },
+  "streamFormatM3u8": "Always .m3u8",
+  "@streamFormatM3u8": {
+    "description": "Stream format value: always .m3u8."
+  },
+  "streamFormatAutoHint": "Follows each channel's format, or this device's default.",
+  "@streamFormatAutoHint": {
+    "description": "Stream format hint: automatic."
+  },
+  "streamFormatTsHint": "Live channels always request the .ts format.",
+  "@streamFormatTsHint": {
+    "description": "Stream format hint: always .ts."
+  },
+  "streamFormatM3u8Hint": "Live channels always request the .m3u8 format.",
+  "@streamFormatM3u8Hint": {
+    "description": "Stream format hint: always .m3u8."
+  },
+  "directSourceTitle": "Use provider's direct link",
+  "@directSourceTitle": {
+    "description": "Tile title: use the panel's direct_source link for live playback."
+  },
+  "directSourceOnHint": "Plays the channel's own address, when the provider gives one.",
+  "@directSourceOnHint": {
+    "description": "Direct-source hint when on."
+  },
+  "directSourceOffHint": "Off — the app builds each channel's own address, so an expiring link cannot break it.",
+  "@directSourceOffHint": {
+    "description": "Direct-source hint when off."
+  },
+  "sourceSettingsLiveTvHeading": "Live TV",
+  "@sourceSettingsLiveTvHeading": {
+    "description": "Source settings: category list heading for live channels."
+  },
+  "sourcesMoviesHeading": "Movies",
+  "@sourcesMoviesHeading": {
+    "description": "Source settings: category list heading for movies."
+  },
+  "sourcesSeriesHeading": "Series",
+  "@sourcesSeriesHeading": {
+    "description": "Source settings: category list heading for series."
+  },
+  "sourceSettingsNoCategoriesYet": "Browse this source once to load its categories.",
+  "@sourceSettingsNoCategoriesYet": {
+    "description": "Category list empty state: the source has not been loaded yet."
+  },
+  "sourceSettingsNoCategoriesMatch": "No categories match your search.",
+  "@sourceSettingsNoCategoriesMatch": {
+    "description": "Category list empty state: search found nothing."
   }
 }

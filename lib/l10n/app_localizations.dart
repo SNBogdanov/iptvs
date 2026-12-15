@@ -1604,6 +1604,617 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Save'**
   String get metadataSave;
+
+  /// App-bar title of the per-source settings screen.
+  ///
+  /// In en, this message translates to:
+  /// **'{name} · settings'**
+  String sourceSettingsTitle(String name);
+
+  /// Snackbar when turning off the last visible section.
+  ///
+  /// In en, this message translates to:
+  /// **'At least one section has to stay visible'**
+  String get sourceSettingsAtLeastOneSection;
+
+  /// Snackbar after saving EPG guides.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG guides saved — applied on next reload'**
+  String get sourceSettingsEpgSaved;
+
+  /// Snackbar after saving catch-up overrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up overrides saved'**
+  String get sourceSettingsCatchupSaved;
+
+  /// Snackbar when the M3U→Xtream probe fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t reach an Xtream panel at that address — the source is unchanged.'**
+  String get sourceSettingsUpgradeFailed;
+
+  /// Snackbar after a successful M3U→Xtream upgrade.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgraded to Xtream. Movies and Series are now available — push to the cloud panel to keep it across your devices.'**
+  String get sourceSettingsUpgradeDone;
+
+  /// Source settings: intro above the category visibility list.
+  ///
+  /// In en, this message translates to:
+  /// **'Turn categories off to hide them — and everything in them — from browsing for this source.'**
+  String get sourceSettingsCategoriesHint;
+
+  /// Source settings: category search field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search categories'**
+  String get sourceSettingsSearchCategories;
+
+  /// Bulk action: show every category/section.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all'**
+  String get sourceSettingsShowAll;
+
+  /// Bulk action: hide every category/section.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide all'**
+  String get sourceSettingsHideAll;
+
+  /// Source settings: sections heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Sections'**
+  String get sourceSettingsSectionsHeading;
+
+  /// Source settings: sections description.
+  ///
+  /// In en, this message translates to:
+  /// **'Which sections this source offers. A hidden section is skipped entirely — its tab, its catalogue and, for Live, its preview pane. At least one has to stay.'**
+  String get sourceSettingsSectionsHint;
+
+  /// Section toggle tile label: live TV.
+  ///
+  /// In en, this message translates to:
+  /// **'Live section'**
+  String get sourceSettingsLiveSection;
+
+  /// Section toggle tile label: movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies section'**
+  String get sourceSettingsMoviesSection;
+
+  /// Section toggle tile label: series.
+  ///
+  /// In en, this message translates to:
+  /// **'Series section'**
+  String get sourceSettingsSeriesSection;
+
+  /// Section toggle hint: live TV.
+  ///
+  /// In en, this message translates to:
+  /// **'Live channels, their categories and the preview pane.'**
+  String get sourceSettingsLiveSectionHint;
+
+  /// Section toggle hint: movies.
+  ///
+  /// In en, this message translates to:
+  /// **'The Movies tab and its catalogue.'**
+  String get sourceSettingsMoviesSectionHint;
+
+  /// Section toggle hint: series.
+  ///
+  /// In en, this message translates to:
+  /// **'The Series tab and its catalogue.'**
+  String get sourceSettingsSeriesSectionHint;
+
+  /// Title of a two-state setting tile: label and On/Off (or a value).
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {state}'**
+  String sourceSettingsTileTitle(String label, String state);
+
+  /// Accessibility label of a two-state setting tile that toggles on activation.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}: {state}. {hint} Activate to turn it {next}.'**
+  String sourceSettingsToggleSemantics(
+    String label,
+    String state,
+    String hint,
+    String next,
+  );
+
+  /// Lower-case on state for accessibility labels.
+  ///
+  /// In en, this message translates to:
+  /// **'on'**
+  String get stateLowerOn;
+
+  /// Lower-case off state for accessibility labels.
+  ///
+  /// In en, this message translates to:
+  /// **'off'**
+  String get stateLowerOff;
+
+  /// Settings tile: resume the last channel on start.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume last channel'**
+  String get sourceSettingsResumeTitle;
+
+  /// Settings tile description: resume last channel on start.
+  ///
+  /// In en, this message translates to:
+  /// **'When this app starts, put the cursor back on the channel this device was last watching and show its preview. Off starts the channel list as usual.'**
+  String get sourceSettingsResumeHint;
+
+  /// Source settings: section heading above the on-start setting.
+  ///
+  /// In en, this message translates to:
+  /// **'On start'**
+  String get sourceSettingsOnStartHeading;
+
+  /// Settings tile: how long each channel stays on screen when auto-switching.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch dwell'**
+  String get sourceSettingsDwellTitle;
+
+  /// Settings tile description: auto-switch dwell.
+  ///
+  /// In en, this message translates to:
+  /// **'How long each channel stays on screen when auto-switching. No shortcut acts on this yet.'**
+  String get sourceSettingsDwellHint;
+
+  /// Accessibility label of the auto-switch dwell tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch dwell: {value}. {hint} Activate to change.'**
+  String sourceSettingsDwellSemantics(String value, String hint);
+
+  /// Auto-switch dwell hint for 5 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Very fast. Each channel is barely on screen.'**
+  String get dwellVeryFastHint;
+
+  /// Auto-switch dwell hint for 10 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Default. Long enough to see what a channel is.'**
+  String get dwellDefaultHint;
+
+  /// Auto-switch dwell hint for 15/20 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'A relaxed pace, for browsing rather than skimming.'**
+  String get dwellRelaxedHint;
+
+  /// Auto-switch dwell hint for 30 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Slow. Good for leaving a wall of channels running.'**
+  String get dwellSlowHint;
+
+  /// Auto-switch dwell hint for 60 seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Very slow. Longest of the options.'**
+  String get dwellVerySlowHint;
+
+  /// Settings tile: catalogue refresh interval.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue refresh'**
+  String get sourceSettingsRefreshTitle;
+
+  /// Settings tile description: catalogue refresh interval.
+  ///
+  /// In en, this message translates to:
+  /// **'How often new channels and VOD titles are fetched in the background. The TV guide keeps its own schedule. Activate to change.'**
+  String get sourceSettingsRefreshHint;
+
+  /// Accessibility label of the catalogue refresh tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Catalogue refresh: {value}. {hint}'**
+  String sourceSettingsRefreshSemantics(String value, String hint);
+
+  /// Refresh interval value: on every app start.
+  ///
+  /// In en, this message translates to:
+  /// **'At startup'**
+  String get refreshAtStartup;
+
+  /// Refresh interval value: every 6 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 6 hours'**
+  String get refreshEvery6Hours;
+
+  /// Refresh interval value: every 12 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 12 hours'**
+  String get refreshEvery12Hours;
+
+  /// Refresh interval value: every 24 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 24 hours'**
+  String get refreshEvery24Hours;
+
+  /// Refresh interval value: every 48 hours.
+  ///
+  /// In en, this message translates to:
+  /// **'Every 48 hours'**
+  String get refreshEvery48Hours;
+
+  /// Source settings: heading above the playback buffer tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback buffer'**
+  String get sourceSettingsBufferTitle;
+
+  /// Title of the playback buffer tile: label plus preset name.
+  ///
+  /// In en, this message translates to:
+  /// **'Buffer size: {value}'**
+  String sourceSettingsBufferValue(String value);
+
+  /// Accessibility label of the playback buffer tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback buffer: {label}. {hint} Activate to change.'**
+  String sourceSettingsBufferSemantics(String label, String hint);
+
+  /// Playback buffer preset: small.
+  ///
+  /// In en, this message translates to:
+  /// **'Small'**
+  String get bufferSmall;
+
+  /// Playback buffer preset: normal (default).
+  ///
+  /// In en, this message translates to:
+  /// **'Normal'**
+  String get bufferNormal;
+
+  /// Playback buffer preset: large.
+  ///
+  /// In en, this message translates to:
+  /// **'Large'**
+  String get bufferLarge;
+
+  /// Playback buffer preset: extra large.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra large'**
+  String get bufferExtraLarge;
+
+  /// Playback buffer hint: small.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback starts slightly faster, but a brief network hiccup is more likely to interrupt it.'**
+  String get bufferSmallHint;
+
+  /// Playback buffer hint: normal.
+  ///
+  /// In en, this message translates to:
+  /// **'Balanced. Use this unless playback stutters.'**
+  String get bufferNormalHint;
+
+  /// Playback buffer hint: large.
+  ///
+  /// In en, this message translates to:
+  /// **'Rides out an unsteady connection. Uses more memory; it cannot help if the connection is simply too slow.'**
+  String get bufferLargeHint;
+
+  /// Playback buffer hint: extra large.
+  ///
+  /// In en, this message translates to:
+  /// **'The deepest buffer available. Uses noticeably more memory, and it still cannot help a connection that never gets ahead, or a provider that drops the stream on a timer.'**
+  String get bufferExtraLargeHint;
+
+  /// Source settings: heading above the auto-switch dwell tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel switching'**
+  String get sourceSettingsChannelSwitchingHeading;
+
+  /// Source settings: heading above the metadata enrichment tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get sourceSettingsMetadataHeading;
+
+  /// Settings tile: per-source metadata enrichment.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata enrichment'**
+  String get sourceSettingsEnrichTitle;
+
+  /// Settings tile description: per-source metadata enrichment.
+  ///
+  /// In en, this message translates to:
+  /// **'Enrich movies and series with posters, descriptions and ratings from TMDB/TVDB. Off shows this source exactly as the provider lists it.'**
+  String get sourceSettingsEnrichHint;
+
+  /// Source settings: heading above the catch-up overrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Advanced catch-up'**
+  String get sourceSettingsAdvancedCatchup;
+
+  /// Source settings: catch-up overrides description.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave these empty to use provider values. A fixed offset takes precedence over the timezone.'**
+  String get sourceSettingsAdvancedCatchupHint;
+
+  /// Catch-up override field label: provider timezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider timezone'**
+  String get sourceSettingsTimezoneLabel;
+
+  /// Catch-up override field hint: timezone example.
+  ///
+  /// In en, this message translates to:
+  /// **'Europe/London or UTC'**
+  String get sourceSettingsTimezoneHint;
+
+  /// Catch-up override field label: fixed offset minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed offset in minutes'**
+  String get sourceSettingsOffsetLabel;
+
+  /// Catch-up override field hint: offset example.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 120'**
+  String get sourceSettingsOffsetHint;
+
+  /// Catch-up override field label: maximum archive days.
+  ///
+  /// In en, this message translates to:
+  /// **'Maximum archive days'**
+  String get sourceSettingsDaysLabel;
+
+  /// Catch-up override field hint: days example.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. 7'**
+  String get sourceSettingsDaysHint;
+
+  /// Button: save the catch-up overrides.
+  ///
+  /// In en, this message translates to:
+  /// **'Save catch-up overrides'**
+  String get sourceSettingsSaveCatchup;
+
+  /// Validation error: catch-up timezone.
+  ///
+  /// In en, this message translates to:
+  /// **'Use an IANA timezone such as Europe/London, UTC, or a fixed offset.'**
+  String get catchupErrTimezone;
+
+  /// Validation error: catch-up fixed offset range.
+  ///
+  /// In en, this message translates to:
+  /// **'Fixed offset must be minutes between -840 and 840.'**
+  String get catchupErrOffset;
+
+  /// Validation error: catch-up archive window range.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive window must be between 1 and 365 days.'**
+  String get catchupErrDays;
+
+  /// Source settings: heading above the extra EPG guides.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG guides'**
+  String get sourceSettingsEpgGuidesHeading;
+
+  /// Source settings: EPG guides description.
+  ///
+  /// In en, this message translates to:
+  /// **'Extra XMLTV guides, used in order to fill in channels the guide above them does not cover. A channel is only ever served by one guide.'**
+  String get sourceSettingsEpgGuidesHint;
+
+  /// Read-only EPG guide row: an Xtream panel's own guide.
+  ///
+  /// In en, this message translates to:
+  /// **'The panel\'s own guide (xmltv.php)'**
+  String get builtInGuideXtream;
+
+  /// Read-only EPG guide row: a Stalker portal's own guide.
+  ///
+  /// In en, this message translates to:
+  /// **'The portal\'s own guide'**
+  String get builtInGuideStalker;
+
+  /// Read-only EPG guide row: the M3U source's epgUrl field.
+  ///
+  /// In en, this message translates to:
+  /// **'The EPG URL set on this source'**
+  String get builtInGuideM3uUrl;
+
+  /// Read-only EPG guide row: the M3U playlist's url-tvg guide.
+  ///
+  /// In en, this message translates to:
+  /// **'The playlist\'s own url-tvg guide, if it has one'**
+  String get builtInGuideM3uTvg;
+
+  /// EPG guides validation error: duplicate URL.
+  ///
+  /// In en, this message translates to:
+  /// **'That guide is already in the list.'**
+  String get epgErrDuplicate;
+
+  /// Button: add another EPG guide row.
+  ///
+  /// In en, this message translates to:
+  /// **'Add guide'**
+  String get sourceSettingsAddGuide;
+
+  /// Button: save the EPG guides.
+  ///
+  /// In en, this message translates to:
+  /// **'Save EPG guides'**
+  String get sourceSettingsSaveEpgGuides;
+
+  /// Label of an editable EPG guide URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Guide {position}'**
+  String sourceSettingsGuideLabel(int position);
+
+  /// Source settings: heading above the M3U→Xtream upgrade offer.
+  ///
+  /// In en, this message translates to:
+  /// **'Source type'**
+  String get sourceSettingsSourceTypeHeading;
+
+  /// Source settings: Xtream upgrade offer description.
+  ///
+  /// In en, this message translates to:
+  /// **'This playlist URL looks like an Xtream panel. As an Xtream source it also gives Movies, Series and the subscription expiry, which a playlist can’t carry.'**
+  String get sourceSettingsSourceTypeHint;
+
+  /// Tile title: upgrade the M3U source to Xtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Xtream'**
+  String get sourceSettingsUpgradeTitle;
+
+  /// Tile description: upgrade the M3U source to Xtream.
+  ///
+  /// In en, this message translates to:
+  /// **'Checks the panel first — nothing changes if it does not answer.'**
+  String get sourceSettingsUpgradeSubtitle;
+
+  /// Trailing action label of the upgrade tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade'**
+  String get sourceSettingsUpgradeAction;
+
+  /// Accessibility label of the upgrade tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Upgrade to Xtream, unlocks Movies, Series and the subscription expiry'**
+  String get sourceSettingsUpgradeSemantics;
+
+  /// Source settings: heading above the Xtream live stream format tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Live stream format'**
+  String get sourceSettingsStreamFormatHeading;
+
+  /// Source settings: live stream format description.
+  ///
+  /// In en, this message translates to:
+  /// **'Some providers only serve one stream format — switch this if channels fail to load.'**
+  String get sourceSettingsStreamFormatHeadingHint;
+
+  /// Tile title: Xtream live stream format override.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream format'**
+  String get sourceSettingsStreamFormatTitle;
+
+  /// Stream format value: follow the channel's format.
+  ///
+  /// In en, this message translates to:
+  /// **'Automatic'**
+  String get streamFormatAuto;
+
+  /// Stream format value: always .ts.
+  ///
+  /// In en, this message translates to:
+  /// **'Always .ts'**
+  String get streamFormatTs;
+
+  /// Stream format value: always .m3u8.
+  ///
+  /// In en, this message translates to:
+  /// **'Always .m3u8'**
+  String get streamFormatM3u8;
+
+  /// Stream format hint: automatic.
+  ///
+  /// In en, this message translates to:
+  /// **'Follows each channel\'s format, or this device\'s default.'**
+  String get streamFormatAutoHint;
+
+  /// Stream format hint: always .ts.
+  ///
+  /// In en, this message translates to:
+  /// **'Live channels always request the .ts format.'**
+  String get streamFormatTsHint;
+
+  /// Stream format hint: always .m3u8.
+  ///
+  /// In en, this message translates to:
+  /// **'Live channels always request the .m3u8 format.'**
+  String get streamFormatM3u8Hint;
+
+  /// Tile title: use the panel's direct_source link for live playback.
+  ///
+  /// In en, this message translates to:
+  /// **'Use provider\'s direct link'**
+  String get directSourceTitle;
+
+  /// Direct-source hint when on.
+  ///
+  /// In en, this message translates to:
+  /// **'Plays the channel\'s own address, when the provider gives one.'**
+  String get directSourceOnHint;
+
+  /// Direct-source hint when off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off — the app builds each channel\'s own address, so an expiring link cannot break it.'**
+  String get directSourceOffHint;
+
+  /// Source settings: category list heading for live channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Live TV'**
+  String get sourceSettingsLiveTvHeading;
+
+  /// Source settings: category list heading for movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get sourcesMoviesHeading;
+
+  /// Source settings: category list heading for series.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get sourcesSeriesHeading;
+
+  /// Category list empty state: the source has not been loaded yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse this source once to load its categories.'**
+  String get sourceSettingsNoCategoriesYet;
+
+  /// Category list empty state: search found nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories match your search.'**
+  String get sourceSettingsNoCategoriesMatch;
 }
 
 class _AppLocalizationsDelegate
