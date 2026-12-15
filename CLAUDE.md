@@ -1558,7 +1558,11 @@ embedded `media_kit_video`, HDR tone-mapped to SDR.
   (forward compatibility), and play/pause is deliberately not a toggle: it is the one control whose
   absence leaves nothing to press and holds the overlay's initial focus. The shared Flutter overlay
   reads the notifier at build time; Android receives one `hiddenControls` string on the open Intent
-  (`EXTRA_HIDDEN_CONTROLS`) into `PlayerUiState.shows…` flags that gate `PlayerControls.kt`. Pinned by
+  (`EXTRA_HIDDEN_CONTROLS`) into `PlayerUiState.shows…` flags that gate `PlayerControls.kt`; the
+  Windows GDI overlay receives `hiddenControls` on every `setControlState` (`_presentationControlState`)
+  into `NativeControlState.hidden_controls`, which gates its layout, paint, focus ring and hit tests
+  (`ControlHidden` in `flutter_window.cpp`). The **Player controls** screen itself is localized in
+  `settings_screen.dart` (`PlayerControlsScreen`). Pinned by
   `test/player_controls_prefs_test.dart`; detail: docs/player.md "Player controls: which buttons the
   chrome draws".
 - **A double tap on the picture acts on the half it lands in**: left = back/previous, right =

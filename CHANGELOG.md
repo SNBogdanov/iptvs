@@ -61,6 +61,24 @@ each release's notes also appear on GitHub Releases. New work lands under
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
 
+- **Player controls screen localized.** Settings → Player controls (its app-bar title, Transport /
+  Buttons headings, every row title and description, the seek-step row and the On/Off trailing
+  values, and the footer note) now follows the app language; `playerControlTitle` keeps its English
+  strings for unit tests and the screen maps the labels itself.
+
+### Fixed
+
+- **Russian labels fit and the native Windows player matches the list's buttons.** The VOD sort
+  dropdown widened from 150 px to 200 px so «Сначала старые» / «Как у провайдера» no longer
+  ellipsize. The Windows GDI overlay now honours Settings → Player controls (`hiddenControls` sent
+  on `setControlState`): before, a channel opened from the EPG (which uses the native HWND surface)
+  still drew the Volume bar and Stream info that were switched Off, while the player opened from
+  the channel list (embedded Flutter overlay) hid them. Exiting the Windows native player now
+  releases any capture held by a native child window, hides the surface and returns
+  foreground/keyboard focus to the Flutter view, and the channel list retries focus restoration
+  briefly across the route-pop frame so profile/menu shortcuts work again without opening another
+  screen first.
+
 ### Changed
 
 - **Linux is out of the build entirely.** No CI job builds, tests or packages it any more: the

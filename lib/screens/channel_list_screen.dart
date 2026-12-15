@@ -1833,21 +1833,29 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   Channel? _findChannelById(String id) => _channelsById[id];
 
   void _restoreListFocusAfterPlayback() {
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (!mounted) return;
-      // Consumed unconditionally: a session that ended while another route
-      // owned the return (the EPG grid case below) must not leave its range
-      // waiting to re-filter the tab on some later, unrelated return.
-      final played = _playedRange;
-      _playedRange = null;
-      // Only the visible top route may own the D-pad. When playback was
-      // launched from a *pushed* route (e.g. the EPG grid), that route is
-      // still on top after the player pops — requesting focus on the covered
-      // channel list here would steal primaryFocus cross-route (FocusManager
-      // has no notion of routes) and leave the visible screen's D-pad dead.
-      // Flutter's own route focus restoration re-focuses that route's node.
-      if (ModalRoute.of(context)?.isCurrent == false) return;
-      if (_tab == ContentKind.live) {
+    // Consumed unconditionally: a session that ended while another route
+    // owned the return (the EPG grid case below) must not leave its range
+    // waiting to re-filter the tab on some later, unrelated return.
+    final played = _playedRange;
+    _playedRange = null;
+    var retries = 0;
+    void attempt() {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        // Only the visible top route may own the D-pad. When playback was
+        // launched from a *pushed* route (e.g. the EPG grid), that route is
+        // still on top after the player pops — requesting focus on the covered
+        // channel list here would steal primaryFocus cross-route (FocusManager
+        // has no notion of routes) and leave the visible screen's D-pad dead.
+        // Flutter's own route focus restoration re-focuses that route's node.
+        // A zero-duration player pop can still report the list as not-current
+        // for a frame or two; retry briefly so the list gets focus back
+        // instead of stranding keyboard shortcuts (MENU/F10) on the list.
+        if (ModalRoute.of(context)?.isCurrent == false) {
+          if (retries++ < 6) attempt();
+          return;
+        }
+        if (_tab == ContentKind.live) {
         // Back from a session whose quick list re-ranged: land in the group the
         // user was actually watching, then restore the row. Without this the
         // tab stayed on the filter it had *before* the player opened, and the
@@ -1883,11 +1891,14 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         _focus.restoreSelectionToChannel(_lastPlayedLiveChannelId);
         return;
       }
-      if (_tab == ContentKind.movie || _tab == ContentKind.series) {
-        if (_visibleMedia(_tab).isEmpty) return;
-        _media(_tab).firstFocusNode.requestFocus();
-      }
-    });
+        if (_tab == ContentKind.movie || _tab == ContentKind.series) {
+          if (_visibleMedia(_tab).isEmpty) return;
+          _media(_tab).firstFocusNode.requestFocus();
+        }
+      });
+    }
+
+    attempt();
   }
 
   /// Modal routes normally restore focus, but that restoration is timing

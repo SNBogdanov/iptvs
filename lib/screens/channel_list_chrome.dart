@@ -733,8 +733,10 @@ class MediaSortDropdown extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
     return _DropdownFrame(
-      // Narrower than the category picker: the longest label is "Oldest first".
-      maxWidth: 150,
+      // Wide enough for every localized sort label ("Как у провайдера",
+      // "Сначала старые") without ellipsis, while still narrower than the
+      // category picker.
+      maxWidth: 200,
       builder: (focusNode) => DropdownButton<MediaSort>(
         focusNode: focusNode,
         focusColor: Colors.transparent,

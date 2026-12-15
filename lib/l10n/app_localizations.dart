@@ -4088,6 +4088,156 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'{period} s · hidden'**
   String zapHoldHidden(int period);
+
+  /// Player controls screen: first group heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Transport'**
+  String get playerControlsGroupTransport;
+
+  /// Player controls screen: second group heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Buttons'**
+  String get playerControlsGroupButtons;
+
+  /// Player controls screen: footer note.
+  ///
+  /// In en, this message translates to:
+  /// **'Play/pause is always shown: it is the one control whose absence would leave nothing to press.'**
+  String get playerControlsFooter;
+
+  /// Player controls screen row title: previous/next buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous / Next'**
+  String get playerControlPrevNext;
+
+  /// Player controls screen row title: seek buttons with the configured step.
+  ///
+  /// In en, this message translates to:
+  /// **'Back / forward {step} s'**
+  String playerControlSeek(int step);
+
+  /// Player controls screen row title: mute button.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get playerControlMute;
+
+  /// Player controls screen row title: volume slider.
+  ///
+  /// In en, this message translates to:
+  /// **'Volume bar'**
+  String get playerControlVolume;
+
+  /// Player controls screen row title: channel-list button.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel list'**
+  String get playerControlQuickList;
+
+  /// Player controls screen row title: TV guide button.
+  ///
+  /// In en, this message translates to:
+  /// **'TV guide'**
+  String get playerControlGuide;
+
+  /// Player controls screen row title: favorite star.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get playerControlFavorite;
+
+  /// Player controls screen row title: subtitles menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerControlSubtitles;
+
+  /// Player controls screen row title: aspect-ratio chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio'**
+  String get playerControlAspect;
+
+  /// Player controls screen row title: picture-in-picture button.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture in picture'**
+  String get playerControlPip;
+
+  /// Player controls screen row title: stream information button.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream info'**
+  String get playerControlInfo;
+
+  /// Player controls screen row description: previous/next.
+  ///
+  /// In en, this message translates to:
+  /// **'Step to the previous or next channel (or film) from the player.'**
+  String get playerControlSubPrevNext;
+
+  /// Player controls screen row description: seek buttons.
+  ///
+  /// In en, this message translates to:
+  /// **'The -{step} s and +{step} s buttons. Films and episodes only — live has no position to seek. Change the step under \"VOD seek step\".'**
+  String playerControlSubSeek(int step);
+
+  /// Player controls screen row description: mute.
+  ///
+  /// In en, this message translates to:
+  /// **'The mute button.'**
+  String get playerControlSubMute;
+
+  /// Player controls screen row description: volume slider.
+  ///
+  /// In en, this message translates to:
+  /// **'The volume slider beside mute. The phone\'s own volume keys keep working either way.'**
+  String get playerControlSubVolume;
+
+  /// Player controls screen row description: channel list.
+  ///
+  /// In en, this message translates to:
+  /// **'The channel-list button for a live session, where a controller exists.'**
+  String get playerControlSubQuickList;
+
+  /// Player controls screen row description: TV guide.
+  ///
+  /// In en, this message translates to:
+  /// **'The calendar button in a live session. It opens the TV guide on the channel you are watching; holding a finger on the picture does the same thing, so the button can be hidden without losing the guide.'**
+  String get playerControlSubGuide;
+
+  /// Player controls screen row description: favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'The favorite star on a live channel.'**
+  String get playerControlSubFavorite;
+
+  /// Player controls screen row description: subtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'The subtitle menu, when the stream carries a subtitle track.'**
+  String get playerControlSubSubtitles;
+
+  /// Player controls screen row description: aspect ratio.
+  ///
+  /// In en, this message translates to:
+  /// **'The aspect-ratio chip.'**
+  String get playerControlSubAspect;
+
+  /// Player controls screen row description: picture in picture.
+  ///
+  /// In en, this message translates to:
+  /// **'The picture-in-picture button, where the device has it.'**
+  String get playerControlSubPip;
+
+  /// Player controls screen row description: stream information.
+  ///
+  /// In en, this message translates to:
+  /// **'The stream-information button.'**
+  String get playerControlSubInfo;
 }
 
 class _AppLocalizationsDelegate

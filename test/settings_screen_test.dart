@@ -106,4 +106,26 @@ void main() {
     expect(find.text('Вкл'), findsWidgets);
     expect(find.text('Continue / skip'), findsNothing);
   });
+
+  testWidgets('the Player controls screen is translated in Russian', (
+    tester,
+  ) async {
+    await tester.binding.setSurfaceSize(const Size(800, 2400));
+    addTearDown(() => tester.binding.setSurfaceSize(null));
+    await tester.pumpWidget(
+      const MaterialApp(
+        locale: Locale('ru'),
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        home: PlayerControlsScreen(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Транспорт'), findsOneWidget);
+    expect(find.text('Кнопки'), findsOneWidget);
+    expect(find.text('Предыдущий / следующий'), findsOneWidget);
+    expect(find.text('Вкл'), findsWidgets);
+    expect(find.text('Transport'), findsNothing);
+    expect(find.text('Previous / Next'), findsNothing);
+  });
 }

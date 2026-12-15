@@ -4284,6 +4284,10 @@ class _PlayerScreenState extends State<PlayerScreen>
     // open-time payload to read. Sent on `open` too, so a surface seeded once
     // there is never left on a stale step.
     'seekStepSeconds': seekStepSeconds.value,
+    // The comma list of hidden optional controls (`PlayerControl.storageName`).
+    // Android/iOS read it once from the open payload; Windows has no open
+    // payload and needs it on every push so its GDI bar hides the same buttons.
+    'hiddenControls': playerControlsPrefs.value.wireValue,
   };
 
   Future<void> _syncNativeControlState() async {

@@ -2388,4 +2388,90 @@ class AppLocalizationsRu extends AppLocalizations {
   String zapHoldHidden(int period) {
     return '$period с · скрыто';
   }
+
+  @override
+  String get playerControlsGroupTransport => 'Транспорт';
+
+  @override
+  String get playerControlsGroupButtons => 'Кнопки';
+
+  @override
+  String get playerControlsFooter =>
+      'Play/pause показывается всегда: без него нажать будет нечего.';
+
+  @override
+  String get playerControlPrevNext => 'Предыдущий / следующий';
+
+  @override
+  String playerControlSeek(int step) {
+    return 'Назад / вперёд $step с';
+  }
+
+  @override
+  String get playerControlMute => 'Без звука';
+
+  @override
+  String get playerControlVolume => 'Полоса громкости';
+
+  @override
+  String get playerControlQuickList => 'Список каналов';
+
+  @override
+  String get playerControlGuide => 'Телегид';
+
+  @override
+  String get playerControlFavorite => 'Избранное';
+
+  @override
+  String get playerControlSubtitles => 'Субтитры';
+
+  @override
+  String get playerControlAspect => 'Соотношение сторон';
+
+  @override
+  String get playerControlPip => 'Картинка в картинке';
+
+  @override
+  String get playerControlInfo => 'Информация о потоке';
+
+  @override
+  String get playerControlSubPrevNext =>
+      'Переход к предыдущему или следующему каналу (или фильму) из плеера.';
+
+  @override
+  String playerControlSubSeek(int step) {
+    return 'Кнопки «-$step с» и «+$step с». Только фильмы и серии — в эфире нет позиции для перемотки. Шаг меняется в настройке «Шаг перемотки VOD».';
+  }
+
+  @override
+  String get playerControlSubMute => 'Кнопка отключения звука.';
+
+  @override
+  String get playerControlSubVolume =>
+      'Ползунок громкости рядом с кнопкой «Без звука». Системные клавиши громкости устройства работают в любом случае.';
+
+  @override
+  String get playerControlSubQuickList =>
+      'Кнопка списка каналов в эфире, когда доступно переключение каналов.';
+
+  @override
+  String get playerControlSubGuide =>
+      'Кнопка-календарь в эфире. Открывает телегид на канале, который вы смотрите; долгое нажатие на картинку делает то же самое, поэтому кнопку можно скрыть без потери телегида.';
+
+  @override
+  String get playerControlSubFavorite => 'Звёздочка избранного на ТВ-канале.';
+
+  @override
+  String get playerControlSubSubtitles =>
+      'Меню субтитров, если в потоке есть дорожка субтитров.';
+
+  @override
+  String get playerControlSubAspect => 'Кнопка соотношения сторон.';
+
+  @override
+  String get playerControlSubPip =>
+      'Кнопка «Картинка в картинке», если устройство её поддерживает.';
+
+  @override
+  String get playerControlSubInfo => 'Кнопка информации о потоке.';
 }

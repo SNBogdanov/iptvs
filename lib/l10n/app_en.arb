@@ -3069,5 +3069,112 @@
     "placeholders": {
       "period": { "type": "int" }
     }
+  },
+
+  "playerControlsGroupTransport": "Transport",
+  "@playerControlsGroupTransport": {
+    "description": "Player controls screen: first group heading."
+  },
+  "playerControlsGroupButtons": "Buttons",
+  "@playerControlsGroupButtons": {
+    "description": "Player controls screen: second group heading."
+  },
+  "playerControlsFooter": "Play/pause is always shown: it is the one control whose absence would leave nothing to press.",
+  "@playerControlsFooter": {
+    "description": "Player controls screen: footer note."
+  },
+  "playerControlPrevNext": "Previous / Next",
+  "@playerControlPrevNext": {
+    "description": "Player controls screen row title: previous/next buttons."
+  },
+  "playerControlSeek": "Back / forward {step} s",
+  "@playerControlSeek": {
+    "description": "Player controls screen row title: seek buttons with the configured step.",
+    "placeholders": {
+      "step": { "type": "int" }
+    }
+  },
+  "playerControlMute": "Mute",
+  "@playerControlMute": {
+    "description": "Player controls screen row title: mute button."
+  },
+  "playerControlVolume": "Volume bar",
+  "@playerControlVolume": {
+    "description": "Player controls screen row title: volume slider."
+  },
+  "playerControlQuickList": "Channel list",
+  "@playerControlQuickList": {
+    "description": "Player controls screen row title: channel-list button."
+  },
+  "playerControlGuide": "TV guide",
+  "@playerControlGuide": {
+    "description": "Player controls screen row title: TV guide button."
+  },
+  "playerControlFavorite": "Favorite",
+  "@playerControlFavorite": {
+    "description": "Player controls screen row title: favorite star."
+  },
+  "playerControlSubtitles": "Subtitles",
+  "@playerControlSubtitles": {
+    "description": "Player controls screen row title: subtitles menu."
+  },
+  "playerControlAspect": "Aspect ratio",
+  "@playerControlAspect": {
+    "description": "Player controls screen row title: aspect-ratio chip."
+  },
+  "playerControlPip": "Picture in picture",
+  "@playerControlPip": {
+    "description": "Player controls screen row title: picture-in-picture button."
+  },
+  "playerControlInfo": "Stream info",
+  "@playerControlInfo": {
+    "description": "Player controls screen row title: stream information button."
+  },
+  "playerControlSubPrevNext": "Step to the previous or next channel (or film) from the player.",
+  "@playerControlSubPrevNext": {
+    "description": "Player controls screen row description: previous/next."
+  },
+  "playerControlSubSeek": "The -{step} s and +{step} s buttons. Films and episodes only — live has no position to seek. Change the step under \"VOD seek step\".",
+  "@playerControlSubSeek": {
+    "description": "Player controls screen row description: seek buttons.",
+    "placeholders": {
+      "step": { "type": "int" }
+    }
+  },
+  "playerControlSubMute": "The mute button.",
+  "@playerControlSubMute": {
+    "description": "Player controls screen row description: mute."
+  },
+  "playerControlSubVolume": "The volume slider beside mute. The phone's own volume keys keep working either way.",
+  "@playerControlSubVolume": {
+    "description": "Player controls screen row description: volume slider."
+  },
+  "playerControlSubQuickList": "The channel-list button for a live session, where a controller exists.",
+  "@playerControlSubQuickList": {
+    "description": "Player controls screen row description: channel list."
+  },
+  "playerControlSubGuide": "The calendar button in a live session. It opens the TV guide on the channel you are watching; holding a finger on the picture does the same thing, so the button can be hidden without losing the guide.",
+  "@playerControlSubGuide": {
+    "description": "Player controls screen row description: TV guide."
+  },
+  "playerControlSubFavorite": "The favorite star on a live channel.",
+  "@playerControlSubFavorite": {
+    "description": "Player controls screen row description: favorite."
+  },
+  "playerControlSubSubtitles": "The subtitle menu, when the stream carries a subtitle track.",
+  "@playerControlSubSubtitles": {
+    "description": "Player controls screen row description: subtitles."
+  },
+  "playerControlSubAspect": "The aspect-ratio chip.",
+  "@playerControlSubAspect": {
+    "description": "Player controls screen row description: aspect ratio."
+  },
+  "playerControlSubPip": "The picture-in-picture button, where the device has it.",
+  "@playerControlSubPip": {
+    "description": "Player controls screen row description: picture in picture."
+  },
+  "playerControlSubInfo": "The stream-information button.",
+  "@playerControlSubInfo": {
+    "description": "Player controls screen row description: stream information."
   }
 }

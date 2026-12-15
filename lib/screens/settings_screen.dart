@@ -727,6 +727,7 @@ class _SettingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusableCard(
       onTap: onTap,
       scrollOnFocus: false,
@@ -756,7 +757,9 @@ class _SettingTile extends StatelessWidget {
             Text(
               trailing,
               style: TextStyle(
-                color: trailing == 'On' ? AppColors.accent : AppColors.textLo,
+                color: trailing == l10n.commonOn
+                    ? AppColors.accent
+                    : AppColors.textLo,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -779,8 +782,9 @@ class PlayerControlsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Player controls')),
+      appBar: AppBar(title: Text(l10n.playerControlsTitle)),
       body: SafeArea(
         top: false,
         child: ListenableBuilder(
@@ -795,9 +799,9 @@ class PlayerControlsScreen extends StatelessWidget {
             final available = playerControlsForDevice().toSet();
             Widget tile(PlayerControl control) => _SettingTile(
               icon: _iconFor(control),
-              title: _titleFor(control, step),
-              subtitle: _subtitleFor(control, step),
-              trailing: prefs.shows(control) ? 'On' : 'Off',
+              title: _titleFor(control, step, l10n),
+              subtitle: _subtitleFor(control, step, l10n),
+              trailing: prefs.shows(control) ? l10n.commonOn : l10n.commonOff,
               onTap: () => unawaited(
                 setPlayerControlVisible(control, !prefs.shows(control)),
               ),
@@ -805,7 +809,7 @@ class PlayerControlsScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               children: [
-                const _GroupLabel('Transport'),
+                _GroupLabel(l10n.playerControlsGroupTransport),
                 for (final control in const [
                   PlayerControl.previousNext,
                   PlayerControl.seek10,
@@ -813,7 +817,7 @@ class PlayerControlsScreen extends StatelessWidget {
                   PlayerControl.volume,
                 ])
                   if (available.contains(control)) tile(control),
-                const _GroupLabel('Buttons'),
+                _GroupLabel(l10n.playerControlsGroupButtons),
                 for (final control in const [
                   PlayerControl.quickList,
                   PlayerControl.guide,
@@ -824,12 +828,14 @@ class PlayerControlsScreen extends StatelessWidget {
                   PlayerControl.info,
                 ])
                   if (available.contains(control)) tile(control),
-                const Padding(
-                  padding: EdgeInsets.only(top: 14),
+                Padding(
+                  padding: const EdgeInsets.only(top: 14),
                   child: Text(
-                    'Play/pause is always shown: it is the one control whose '
-                    'absence would leave nothing to press.',
-                    style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                    l10n.playerControlsFooter,
+                    style: const TextStyle(
+                      color: AppColors.textLo,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
               ],
@@ -855,36 +861,42 @@ class PlayerControlsScreen extends StatelessWidget {
   };
 
   /// The row's title. Only the seek row varies: its number is the
-  /// **configured** step — see [playerControlTitle].
-  static String _titleFor(PlayerControl control, int step) =>
-      playerControlTitle(control, step);
+  /// **configured** step. Localized here rather than through
+  /// [playerControlTitle], whose English strings are pinned by unit tests.
+  static String _titleFor(
+    PlayerControl control,
+    int step,
+    AppLocalizations l10n,
+  ) => switch (control) {
+    PlayerControl.previousNext => l10n.playerControlPrevNext,
+    PlayerControl.seek10 => l10n.playerControlSeek(step),
+    PlayerControl.mute => l10n.playerControlMute,
+    PlayerControl.volume => l10n.playerControlVolume,
+    PlayerControl.quickList => l10n.playerControlQuickList,
+    PlayerControl.guide => l10n.playerControlGuide,
+    PlayerControl.favorite => l10n.playerControlFavorite,
+    PlayerControl.subtitles => l10n.playerControlSubtitles,
+    PlayerControl.aspect => l10n.playerControlAspect,
+    PlayerControl.pip => l10n.playerControlPip,
+    PlayerControl.info => l10n.playerControlInfo,
+  };
 
   static String _subtitleFor(
     PlayerControl control,
     int step,
+    AppLocalizations l10n,
   ) => switch (control) {
-    PlayerControl.previousNext =>
-      'Step to the previous or next channel (or film) from the player.',
-    PlayerControl.seek10 =>
-      'The -$step s and +$step s buttons. Films and episodes only — live has '
-          'no position to seek. Change the step under "VOD seek step".',
-    PlayerControl.mute => 'The mute button.',
-    PlayerControl.volume =>
-      'The volume slider beside mute. The phone\'s own volume keys keep '
-          'working either way.',
-    PlayerControl.quickList =>
-      'The channel-list button for a live session, where a controller exists.',
-    PlayerControl.guide =>
-      'The calendar button in a live session. It opens the TV guide on the '
-          'channel you are watching; holding a finger on the picture does the '
-          'same thing, so the button can be hidden without losing the guide.',
-    PlayerControl.favorite => 'The favorite star on a live channel.',
-    PlayerControl.subtitles =>
-      'The subtitle menu, when the stream carries a subtitle track.',
-    PlayerControl.aspect => 'The aspect-ratio chip.',
-    PlayerControl.pip =>
-      'The picture-in-picture button, where the device has it.',
-    PlayerControl.info => 'The stream-information button.',
+    PlayerControl.previousNext => l10n.playerControlSubPrevNext,
+    PlayerControl.seek10 => l10n.playerControlSubSeek(step),
+    PlayerControl.mute => l10n.playerControlSubMute,
+    PlayerControl.volume => l10n.playerControlSubVolume,
+    PlayerControl.quickList => l10n.playerControlSubQuickList,
+    PlayerControl.guide => l10n.playerControlSubGuide,
+    PlayerControl.favorite => l10n.playerControlSubFavorite,
+    PlayerControl.subtitles => l10n.playerControlSubSubtitles,
+    PlayerControl.aspect => l10n.playerControlSubAspect,
+    PlayerControl.pip => l10n.playerControlSubPip,
+    PlayerControl.info => l10n.playerControlSubInfo,
   };
 }
 

@@ -433,6 +433,10 @@ struct NativeControlState {
   // VOD only: hides the position/duration text either side of the scrubber and
   // leaves the scrubber itself alone, so seeking still works without it.
   bool show_playback_times = true;
+  // Optional controls the user hid in Settings → Player controls, as the
+  // `PlayerControl.storageName` wire names from Dart's `hiddenControls`. Empty
+  // means everything is shown (the default for an older Dart build).
+  std::vector<std::string> hidden_controls;
   // Device-wide "Channel name in the player" (Settings): the top-left HUD pill
   // that stays on screen while the chrome is hidden — the channel name on live,
   // the title on VOD/catch-up. Mirrors `showChannelName` in
@@ -458,6 +462,13 @@ struct NativeControlState {
 };
 
 NativeControlState g_native_control_state;
+
+// Whether the user hid the optional control named [storage_name] on Settings →
+// Player controls. Mirrors `PlayerControlsPrefs.shows` on the Flutter side.
+bool ControlHidden(const char *storage_name) {
+  const auto &hidden = g_native_control_state.hidden_controls;
+  return std::find(hidden.begin(), hidden.end(), storage_name) != hidden.end();
+}
 
 // A press on the auto-switch (bolt) button that may turn into the pace menu.
 //
@@ -1801,7 +1812,9 @@ struct BottomLayout {
   bool has_seek = false;
   RECT seek_back;
   RECT seek_forward;
+  bool has_mute = true;
   RECT mute;
+  bool has_volume = true;
   RECT volume; // thin slider track
   bool has_scrubber = false;
   RECT progress; // thin slider track
@@ -1819,6 +1832,9 @@ struct BottomLayout {
   bool has_speed = false;
   bool has_audio = false;
   bool has_subtitles = false;
+  bool has_aspect = true;
+  bool has_info = true;
+  bool has_pip = true;
   RECT speed;
   RECT audio;
   RECT subtitles;
@@ -1896,23 +1912,31 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
   // cluster with aspect and info: those are settings for the item on screen,
   // while these move between items. Same order as the shared Flutter overlay
   // (`player_overlay.dart`, the transport Row).
-  l.has_step = g_native_control_state.step_enabled;
+  l.has_step =
+      g_native_control_state.step_enabled && !ControlHidden("previous_next");
   if (l.has_step) {
     l.step_previous = RectFrom(x, top, x + kBtn, bot);
     x += kBtn + NativeScale(8);
     l.step_next = RectFrom(x, top, x + kBtn, bot);
     x += kBtn + NativeScale(8);
   }
-  l.has_seek = !live;
+  l.has_seek = !live && !ControlHidden("seek10");
   if (l.has_seek) {
     l.seek_back = RectFrom(x, top, x + kBtn, bot);
     x += kBtn + NativeScale(8);
     l.seek_forward = RectFrom(x, top, x + kBtn, bot);
     x += kBtn + NativeScale(14);
   }
-  l.mute = RectFrom(x, top, x + kBtn, bot);
-  x += kBtn + NativeScale(8);
-  l.volume = RectFrom(x, cy - NativeScale(3), x + NativeScale(84), cy + NativeScale(3));
+  l.has_mute = !ControlHidden("mute");
+  if (l.has_mute) {
+    l.mute = RectFrom(x, top, x + kBtn, bot);
+    x += kBtn + NativeScale(8);
+  }
+  l.has_volume = !ControlHidden("volume");
+  if (l.has_volume) {
+    l.volume = RectFrom(x, cy - NativeScale(3), x + NativeScale(84),
+                        cy + NativeScale(3));
+  }
 
   int rx = right - NativeScale(16);
   const auto place = [&](RECT &out, int w) {
@@ -1920,16 +1944,26 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
     rx -= w + NativeScale(8);
   };
   place(l.fullscreen, kBtn);
-  place(l.mini, kBtn);
-  place(l.info, kBtn);
+  l.has_pip = !ControlHidden("pip");
+  if (l.has_pip) {
+    place(l.mini, kBtn);
+  }
+  l.has_info = !ControlHidden("info");
+  if (l.has_info) {
+    place(l.info, kBtn);
+  }
   // Sized to the label it is about to draw. `DrawTextButton` renders with
   // `DT_SINGLELINE` and no `DT_NOCLIP`, so a chip narrower than its text clips
   // rather than overflowing visibly — and a chip sized for the cycle's longest
   // label leaves every shorter one rattling around in it.
-  place(l.aspect,
-        MeasureTextChipWidth(
-            LocalizedAspectLabel(g_native_control_state.aspect_label)));
-  l.has_subtitles = !g_native_control_state.subtitle_tracks.empty();
+  l.has_aspect = !ControlHidden("aspect");
+  if (l.has_aspect) {
+    place(l.aspect,
+          MeasureTextChipWidth(
+              LocalizedAspectLabel(g_native_control_state.aspect_label)));
+  }
+  l.has_subtitles = !g_native_control_state.subtitle_tracks.empty() &&
+                    !ControlHidden("subtitles");
   if (l.has_subtitles) {
     place(l.subtitles, kBtn);
   }
@@ -1948,7 +1982,8 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
   // `RightCluster` puts it in. It used to live in the *top* bar among the
   // badges at compact size; here it is an ordinary member of this row and takes
   // the row's geometry, so all three overlays agree on place and size.
-  l.has_favorite = g_native_control_state.can_favorite;
+  l.has_favorite =
+      g_native_control_state.can_favorite && !ControlHidden("favorite");
   if (l.has_favorite) {
     place(l.favorite, kBtn);
   }
@@ -1969,7 +2004,7 @@ BottomLayout ComputeBottomLayout(const RECT &rect) {
   // `zap:list`, and a button that does nothing is worse than no button. It is
   // the same predicate the key ring uses for Left and `G`, so the pointer
   // affordance and the keys can never disagree about whether the list exists.
-  l.has_quick_list = ZapActive();
+  l.has_quick_list = ZapActive() && !ControlHidden("quick_list");
   if (l.has_quick_list) {
     place(l.quick_list, kBtn);
   }
@@ -2092,7 +2127,7 @@ std::vector<NativeFocusItem> FocusableItems(const BottomLayout &l) {
     out.push_back(NativeFocusItem::kSeekBack);
     out.push_back(NativeFocusItem::kSeekForward);
   }
-  out.push_back(NativeFocusItem::kMute);
+  if (l.has_mute) out.push_back(NativeFocusItem::kMute);
   // Match visual order: the quick-list opener is leftmost in the right
   // cluster, then "Go to live" and the favourite star, then speed/audio/CC,
   // aspect, info, and fullscreen.
@@ -2106,9 +2141,9 @@ std::vector<NativeFocusItem> FocusableItems(const BottomLayout &l) {
   if (l.has_speed) out.push_back(NativeFocusItem::kSpeed);
   if (l.has_audio) out.push_back(NativeFocusItem::kAudio);
   if (l.has_subtitles) out.push_back(NativeFocusItem::kSubtitles);
-  out.push_back(NativeFocusItem::kAspect);
-  out.push_back(NativeFocusItem::kInfo);
-  out.push_back(NativeFocusItem::kMiniPlayer);
+  if (l.has_aspect) out.push_back(NativeFocusItem::kAspect);
+  if (l.has_info) out.push_back(NativeFocusItem::kInfo);
+  if (l.has_pip) out.push_back(NativeFocusItem::kMiniPlayer);
   out.push_back(NativeFocusItem::kFullscreen);
   return out;
 }
@@ -3950,11 +3985,15 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     DrawTextButton(paint_hdc, l.seek_forward, L"+" + step,
                    is_focused(NativeFocusItem::kSeekForward));
   }
-  DrawIconButton(paint_hdc, l.mute,
-                 g_native_control_state.volume <= 0 ? L"\xE74F" : L"\xE767",
-                 is_focused(NativeFocusItem::kMute));
-  DrawSlider(paint_hdc, l.volume,
-             std::clamp(g_native_control_state.volume / 100.0, 0.0, 1.0), 5);
+  if (l.has_mute) {
+    DrawIconButton(paint_hdc, l.mute,
+                   g_native_control_state.volume <= 0 ? L"\xE74F" : L"\xE767",
+                   is_focused(NativeFocusItem::kMute));
+  }
+  if (l.has_volume) {
+    DrawSlider(paint_hdc, l.volume,
+               std::clamp(g_native_control_state.volume / 100.0, 0.0, 1.0), 5);
+  }
 
   if (l.has_scrubber) {
     HFONT time_font = UiFont(13, FW_SEMIBOLD);
@@ -4033,12 +4072,16 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
         is_focused(NativeFocusItem::kSubtitles) ||
             g_native_control_state.open_menu == NativeMenuKind::kSubtitles);
   }
-  DrawTextButton(paint_hdc, l.aspect,
-                 LocalizedAspectLabel(g_native_control_state.aspect_label),
-                 is_focused(NativeFocusItem::kAspect));
-  DrawIconButton(paint_hdc, l.info, L"\xE946",
-                 is_focused(NativeFocusItem::kInfo) ||
-                     g_native_control_state.info_open);
+  if (l.has_aspect) {
+    DrawTextButton(paint_hdc, l.aspect,
+                   LocalizedAspectLabel(g_native_control_state.aspect_label),
+                   is_focused(NativeFocusItem::kAspect));
+  }
+  if (l.has_info) {
+    DrawIconButton(paint_hdc, l.info, L"\xE946",
+                   is_focused(NativeFocusItem::kInfo) ||
+                       g_native_control_state.info_open);
+  }
   // Four brackets outward = "enter fullscreen"; four inward = "leave". Both are
   // **drawn**, because Segoe MDL2 has no four-corner pair at all — its `E740` is
   // a two-headed diagonal arrow and `E73F` is two arrows pointing at each other,
@@ -4051,8 +4094,10 @@ void PaintNativeControlBar(HWND hwnd, int control_kind) {
     DrawFullscreenEnterButton(paint_hdc, l.fullscreen,
                                is_focused(NativeFocusItem::kFullscreen));
   }
-  DrawPictureInPictureButton(paint_hdc, l.mini,
-                             is_focused(NativeFocusItem::kMiniPlayer));
+  if (l.has_pip) {
+    DrawPictureInPictureButton(paint_hdc, l.mini,
+                               is_focused(NativeFocusItem::kMiniPlayer));
+  }
   if (l.has_favorite) {
     // Dart owns the store: a click sends "favorite" back and Dart pushes the
     // new state via setControlState. The accent tints the **glyph**, not the
@@ -4313,10 +4358,11 @@ std::string NativeControlCommandFromPoint(HWND hwnd, int control_kind, int x,
                            l.progress.right, l.progress.bottom + 14))) {
     return "seekPercent:" + std::to_string(RatioFromX(x, l.progress));
   }
-  if (PointInRect(x, y, l.mute)) {
+  if (l.has_mute && PointInRect(x, y, l.mute)) {
     return "muteToggle";
   }
-  if (PointInRect(x, y,
+  if (l.has_volume &&
+      PointInRect(x, y,
                   RectFrom(l.volume.left, l.volume.top - 14, l.volume.right,
                            l.volume.bottom + 14))) {
     return "volumePercent:" + std::to_string(RatioFromX(x, l.volume));
@@ -4330,16 +4376,16 @@ std::string NativeControlCommandFromPoint(HWND hwnd, int control_kind, int x,
   if (l.has_subtitles && PointInRect(x, y, l.subtitles)) {
     return "menu:subtitles";
   }
-  if (PointInRect(x, y, l.aspect)) {
+  if (l.has_aspect && PointInRect(x, y, l.aspect)) {
     return "aspect";
   }
-  if (PointInRect(x, y, l.info)) {
+  if (l.has_info && PointInRect(x, y, l.info)) {
     return "info";
   }
   if (PointInRect(x, y, l.fullscreen)) {
     return "fullscreen";
   }
-  if (PointInRect(x, y, l.mini)) {
+  if (l.has_pip && PointInRect(x, y, l.mini)) {
     return "miniPlayer";
   }
   if (l.has_go_live && PointInRect(x, y, l.go_live)) {
@@ -6805,7 +6851,10 @@ void FlutterWindow::ShowNativeControls(bool visible) {
 
   // Keep keyboard focus on the native video surface while native playback is
   // active, so D-pad / keyboard input always routes through the native handler.
-  if (native_video_surface_ && GetFocus() != native_video_surface_) {
+  // Only while it is actually on screen: after prepareExit hides the surface a
+  // late showControls push must not pull focus back to the hidden window.
+  if (native_video_surface_ && IsWindowVisible(native_video_surface_) &&
+      GetFocus() != native_video_surface_) {
     SetFocus(native_video_surface_);
   }
 }
@@ -7009,6 +7058,34 @@ void FlutterWindow::UpdateNativeControlState(
   g_native_control_state.seek_step_seconds = std::max(
       1, EncodableIntArg(args, "seekStepSeconds",
                          g_native_control_state.seek_step_seconds));
+  // Optional controls hidden in Settings → Player controls, as a comma list of
+  // `PlayerControl.storageName` wire names. Empty (or absent) shows everything,
+  // matching the Flutter overlay's default.
+  g_native_control_state.hidden_controls.clear();
+  {
+    std::string raw = EncodableStdStringArg(args, "hiddenControls", "");
+    size_t start = 0;
+    while (start <= raw.size()) {
+      const size_t comma = raw.find(',', start);
+      std::string part = raw.substr(
+          start, comma == std::string::npos ? std::string::npos : comma - start);
+      while (!part.empty() && (part.back() == ' ' || part.back() == '\t')) {
+        part.pop_back();
+      }
+      size_t lead = 0;
+      while (lead < part.size() && (part[lead] == ' ' || part[lead] == '\t')) {
+        lead++;
+      }
+      part.erase(0, lead);
+      if (!part.empty()) {
+        g_native_control_state.hidden_controls.push_back(std::move(part));
+      }
+      if (comma == std::string::npos) {
+        break;
+      }
+      start = comma + 1;
+    }
+  }
   // EPG now/next ride along on every setControlState, so default to empty: that
   // clears them for VOD and keeps live in sync.
   g_native_control_state.epg_now_title =
@@ -7955,9 +8032,33 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
           native_controls_region_dirty_ = true;
           SetNativeWindowFullscreen(false);
           SetNativeWindowMiniPlayer(false);
+          // Drop any capture a native child still holds (slider drag / zap hold)
+          // before its windows go away: a capture on a hidden window would keep
+          // steering every mouse event away from the Flutter view.
+          g_native_zap_hold.mouse_down = false;
+          g_native_zap_hold.mouse_opened = false;
+          if (native_controls_overlay_ && GetCapture() == native_controls_overlay_) {
+            ReleaseCapture();
+          }
+          if (native_video_surface_ && GetCapture() == native_video_surface_) {
+            ReleaseCapture();
+          }
+          if (GetCapture() == GetHandle()) {
+            ReleaseCapture();
+          }
           DestroyNativeControls();
           if (native_video_surface_) {
             ShowWindow(native_video_surface_, SW_HIDE);
+          }
+          // Native playback kept keyboard focus on the video surface; hand it
+          // back to the Flutter view or F10/MENU and the D-pad stay dead until
+          // the user clicks a Flutter control.
+          if (flutter_controller_ && flutter_controller_->view()) {
+            HWND flutter_view = flutter_controller_->view()->GetNativeWindow();
+            if (GetForegroundWindow() != GetHandle()) {
+              SetForegroundWindow(GetHandle());
+            }
+            SetFocus(flutter_view);
           }
           g_native_control_state.open_menu = NativeMenuKind::kNone;
           g_native_control_state.info_open = false;
@@ -8015,6 +8116,13 @@ void FlutterWindow::RegisterNativeHdrPlayerChannel() {
             visible = EncodableBoolArg(args, "visible", visible);
             schedule_hide =
                 EncodableBoolArg(args, "scheduleHide", schedule_hide);
+          }
+          // A late push from a route that has already exited must not touch
+          // focus/cursor of the Flutter window the user is back on.
+          if (!native_video_surface_ ||
+              !IsWindowVisible(native_video_surface_)) {
+            result->Success(flutter::EncodableValue(true));
+            return;
           }
           ShowNativeControls(visible);
           if (visible && schedule_hide) {

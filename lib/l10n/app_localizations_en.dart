@@ -2380,4 +2380,90 @@ class AppLocalizationsEn extends AppLocalizations {
   String zapHoldHidden(int period) {
     return '$period s · hidden';
   }
+
+  @override
+  String get playerControlsGroupTransport => 'Transport';
+
+  @override
+  String get playerControlsGroupButtons => 'Buttons';
+
+  @override
+  String get playerControlsFooter =>
+      'Play/pause is always shown: it is the one control whose absence would leave nothing to press.';
+
+  @override
+  String get playerControlPrevNext => 'Previous / Next';
+
+  @override
+  String playerControlSeek(int step) {
+    return 'Back / forward $step s';
+  }
+
+  @override
+  String get playerControlMute => 'Mute';
+
+  @override
+  String get playerControlVolume => 'Volume bar';
+
+  @override
+  String get playerControlQuickList => 'Channel list';
+
+  @override
+  String get playerControlGuide => 'TV guide';
+
+  @override
+  String get playerControlFavorite => 'Favorite';
+
+  @override
+  String get playerControlSubtitles => 'Subtitles';
+
+  @override
+  String get playerControlAspect => 'Aspect ratio';
+
+  @override
+  String get playerControlPip => 'Picture in picture';
+
+  @override
+  String get playerControlInfo => 'Stream info';
+
+  @override
+  String get playerControlSubPrevNext =>
+      'Step to the previous or next channel (or film) from the player.';
+
+  @override
+  String playerControlSubSeek(int step) {
+    return 'The -$step s and +$step s buttons. Films and episodes only — live has no position to seek. Change the step under \"VOD seek step\".';
+  }
+
+  @override
+  String get playerControlSubMute => 'The mute button.';
+
+  @override
+  String get playerControlSubVolume =>
+      'The volume slider beside mute. The phone\'s own volume keys keep working either way.';
+
+  @override
+  String get playerControlSubQuickList =>
+      'The channel-list button for a live session, where a controller exists.';
+
+  @override
+  String get playerControlSubGuide =>
+      'The calendar button in a live session. It opens the TV guide on the channel you are watching; holding a finger on the picture does the same thing, so the button can be hidden without losing the guide.';
+
+  @override
+  String get playerControlSubFavorite => 'The favorite star on a live channel.';
+
+  @override
+  String get playerControlSubSubtitles =>
+      'The subtitle menu, when the stream carries a subtitle track.';
+
+  @override
+  String get playerControlSubAspect => 'The aspect-ratio chip.';
+
+  @override
+  String get playerControlSubPip =>
+      'The picture-in-picture button, where the device has it.';
+
+  @override
+  String get playerControlSubInfo => 'The stream-information button.';
 }

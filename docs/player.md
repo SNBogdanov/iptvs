@@ -2228,7 +2228,17 @@ Intent (`EXTRA_HIDDEN_CONTROLS`), parsed in `HdrPlayerActivity.onCreate` into
 corresponding composables in `PlayerControls.kt`. Empty is the fail-open default,
 so an older Dart build that sends nothing keeps today's chrome. A row whose
 controls are all hidden is dropped with them — the portrait volume lane
-disappears rather than leaving an empty strip.
+disappears rather than leaving an empty strip. The **Windows GDI overlay** has no
+open-time payload: `_presentationControlState` carries `hiddenControls` on every
+`setControlState`, C++ parses it into `NativeControlState.hidden_controls`, and
+`ComputeBottomLayout` / the paint, focus ring and hit-test paths gate the same
+optional buttons (previous/next, seek, mute, volume, channel list, favorite,
+subtitles, aspect, picture-in-picture, stream info) so a preview-less live open
+(the EPG grid, last-channel recall) shows the same button set as the shared
+Flutter overlay. The Player controls screen itself (`PlayerControlsScreen`) is
+localized with the rest of Settings. Exiting the Windows native surface also
+returns focus to the Flutter view and releases any capture on a native child
+window, so keyboard/mouse input does not stay on the hidden surface.
 
 Pinned by `test/player_controls_prefs_test.dart` (encoding, unknown names,
 publish-then-persist, the key cleared when everything is shown again).
