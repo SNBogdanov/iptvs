@@ -3992,6 +3992,102 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'LIVE'**
   String get playerLiveBadge;
+
+  /// Default heading of the in-player channel range.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get zapRangeChannels;
+
+  /// Zap banner message: random zapping enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Random zapping on'**
+  String get zapRandomOn;
+
+  /// Zap banner message: random zapping disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Random zapping off'**
+  String get zapRandomOff;
+
+  /// Zap banner message: auto-switch pace changed.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch every {seconds}s'**
+  String zapAutoSwitchEvery(int seconds);
+
+  /// Zap banner message: chosen category has no channels.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels in {category}'**
+  String zapNoChannelsIn(String category);
+
+  /// Quick list empty state: categories.
+  ///
+  /// In en, this message translates to:
+  /// **'No categories'**
+  String get zapNoCategories;
+
+  /// Quick list empty state: schedule.
+  ///
+  /// In en, this message translates to:
+  /// **'No guide for today'**
+  String get zapNoGuideForToday;
+
+  /// Quick list programme badge: airing now.
+  ///
+  /// In en, this message translates to:
+  /// **'ON NOW'**
+  String get zapOnNow;
+
+  /// Quick list programme badge: available via catch-up.
+  ///
+  /// In en, this message translates to:
+  /// **'CATCH-UP'**
+  String get zapCatchup;
+
+  /// Zap banner message: auto-switch enabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch on · {seconds}s'**
+  String zapAutoSwitchOn(int seconds);
+
+  /// Zap banner message: auto-switch disabled.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch off'**
+  String get zapAutoSwitchOff;
+
+  /// Auto-switch chip: remaining seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'{seconds}s'**
+  String zapCountdown(int seconds);
+
+  /// Auto-switch chip: held while switching channels.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} s · switching'**
+  String zapHoldSwitching(int period);
+
+  /// Auto-switch chip: held while the quick list is open.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} s · list open'**
+  String zapHoldQuickList(int period);
+
+  /// Auto-switch chip: held because there is only one channel.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} s · one channel'**
+  String zapHoldOneChannel(int period);
+
+  /// Auto-switch chip: held because the app is hidden in the tray.
+  ///
+  /// In en, this message translates to:
+  /// **'{period} s · hidden'**
+  String zapHoldHidden(int period);
 }
 
 class _AppLocalizationsDelegate

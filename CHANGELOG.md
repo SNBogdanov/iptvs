@@ -47,7 +47,9 @@ each release's notes also appear on GitHub Releases. New work lands under
   live/media status lines, Back-to-exit and playback error snackbars, search hints, toolbar
   tooltips, zap quick-list categories), the embedded player overlay
   (`player_overlay.dart` — control tooltips/semantics, stream information card, track/speed/aspect
-  menus, EPG lines, reconnect chip, playback-error actions, LIVE badge) and `SourceErrorView`;
+  menus, EPG lines, reconnect chip, playback-error actions, LIVE badge), the live zap controller
+  (banner messages, quick-list empty labels and badges, auto-switch chip, default range label —
+  English defaults kept when no `AppLocalizations` is supplied) and `SourceErrorView`;
   plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining

@@ -2316,4 +2316,68 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get playerLiveBadge => 'LIVE';
+
+  @override
+  String get zapRangeChannels => 'Channels';
+
+  @override
+  String get zapRandomOn => 'Random zapping on';
+
+  @override
+  String get zapRandomOff => 'Random zapping off';
+
+  @override
+  String zapAutoSwitchEvery(int seconds) {
+    return 'Auto-switch every ${seconds}s';
+  }
+
+  @override
+  String zapNoChannelsIn(String category) {
+    return 'No channels in $category';
+  }
+
+  @override
+  String get zapNoCategories => 'No categories';
+
+  @override
+  String get zapNoGuideForToday => 'No guide for today';
+
+  @override
+  String get zapOnNow => 'ON NOW';
+
+  @override
+  String get zapCatchup => 'CATCH-UP';
+
+  @override
+  String zapAutoSwitchOn(int seconds) {
+    return 'Auto-switch on · ${seconds}s';
+  }
+
+  @override
+  String get zapAutoSwitchOff => 'Auto-switch off';
+
+  @override
+  String zapCountdown(int seconds) {
+    return '${seconds}s';
+  }
+
+  @override
+  String zapHoldSwitching(int period) {
+    return '$period s · switching';
+  }
+
+  @override
+  String zapHoldQuickList(int period) {
+    return '$period s · list open';
+  }
+
+  @override
+  String zapHoldOneChannel(int period) {
+    return '$period s · one channel';
+  }
+
+  @override
+  String zapHoldHidden(int period) {
+    return '$period s · hidden';
+  }
 }

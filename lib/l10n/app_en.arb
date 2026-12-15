@@ -2980,5 +2980,94 @@
   "playerLiveBadge": "LIVE",
   "@playerLiveBadge": {
     "description": "Player top bar live badge."
+  },
+
+  "zapRangeChannels": "Channels",
+  "@zapRangeChannels": {
+    "description": "Default heading of the in-player channel range."
+  },
+  "zapRandomOn": "Random zapping on",
+  "@zapRandomOn": {
+    "description": "Zap banner message: random zapping enabled."
+  },
+  "zapRandomOff": "Random zapping off",
+  "@zapRandomOff": {
+    "description": "Zap banner message: random zapping disabled."
+  },
+  "zapAutoSwitchEvery": "Auto-switch every {seconds}s",
+  "@zapAutoSwitchEvery": {
+    "description": "Zap banner message: auto-switch pace changed.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "zapNoChannelsIn": "No channels in {category}",
+  "@zapNoChannelsIn": {
+    "description": "Zap banner message: chosen category has no channels.",
+    "placeholders": {
+      "category": { "type": "String" }
+    }
+  },
+  "zapNoCategories": "No categories",
+  "@zapNoCategories": {
+    "description": "Quick list empty state: categories."
+  },
+  "zapNoGuideForToday": "No guide for today",
+  "@zapNoGuideForToday": {
+    "description": "Quick list empty state: schedule."
+  },
+  "zapOnNow": "ON NOW",
+  "@zapOnNow": {
+    "description": "Quick list programme badge: airing now."
+  },
+  "zapCatchup": "CATCH-UP",
+  "@zapCatchup": {
+    "description": "Quick list programme badge: available via catch-up."
+  },
+  "zapAutoSwitchOn": "Auto-switch on · {seconds}s",
+  "@zapAutoSwitchOn": {
+    "description": "Zap banner message: auto-switch enabled.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "zapAutoSwitchOff": "Auto-switch off",
+  "@zapAutoSwitchOff": {
+    "description": "Zap banner message: auto-switch disabled."
+  },
+  "zapCountdown": "{seconds}s",
+  "@zapCountdown": {
+    "description": "Auto-switch chip: remaining seconds.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "zapHoldSwitching": "{period} s · switching",
+  "@zapHoldSwitching": {
+    "description": "Auto-switch chip: held while switching channels.",
+    "placeholders": {
+      "period": { "type": "int" }
+    }
+  },
+  "zapHoldQuickList": "{period} s · list open",
+  "@zapHoldQuickList": {
+    "description": "Auto-switch chip: held while the quick list is open.",
+    "placeholders": {
+      "period": { "type": "int" }
+    }
+  },
+  "zapHoldOneChannel": "{period} s · one channel",
+  "@zapHoldOneChannel": {
+    "description": "Auto-switch chip: held because there is only one channel.",
+    "placeholders": {
+      "period": { "type": "int" }
+    }
+  },
+  "zapHoldHidden": "{period} s · hidden",
+  "@zapHoldHidden": {
+    "description": "Auto-switch chip: held because the app is hidden in the tray.",
+    "placeholders": {
+      "period": { "type": "int" }
+    }
   }
 }

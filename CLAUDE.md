@@ -186,7 +186,13 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   and live-EPG programme lines, quick-list empty label, reconnect chip, playback-error buttons
   and the LIVE badge; `playerClockLabel`'s hand-rolled English fallback is kept (the OS regional
   format is used whenever available). `SourceErrorView`'s retry button uses `commonTryAgain`.
-  The widget tests that pump these screens/dialogs
+  Live zap controller (`live_zap_controller.dart`, `auto_switch.dart`): takes an optional
+  `AppLocalizations` (`l10n:`); when null (unit tests) the English defaults stay, when provided the
+  banner messages (`zapRandom*`, `zapAutoSwitch*`, `zapNoChannelsIn`), quick-list empty labels
+  (`zapNoCategories`, `zapNoGuideForToday`), `ON NOW`/`CATCH-UP` badges, the default `Channels`
+  range label and the auto-switch chip (`autoSwitchChipLabel` takes `l10n:`) follow the locale;
+  `channel_list_screen` passes `_l10n` to the controller and `player_screen` passes it to the
+  chip. The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization

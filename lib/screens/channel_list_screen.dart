@@ -2798,6 +2798,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         initialIndex: range.index,
         rangeCategoryId: range.categoryId,
         rangeLabel: range.label,
+        l10n: _l10n,
         recall: _zapRecall,
         catalog: _ChannelListZapCatalog(this),
         random: random,

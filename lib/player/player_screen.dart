@@ -18,6 +18,7 @@ import 'buffer_preset.dart';
 import '../data/net.dart';
 import '../data/proxy_config.dart';
 import '../data/stream_kind.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../widgets/channel_number_chip.dart';
 import 'channel_number_entry.dart';
@@ -1582,7 +1583,10 @@ class _PlayerScreenState extends State<PlayerScreen>
       // countdown could not travel in it. The chip is drawn in a layer that
       // does not hide, so the mode stays answerable with the chrome gone.
       autoSwitchLabel: zap.autoSwitch.enabled
-          ? autoSwitchChipLabel(zap.autoSwitch)
+          ? autoSwitchChipLabel(
+              zap.autoSwitch,
+              l10n: AppLocalizations.of(context),
+            )
           : null,
       random: zap.random,
     );

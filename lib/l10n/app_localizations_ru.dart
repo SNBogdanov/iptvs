@@ -2324,4 +2324,68 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get playerLiveBadge => 'ЭФИР';
+
+  @override
+  String get zapRangeChannels => 'Каналы';
+
+  @override
+  String get zapRandomOn => 'Случайное переключение вкл';
+
+  @override
+  String get zapRandomOff => 'Случайное переключение выкл';
+
+  @override
+  String zapAutoSwitchEvery(int seconds) {
+    return 'Автопереключение каждые $seconds с';
+  }
+
+  @override
+  String zapNoChannelsIn(String category) {
+    return 'Нет каналов в «$category»';
+  }
+
+  @override
+  String get zapNoCategories => 'Нет категорий';
+
+  @override
+  String get zapNoGuideForToday => 'Нет телегида на сегодня';
+
+  @override
+  String get zapOnNow => 'В ЭФИРЕ';
+
+  @override
+  String get zapCatchup => 'АРХИВ';
+
+  @override
+  String zapAutoSwitchOn(int seconds) {
+    return 'Автопереключение вкл · $seconds с';
+  }
+
+  @override
+  String get zapAutoSwitchOff => 'Автопереключение выкл';
+
+  @override
+  String zapCountdown(int seconds) {
+    return '$seconds с';
+  }
+
+  @override
+  String zapHoldSwitching(int period) {
+    return '$period с · переключение';
+  }
+
+  @override
+  String zapHoldQuickList(int period) {
+    return '$period с · список открыт';
+  }
+
+  @override
+  String zapHoldOneChannel(int period) {
+    return '$period с · один канал';
+  }
+
+  @override
+  String zapHoldHidden(int period) {
+    return '$period с · скрыто';
+  }
 }

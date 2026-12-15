@@ -18,6 +18,7 @@ import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../sources/source_config.dart';
 import 'buffer_preset.dart';
@@ -214,7 +215,8 @@ class LiveZapController extends ChangeNotifier {
     required int initialIndex,
     required this.catalog,
     String rangeCategoryId = '',
-    String rangeLabel = 'Channels',
+    String? rangeLabel,
+    this.l10n,
     ZapRecall? recall,
     this.settleDelay = kZapSettleDelay,
     this.digitCommitDelay = kDigitEntryCommitDelay,
@@ -237,9 +239,9 @@ class LiveZapController extends ChangeNotifier {
        _playingRange = (
          entries: entries,
          categoryId: rangeCategoryId,
-         label: rangeLabel,
+         label: rangeLabel ?? l10n?.zapRangeChannels ?? 'Channels',
        ),
-       _rangeCatLabel = rangeLabel {
+       _rangeCatLabel = rangeLabel ?? l10n?.zapRangeChannels ?? 'Channels' {
     // The window can hide to the tray while a live session is up, pausing
     // playback and silencing every input; the countdown must stand down with
     // it (see `_syncAutoSwitch`'s `silenced`). Process-wide notifiers, so the
@@ -262,6 +264,10 @@ class LiveZapController extends ChangeNotifier {
 
   final ZapCatalog catalog;
   final Duration settleDelay;
+
+  /// Localized banner/quick-list strings; null keeps the English defaults
+  /// (used by unit tests that construct the controller directly).
+  final AppLocalizations? l10n;
 
   /// Idle time before a typed channel number commits itself.
   ///
@@ -526,7 +532,8 @@ class LiveZapController extends ChangeNotifier {
       // surfaces would otherwise each round the remaining time its own way and
       // disagree by a second. Absent when the mode is off, so a surface that
       // has never heard of the mode reads an absent key as "nothing to draw".
-      if (autoSwitch.enabled) 'autoSwitch': autoSwitchChipLabel(autoSwitch),
+      if (autoSwitch.enabled)
+      'autoSwitch': autoSwitchChipLabel(autoSwitch, l10n: l10n),
       // Printed, never derived: the shuffle marker beside the countdown chip,
       // so a surface that has never heard of random zapping reads an absent key
       // as "no marker".
@@ -775,7 +782,11 @@ class LiveZapController extends ChangeNotifier {
     // fresh bag (forged on the first pick), disabling throws the progress away
     // so the next enable starts from the full range again.
     _randomBag = null;
-    _showMessage(random ? 'Random zapping on' : 'Random zapping off');
+    _showMessage(
+      random
+          ? (l10n?.zapRandomOn ?? 'Random zapping on')
+          : (l10n?.zapRandomOff ?? 'Random zapping off'),
+    );
     onRandomChanged?.call(random);
     _notify();
     return random;
@@ -830,7 +841,12 @@ class LiveZapController extends ChangeNotifier {
     // a choice the store already holds.
     _dwellBySource[_playingEntry.sourceId] = dwell;
     autoSwitch.adoptDwell(dwell);
-    if (changed) _showMessage('Auto-switch every ${dwell.seconds}s');
+    if (changed) {
+      _showMessage(
+        l10n?.zapAutoSwitchEvery(dwell.seconds) ??
+            'Auto-switch every ${dwell.seconds}s',
+      );
+    }
     _notify();
     try {
       await catalog.persistDwell(_playingEntry, dwell);
@@ -1228,7 +1244,10 @@ class LiveZapController extends ChangeNotifier {
     if (_disposed || generation != _listGeneration) return;
     _listLoading = false;
     if (rows.isEmpty) {
-      _showMessage('No channels in ${category.title}');
+      _showMessage(
+        l10n?.zapNoChannelsIn(category.title) ??
+            'No channels in ${category.title}',
+      );
       return;
     }
     _entries = rows;
@@ -1265,7 +1284,9 @@ class LiveZapController extends ChangeNotifier {
     if (_disposed || generation != _listGeneration) return;
     _categories = rows;
     _listLoading = false;
-    _listEmptyLabel = rows.isEmpty ? 'No categories' : null;
+    _listEmptyLabel = rows.isEmpty
+        ? (l10n?.zapNoCategories ?? 'No categories')
+        : null;
     final current = rows.indexWhere((row) => row.id == _rangeCatId);
     _categoryCursor = current < 0 ? 0 : current;
     _notify();
@@ -1290,7 +1311,9 @@ class LiveZapController extends ChangeNotifier {
     if (_disposed || generation != _listGeneration) return;
     _schedule = rows;
     _listLoading = false;
-    _listEmptyLabel = rows.isEmpty ? 'No guide for today' : null;
+    _listEmptyLabel = rows.isEmpty
+        ? (l10n?.zapNoGuideForToday ?? 'No guide for today')
+        : null;
     // Opens on what is airing now — the row the user is looking at the video
     // of — falling back to the first of the day.
     final now = DateTime.now();
@@ -1405,9 +1428,9 @@ class LiveZapController extends ChangeNotifier {
           kind: ZapQuickListRowKind.programme,
           secondary: zapTimeRangeLabel(programme.start, programme.stop),
           badge: live
-              ? 'ON NOW'
+              ? (l10n?.zapOnNow ?? 'ON NOW')
               : archive
-              ? 'CATCH-UP'
+              ? (l10n?.zapCatchup ?? 'CATCH-UP')
               : null,
           selected: selected,
           archive: archive,
@@ -1515,7 +1538,11 @@ class LiveZapController extends ChangeNotifier {
     if (_disposed) return false;
     final on = autoSwitch.toggle();
     final period = autoSwitch.period.seconds;
-    _showMessage(on ? 'Auto-switch on · ${period}s' : 'Auto-switch off');
+    _showMessage(
+      on
+          ? (l10n?.zapAutoSwitchOn(period) ?? 'Auto-switch on · ${period}s')
+          : (l10n?.zapAutoSwitchOff ?? 'Auto-switch off'),
+    );
     _syncAutoSwitch();
     return on;
   }

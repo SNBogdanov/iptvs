@@ -690,5 +690,22 @@
   "playerReconnecting": "Переподключение…",
   "playerErrorIgnore": "Пропустить",
   "playerErrorRetry": "Повторить",
-  "playerLiveBadge": "ЭФИР"
+  "playerLiveBadge": "ЭФИР",
+
+  "zapRangeChannels": "Каналы",
+  "zapRandomOn": "Случайное переключение вкл",
+  "zapRandomOff": "Случайное переключение выкл",
+  "zapAutoSwitchEvery": "Автопереключение каждые {seconds} с",
+  "zapNoChannelsIn": "Нет каналов в «{category}»",
+  "zapNoCategories": "Нет категорий",
+  "zapNoGuideForToday": "Нет телегида на сегодня",
+  "zapOnNow": "В ЭФИРЕ",
+  "zapCatchup": "АРХИВ",
+  "zapAutoSwitchOn": "Автопереключение вкл · {seconds} с",
+  "zapAutoSwitchOff": "Автопереключение выкл",
+  "zapCountdown": "{seconds} с",
+  "zapHoldSwitching": "{period} с · переключение",
+  "zapHoldQuickList": "{period} с · список открыт",
+  "zapHoldOneChannel": "{period} с · один канал",
+  "zapHoldHidden": "{period} с · скрыто"
 }

@@ -2,6 +2,7 @@
 
 import 'package:flutter/foundation.dart';
 
+import '../l10n/app_localizations.dart';
 import 'channel_dwell.dart';
 
 /// How often the countdown repaints while the mode is on.
@@ -285,17 +286,23 @@ class AutoSwitch extends ChangeNotifier {
 /// Empty when there is nothing to draw: an off mode draws **nothing** rather
 /// than an "off" chip, because a permanent control that is only ever reporting
 /// absence is clutter. What it must never do is go blank while the mode is on.
-String autoSwitchChipLabel(AutoSwitch auto) {
+String autoSwitchChipLabel(AutoSwitch auto, {AppLocalizations? l10n}) {
   if (!auto.enabled) return '';
   final period = auto.period.seconds;
   return switch (auto.hold) {
-    AutoSwitchHold.none => '${auto.remaining.inSeconds.clamp(1, period)}s',
+    AutoSwitchHold.none =>
+      l10n?.zapCountdown(auto.remaining.inSeconds.clamp(1, period)) ??
+          '${auto.remaining.inSeconds.clamp(1, period)}s',
     // Held: show the full period it will wait once released, and say why, so a
     // frozen countdown is distinguishable from a hung one.
-    AutoSwitchHold.settling => '$period s · switching',
-    AutoSwitchHold.quickList => '$period s · list open',
-    AutoSwitchHold.nothingToSwitch => '$period s · one channel',
-    AutoSwitchHold.silenced => '$period s · hidden',
+    AutoSwitchHold.settling =>
+      l10n?.zapHoldSwitching(period) ?? '$period s · switching',
+    AutoSwitchHold.quickList =>
+      l10n?.zapHoldQuickList(period) ?? '$period s · list open',
+    AutoSwitchHold.nothingToSwitch =>
+      l10n?.zapHoldOneChannel(period) ?? '$period s · one channel',
+    AutoSwitchHold.silenced =>
+      l10n?.zapHoldHidden(period) ?? '$period s · hidden',
     AutoSwitchHold.off => '',
   };
 }
