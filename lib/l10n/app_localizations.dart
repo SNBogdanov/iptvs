@@ -2924,6 +2924,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Use demo streams'**
   String get homeUseDemo;
+
+  /// Content tab label: live TV.
+  ///
+  /// In en, this message translates to:
+  /// **'Live'**
+  String get contentTabLive;
+
+  /// Content tab label: movies.
+  ///
+  /// In en, this message translates to:
+  /// **'Movies'**
+  String get contentTabMovies;
+
+  /// Content tab label: series.
+  ///
+  /// In en, this message translates to:
+  /// **'Series'**
+  String get contentTabSeries;
+
+  /// Category dropdown / picker: no category filter.
+  ///
+  /// In en, this message translates to:
+  /// **'All categories'**
+  String get categoriesAll;
+
+  /// Category picker: favorites view.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorites'**
+  String get categoriesFavorites;
+
+  /// Category picker: all channels view.
+  ///
+  /// In en, this message translates to:
+  /// **'All channels'**
+  String get categoriesAllChannels;
+
+  /// Title of the multi-category picker dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Categories'**
+  String get categoriesTitle;
+
+  /// Hint at the bottom of the multi-category picker dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Tap to switch. Hold a category to add several.'**
+  String get categoriesMultiHint;
+
+  /// Multi-category picker dialog: apply a multi-category selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Apply'**
+  String get categoriesApply;
+
+  /// Multi-category picker summary when several categories are selected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{{count} category} other{{count} categories}}'**
+  String categoriesCount(int count);
+
+  /// Media sort mode: release date descending.
+  ///
+  /// In en, this message translates to:
+  /// **'Newest first'**
+  String get sortNewestFirst;
+
+  /// Media sort mode: release date ascending.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest first'**
+  String get sortOldestFirst;
+
+  /// Media sort mode: title ascending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name A-Z'**
+  String get sortNameAZ;
+
+  /// Media sort mode: title descending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name Z-A'**
+  String get sortNameZA;
+
+  /// Media sort mode: provider order.
+  ///
+  /// In en, this message translates to:
+  /// **'As provided'**
+  String get sortAsProvided;
 }
 
 class _AppLocalizationsDelegate

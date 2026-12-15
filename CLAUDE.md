@@ -161,8 +161,11 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   Diagnostics (`diagnostics_screen.dart`, incl. cache stats and the debug resource counters).
   EPG grid (`epg_grid_screen.dart`: app bar, jump-to-now, empty state, detail bar, programme
   dialog, cell semantics via `epgCellSemantics` — English format unchanged) and the first-run
-  empty state in `home_shell.dart` (reuses `appTitle`/`helpTitle`). The widget tests that pump
-  these screens/dialogs
+  empty state in `home_shell.dart` (reuses `appTitle`/`helpTitle`). Channel-list chrome
+  (`channel_list_chrome.dart`): content tabs (`Live`/`Movies`/`Series`), category dropdowns and
+  the multi-category sheet (`categories*`), and the media sort dropdown (the `MediaSort` labels
+  are mapped in `_sortLabel` — enum `.label` stays English for logic/tests). The widget tests
+  that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/channel_list_chrome.dart';
 import 'package:iptvs/sources/source.dart';
 
@@ -23,6 +24,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: ChannelCategoryMultiPicker(
             categories: categories,

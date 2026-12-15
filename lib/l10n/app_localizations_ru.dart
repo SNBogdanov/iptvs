@@ -1667,4 +1667,60 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get homeUseDemo => 'Демо-потоки';
+
+  @override
+  String get contentTabLive => 'ТВ';
+
+  @override
+  String get contentTabMovies => 'Фильмы';
+
+  @override
+  String get contentTabSeries => 'Сериалы';
+
+  @override
+  String get categoriesAll => 'Все категории';
+
+  @override
+  String get categoriesFavorites => 'Избранное';
+
+  @override
+  String get categoriesAllChannels => 'Все каналы';
+
+  @override
+  String get categoriesTitle => 'Категории';
+
+  @override
+  String get categoriesMultiHint =>
+      'Нажмите, чтобы выбрать. Удерживайте категорию, чтобы добавить несколько.';
+
+  @override
+  String get categoriesApply => 'Применить';
+
+  @override
+  String categoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count категории',
+      many: '$count категорий',
+      few: '$count категории',
+      one: '$count категория',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortNewestFirst => 'Сначала новые';
+
+  @override
+  String get sortOldestFirst => 'Сначала старые';
+
+  @override
+  String get sortNameAZ => 'Название А–Я';
+
+  @override
+  String get sortNameZA => 'Название Я–А';
+
+  @override
+  String get sortAsProvided => 'Как у провайдера';
 }

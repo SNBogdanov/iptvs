@@ -31,6 +31,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'package:iptvs/data/app_database.dart';
@@ -134,6 +135,8 @@ void main() {
     final repo = LibraryRepository(source: source, db: db);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: ChannelListScreen(
           repo: repo,
           config: sourceConfig ?? config,
@@ -165,6 +168,8 @@ void main() {
     final repo = LibraryRepository(source: source, db: db);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: ChannelListScreen(
           repo: repo,
           config: config,
@@ -1002,6 +1007,8 @@ void main() {
     final firstRepo = LibraryRepository(source: DemoSource(), db: db);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: ChannelListScreen(repo: firstRepo, config: config, store: store),
       ),
     );
@@ -1025,6 +1032,8 @@ void main() {
     final replacementRepo = LibraryRepository(source: _ManySource(), db: db);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: ChannelListScreen(
           repo: replacementRepo,
           config: config,

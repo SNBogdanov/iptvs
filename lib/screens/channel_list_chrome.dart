@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show KeyEvent, KeyRepeatEvent;
 
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../theme.dart';
 import '../widgets/tv_text_field.dart';
@@ -38,14 +39,16 @@ class ChannelContentTabs extends StatelessWidget {
     ContentKind.series: Icons.tv_outlined,
   };
 
-  static const _labels = {
-    ContentKind.live: 'Live',
-    ContentKind.movie: 'Movies',
-    ContentKind.series: 'Series',
+  String _label(AppLocalizations l10n, ContentKind kind) => switch (kind) {
+    ContentKind.live => l10n.contentTabLive,
+    ContentKind.movie => l10n.contentTabMovies,
+    ContentKind.series => l10n.contentTabSeries,
+    _ => kind.name,
   };
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FocusTraversalGroup(
       child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
@@ -56,7 +59,7 @@ class ChannelContentTabs extends StatelessWidget {
               if (kind != kinds.first) const SizedBox(width: 8),
               _TabChip(
                 icon: _icons[kind] ?? Icons.live_tv_rounded,
-                label: _labels[kind] ?? kind.name,
+                label: _label(l10n, kind),
                 selected: value == kind,
                 focusNode: focusNodes[kind],
                 onTap: () => onChanged(kind),
@@ -368,6 +371,7 @@ class ChannelCategoryDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // The selected id is restored before the categories arrive, and a provider
     // may also drop a category between sessions. `DropdownButton` asserts when
     // its value has no matching item (the transient red error screen), so a
@@ -385,14 +389,14 @@ class ChannelCategoryDropdown extends StatelessWidget {
         dropdownColor: AppColors.panelHi,
         borderRadius: BorderRadius.circular(AppRadius.control),
         icon: const Icon(Icons.expand_more, color: AppColors.textLo),
-        hint: const Text(
-          'All categories',
-          style: TextStyle(color: AppColors.textLo),
+        hint: Text(
+          l10n.categoriesAll,
+          style: const TextStyle(color: AppColors.textLo),
         ),
         items: [
-          const DropdownMenuItem<String?>(
+          DropdownMenuItem<String?>(
             value: null,
-            child: Text('All categories'),
+            child: Text(l10n.categoriesAll),
           ),
           ...categories.map(
             (category) => DropdownMenuItem<String?>(
@@ -446,30 +450,31 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
     required this.onApply,
   });
 
-  String _titleFor(String id) {
+  String _titleFor(AppLocalizations l10n, String id) {
     for (final category in categories) {
       if (category.id == id) return category.title;
     }
-    return 'All categories';
+    return l10n.categoriesAll;
   }
 
-  String get _summary {
+  String _summary(AppLocalizations l10n) {
     if (selectedCategoryId != null) {
       return selectedCategoryId == favoritesCategoryId
-          ? 'Favorites'
-          : _titleFor(selectedCategoryId!);
+          ? l10n.categoriesFavorites
+          : _titleFor(l10n, selectedCategoryId!);
     }
     if (selectedCategoryIds.length >= 2) {
-      return '${selectedCategoryIds.length} categories';
+      return l10n.categoriesCount(selectedCategoryIds.length);
     }
     if (selectedCategoryIds.length == 1) {
-      return _titleFor(selectedCategoryIds.single);
+      return _titleFor(l10n, selectedCategoryIds.single);
     }
-    return 'All categories';
+    return l10n.categoriesAll;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return _DropdownFrame(
       builder: (focusNode) => InkWell(
         focusNode: focusNode,
@@ -481,7 +486,7 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  _summary,
+                  _summary(l10n),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(color: AppColors.textHi),
@@ -496,6 +501,7 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
   }
 
   Future<void> _open(BuildContext context) async {
+    final l10n = AppLocalizations.of(context);
     // State lives **outside** the `StatefulBuilder` closure: the builder re-runs
     // on every interaction, so a set created inside it would forget the toggle
     // and rebuild the checkmarks from the original selection.
@@ -591,7 +597,7 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
 
           return AlertDialog(
             backgroundColor: AppColors.panelHi,
-            title: const Text('Categories'),
+            title: Text(l10n.categoriesTitle),
             content: SizedBox(
               width: 380,
               child: SingleChildScrollView(
@@ -599,17 +605,20 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    row(null, 'All channels'),
+                    row(null, l10n.categoriesAllChannels),
                     if (categories.any((c) => c.id == favoritesCategoryId))
-                      row(favoritesCategoryId, 'Favorites'),
+                      row(favoritesCategoryId, l10n.categoriesFavorites),
                     for (final category in categories)
                       if (category.id != favoritesCategoryId)
                         row(category.id, category.title),
-                    const Padding(
-                      padding: EdgeInsets.only(top: 10),
+                    Padding(
+                      padding: const EdgeInsets.only(top: 10),
                       child: Text(
-                        'Tap to switch. Hold a category to add several.',
-                        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                        l10n.categoriesMultiHint,
+                        style: const TextStyle(
+                          color: AppColors.textLo,
+                          fontSize: 12,
+                        ),
                       ),
                     ),
                   ],
@@ -619,13 +628,13 @@ class ChannelCategoryMultiPicker extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(context),
-                child: const Text('Cancel'),
+                child: Text(l10n.commonCancel),
               ),
               // Only meaningful after a long press built a union; a tap has
               // already applied and closed the sheet.
               FilledButton(
                 onPressed: () => Navigator.pop(context, (picked, exclusive)),
-                child: const Text('Apply'),
+                child: Text(l10n.categoriesApply),
               ),
             ],
           );
@@ -651,6 +660,7 @@ class MediaCategoryDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // The selected id is restored before the categories arrive, and a provider
     // may also drop a category between sessions. `DropdownButton` asserts when
     // its value has no matching item (the transient red error screen), so a
@@ -668,14 +678,14 @@ class MediaCategoryDropdown extends StatelessWidget {
         dropdownColor: AppColors.panelHi,
         borderRadius: BorderRadius.circular(AppRadius.control),
         icon: const Icon(Icons.expand_more, color: AppColors.textLo),
-        hint: const Text(
-          'All categories',
-          style: TextStyle(color: AppColors.textLo),
+        hint: Text(
+          l10n.categoriesAll,
+          style: const TextStyle(color: AppColors.textLo),
         ),
         items: [
-          const DropdownMenuItem<String?>(
+          DropdownMenuItem<String?>(
             value: null,
-            child: Text('All categories'),
+            child: Text(l10n.categoriesAll),
           ),
           ...categories.map(
             (category) => DropdownMenuItem<String?>(
@@ -710,8 +720,18 @@ class MediaSortDropdown extends StatelessWidget {
     required this.onChanged,
   });
 
+  static String _sortLabel(AppLocalizations l10n, MediaSort mode) =>
+      switch (mode) {
+        MediaSort.releaseDateDesc => l10n.sortNewestFirst,
+        MediaSort.releaseDateAsc => l10n.sortOldestFirst,
+        MediaSort.titleAsc => l10n.sortNameAZ,
+        MediaSort.titleDesc => l10n.sortNameZA,
+        MediaSort.providerOrder => l10n.sortAsProvided,
+      };
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return _DropdownFrame(
       // Narrower than the category picker: the longest label is "Oldest first".
       maxWidth: 150,
@@ -729,7 +749,7 @@ class MediaSortDropdown extends StatelessWidget {
             DropdownMenuItem<MediaSort>(
               value: mode,
               child: Text(
-                mode.label,
+                _sortLabel(l10n, mode),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),

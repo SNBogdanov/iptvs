@@ -23,6 +23,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/app_settings_store.dart';
 import 'package:iptvs/data/last_channel_store.dart';
@@ -148,6 +149,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
           home: ChannelListScreen(
             repo: LibraryRepository(source: _GroupsSource(), db: db),
             config: config(),

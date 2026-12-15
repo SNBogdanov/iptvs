@@ -2090,5 +2090,69 @@
   "homeUseDemo": "Use demo streams",
   "@homeUseDemo": {
     "description": "First-run empty state button: enable the demo source."
+  },
+
+  "contentTabLive": "Live",
+  "@contentTabLive": {
+    "description": "Content tab label: live TV."
+  },
+  "contentTabMovies": "Movies",
+  "@contentTabMovies": {
+    "description": "Content tab label: movies."
+  },
+  "contentTabSeries": "Series",
+  "@contentTabSeries": {
+    "description": "Content tab label: series."
+  },
+  "categoriesAll": "All categories",
+  "@categoriesAll": {
+    "description": "Category dropdown / picker: no category filter."
+  },
+  "categoriesFavorites": "Favorites",
+  "@categoriesFavorites": {
+    "description": "Category picker: favorites view."
+  },
+  "categoriesAllChannels": "All channels",
+  "@categoriesAllChannels": {
+    "description": "Category picker: all channels view."
+  },
+  "categoriesTitle": "Categories",
+  "@categoriesTitle": {
+    "description": "Title of the multi-category picker dialog."
+  },
+  "categoriesMultiHint": "Tap to switch. Hold a category to add several.",
+  "@categoriesMultiHint": {
+    "description": "Hint at the bottom of the multi-category picker dialog."
+  },
+  "categoriesApply": "Apply",
+  "@categoriesApply": {
+    "description": "Multi-category picker dialog: apply a multi-category selection."
+  },
+  "categoriesCount": "{count, plural, =1{{count} category} other{{count} categories}}",
+  "@categoriesCount": {
+    "description": "Multi-category picker summary when several categories are selected.",
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "sortNewestFirst": "Newest first",
+  "@sortNewestFirst": {
+    "description": "Media sort mode: release date descending."
+  },
+  "sortOldestFirst": "Oldest first",
+  "@sortOldestFirst": {
+    "description": "Media sort mode: release date ascending."
+  },
+  "sortNameAZ": "Name A-Z",
+  "@sortNameAZ": {
+    "description": "Media sort mode: title ascending."
+  },
+  "sortNameZA": "Name Z-A",
+  "@sortNameZA": {
+    "description": "Media sort mode: title descending."
+  },
+  "sortAsProvided": "As provided",
+  "@sortAsProvided": {
+    "description": "Media sort mode: provider order."
   }
 }

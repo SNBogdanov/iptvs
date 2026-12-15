@@ -507,5 +507,21 @@
   "homeNoSourceTitle": "Источник не настроен",
   "homeNoSourceBody": "Подключите свой IPTV-провайдер — портал Stalker, аккаунт Xtream или плейлист M3U. Для демо-режима аккаунт не нужен.",
   "homeAddSource": "Добавить источник",
-  "homeUseDemo": "Демо-потоки"
+  "homeUseDemo": "Демо-потоки",
+
+  "contentTabLive": "ТВ",
+  "contentTabMovies": "Фильмы",
+  "contentTabSeries": "Сериалы",
+  "categoriesAll": "Все категории",
+  "categoriesFavorites": "Избранное",
+  "categoriesAllChannels": "Все каналы",
+  "categoriesTitle": "Категории",
+  "categoriesMultiHint": "Нажмите, чтобы выбрать. Удерживайте категорию, чтобы добавить несколько.",
+  "categoriesApply": "Применить",
+  "categoriesCount": "{count, plural, one{{count} категория} few{{count} категории} many{{count} категорий} other{{count} категории}}",
+  "sortNewestFirst": "Сначала новые",
+  "sortOldestFirst": "Сначала старые",
+  "sortNameAZ": "Название А–Я",
+  "sortNameZA": "Название Я–А",
+  "sortAsProvided": "Как у провайдера"
 }

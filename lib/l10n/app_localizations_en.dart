@@ -1665,4 +1665,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get homeUseDemo => 'Use demo streams';
+
+  @override
+  String get contentTabLive => 'Live';
+
+  @override
+  String get contentTabMovies => 'Movies';
+
+  @override
+  String get contentTabSeries => 'Series';
+
+  @override
+  String get categoriesAll => 'All categories';
+
+  @override
+  String get categoriesFavorites => 'Favorites';
+
+  @override
+  String get categoriesAllChannels => 'All channels';
+
+  @override
+  String get categoriesTitle => 'Categories';
+
+  @override
+  String get categoriesMultiHint =>
+      'Tap to switch. Hold a category to add several.';
+
+  @override
+  String get categoriesApply => 'Apply';
+
+  @override
+  String categoriesCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count categories',
+      one: '$count category',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get sortNewestFirst => 'Newest first';
+
+  @override
+  String get sortOldestFirst => 'Oldest first';
+
+  @override
+  String get sortNameAZ => 'Name A-Z';
+
+  @override
+  String get sortNameZA => 'Name Z-A';
+
+  @override
+  String get sortAsProvided => 'As provided';
 }

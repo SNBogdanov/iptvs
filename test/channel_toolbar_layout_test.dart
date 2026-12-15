@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'package:iptvs/screens/channel_list_chrome.dart';
 
@@ -19,6 +20,8 @@ void main() {
     final controller = TextEditingController();
     addTearDown(controller.dispose);
     return MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
       home: Scaffold(
         body: ChannelToolbar(
           searchController: controller,

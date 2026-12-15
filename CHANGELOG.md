@@ -37,7 +37,9 @@ each release's notes also appear on GitHub Releases. New work lands under
   `friendlyCloudError(..., l10n: ...)`), the authorise-another-device screen
   (`connect_device_screen.dart`), Diagnostics (`diagnostics_screen.dart`), the EPG grid
   (`epg_grid_screen.dart` — app bar, jump-to-now, no-guide detail bar, programme details dialog,
-  cell semantics) and the first-run empty state in `home_shell.dart`; plus every update
+  cell semantics), the first-run empty state in `home_shell.dart`, and the channel-list chrome
+  (`channel_list_chrome.dart` — content tabs, category dropdowns, the multi-category sheet and
+  the media sort dropdown); plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
