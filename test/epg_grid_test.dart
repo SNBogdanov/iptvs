@@ -24,6 +24,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/library_repository.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/epg_grid_screen.dart';
 import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/theme.dart';
@@ -143,6 +144,8 @@ void main() {
     final repo = LibraryRepository(source: _FakeSource(), db: db);
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         // The real text-button styling (the dialog Close focus ring) without
         // Keep this focused on dialog layout rather than the full app theme.
         theme: ThemeData.dark(
@@ -565,6 +568,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         theme: ThemeData.dark(
           useMaterial3: true,
         ).copyWith(textButtonTheme: AppTheme.textButtonTheme),

@@ -159,11 +159,14 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   `AppLocalizations` (`l10n:`) for the generic/permission/E2EE messages (tests calling it without
   `l10n` keep the English literals). Authorise-device screen (`connect_device_screen.dart`) and
   Diagnostics (`diagnostics_screen.dart`, incl. cache stats and the debug resource counters).
-  The widget tests that pump these screens/dialogs
+  EPG grid (`epg_grid_screen.dart`: app bar, jump-to-now, empty state, detail bar, programme
+  dialog, cell semantics via `epgCellSemantics` — English format unchanged) and the first-run
+  empty state in `home_shell.dart` (reuses `appTitle`/`helpTitle`). The widget tests that pump
+  these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
-  `update_dialog_test`, `route_autofocus_test`) install the localization delegates in their
-  `MaterialApp`.
+  `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization
+  delegates in their `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

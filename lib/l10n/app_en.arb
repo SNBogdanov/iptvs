@@ -2030,5 +2030,65 @@
   "diagnosticsNoCounters": "No counters reported",
   "@diagnosticsNoCounters": {
     "description": "Resource counters empty state."
+  },
+
+  "commonClose": "Close",
+  "@commonClose": {
+    "description": "Generic close button."
+  },
+  "epgTitle": "TV guide",
+  "@epgTitle": {
+    "description": "App-bar title of the EPG grid screen."
+  },
+  "epgJumpToNow": "Jump to now",
+  "@epgJumpToNow": {
+    "description": "Tooltip of the EPG grid action that jumps to the current time."
+  },
+  "epgNoChannels": "No channels",
+  "@epgNoChannels": {
+    "description": "EPG grid empty state: no channels to list."
+  },
+  "epgNoGuideData": "{channel} · no guide data · OK to watch",
+  "@epgNoGuideData": {
+    "description": "EPG grid detail bar for a channel row without guide data.",
+    "placeholders": {
+      "channel": { "type": "String" }
+    }
+  },
+  "epgWatchCatchup": "Watch catch-up",
+  "@epgWatchCatchup": {
+    "description": "Programme details dialog action: play a past programme via catch-up."
+  },
+  "epgPlayLive": "Play live",
+  "@epgPlayLive": {
+    "description": "Programme details dialog action: play the channel live."
+  },
+  "epgCellSemantics": "{title}, {channel}, {start} to {stop}, {position} of {total}",
+  "@epgCellSemantics": {
+    "description": "Accessibility label of an EPG programme cell.",
+    "placeholders": {
+      "title": { "type": "String" },
+      "channel": { "type": "String" },
+      "start": { "type": "String" },
+      "stop": { "type": "String" },
+      "position": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "homeNoSourceTitle": "No source configured",
+  "@homeNoSourceTitle": {
+    "description": "First-run empty state heading when no source is configured."
+  },
+  "homeNoSourceBody": "Bring your own IPTV provider — a Stalker portal, an Xtream account, or an M3U playlist. No account is needed to try the Demo.",
+  "@homeNoSourceBody": {
+    "description": "First-run empty state body explaining how to add a source."
+  },
+  "homeAddSource": "Add a source",
+  "@homeAddSource": {
+    "description": "First-run empty state button: open the Sources screen."
+  },
+  "homeUseDemo": "Use demo streams",
+  "@homeUseDemo": {
+    "description": "First-run empty state button: enable the demo source."
   }
 }

@@ -2845,6 +2845,85 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'No counters reported'**
   String get diagnosticsNoCounters;
+
+  /// Generic close button.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get commonClose;
+
+  /// App-bar title of the EPG grid screen.
+  ///
+  /// In en, this message translates to:
+  /// **'TV guide'**
+  String get epgTitle;
+
+  /// Tooltip of the EPG grid action that jumps to the current time.
+  ///
+  /// In en, this message translates to:
+  /// **'Jump to now'**
+  String get epgJumpToNow;
+
+  /// EPG grid empty state: no channels to list.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels'**
+  String get epgNoChannels;
+
+  /// EPG grid detail bar for a channel row without guide data.
+  ///
+  /// In en, this message translates to:
+  /// **'{channel} · no guide data · OK to watch'**
+  String epgNoGuideData(String channel);
+
+  /// Programme details dialog action: play a past programme via catch-up.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch catch-up'**
+  String get epgWatchCatchup;
+
+  /// Programme details dialog action: play the channel live.
+  ///
+  /// In en, this message translates to:
+  /// **'Play live'**
+  String get epgPlayLive;
+
+  /// Accessibility label of an EPG programme cell.
+  ///
+  /// In en, this message translates to:
+  /// **'{title}, {channel}, {start} to {stop}, {position} of {total}'**
+  String epgCellSemantics(
+    String title,
+    String channel,
+    String start,
+    String stop,
+    int position,
+    int total,
+  );
+
+  /// First-run empty state heading when no source is configured.
+  ///
+  /// In en, this message translates to:
+  /// **'No source configured'**
+  String get homeNoSourceTitle;
+
+  /// First-run empty state body explaining how to add a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Bring your own IPTV provider — a Stalker portal, an Xtream account, or an M3U playlist. No account is needed to try the Demo.'**
+  String get homeNoSourceBody;
+
+  /// First-run empty state button: open the Sources screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a source'**
+  String get homeAddSource;
+
+  /// First-run empty state button: enable the demo source.
+  ///
+  /// In en, this message translates to:
+  /// **'Use demo streams'**
+  String get homeUseDemo;
 }
 
 class _AppLocalizationsDelegate

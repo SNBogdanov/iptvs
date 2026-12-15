@@ -1617,4 +1617,52 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get diagnosticsNoCounters => 'No counters reported';
+
+  @override
+  String get commonClose => 'Close';
+
+  @override
+  String get epgTitle => 'TV guide';
+
+  @override
+  String get epgJumpToNow => 'Jump to now';
+
+  @override
+  String get epgNoChannels => 'No channels';
+
+  @override
+  String epgNoGuideData(String channel) {
+    return '$channel · no guide data · OK to watch';
+  }
+
+  @override
+  String get epgWatchCatchup => 'Watch catch-up';
+
+  @override
+  String get epgPlayLive => 'Play live';
+
+  @override
+  String epgCellSemantics(
+    String title,
+    String channel,
+    String start,
+    String stop,
+    int position,
+    int total,
+  ) {
+    return '$title, $channel, $start to $stop, $position of $total';
+  }
+
+  @override
+  String get homeNoSourceTitle => 'No source configured';
+
+  @override
+  String get homeNoSourceBody =>
+      'Bring your own IPTV provider — a Stalker portal, an Xtream account, or an M3U playlist. No account is needed to try the Demo.';
+
+  @override
+  String get homeAddSource => 'Add a source';
+
+  @override
+  String get homeUseDemo => 'Use demo streams';
 }

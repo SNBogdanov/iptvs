@@ -24,6 +24,7 @@ import '../data/tvdb_client.dart';
 import '../data/update_installer.dart';
 import '../data/update_service.dart';
 import '../data/update_store.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/m3u_upgrade.dart';
 import '../sources/source.dart';
 import '../sources/source_config.dart';
@@ -768,12 +769,13 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
 
     final repo = _repo;
     if (repo == null) {
+      final l10n = AppLocalizations.of(context);
       return Scaffold(
         appBar: AppBar(
-          title: const Text('IPTV Player'),
+          title: Text(l10n.appTitle),
           actions: [
             IconButton(
-              tooltip: 'Help & about',
+              tooltip: l10n.helpTitle,
               icon: const Icon(Icons.help_outline),
               onPressed: () => Navigator.of(
                 context,
@@ -793,29 +795,27 @@ class _HomeShellState extends State<HomeShell> with WidgetsBindingObserver {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'No source configured',
-                      style: TextStyle(fontSize: 18),
+                    Text(
+                      l10n.homeNoSourceTitle,
+                      style: const TextStyle(fontSize: 18),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Bring your own IPTV provider — a Stalker portal, an Xtream '
-                      'account, or an M3U playlist. No account is needed to try '
-                      'the Demo.',
+                    Text(
+                      l10n.homeNoSourceBody,
                       textAlign: TextAlign.center,
-                      style: TextStyle(color: AppColors.textLo),
+                      style: const TextStyle(color: AppColors.textLo),
                     ),
                     const SizedBox(height: 20),
                     FilledButton.icon(
                       autofocus: true,
                       onPressed: _manageSources,
                       icon: const Icon(Icons.add),
-                      label: const Text('Add a source'),
+                      label: Text(l10n.homeAddSource),
                     ),
                     const SizedBox(height: 8),
                     TextButton(
                       onPressed: _useDemo,
-                      child: const Text('Use demo streams'),
+                      child: Text(l10n.homeUseDemo),
                     ),
                   ],
                 ),

@@ -494,5 +494,18 @@
   "diagnosticsResourceCounters": "Счётчики ресурсов (отладка)",
   "diagnosticsRefreshCounters": "Обновить счётчики",
   "diagnosticsLoading": "Загрузка…",
-  "diagnosticsNoCounters": "Счётчики не сообщаются"
+  "diagnosticsNoCounters": "Счётчики не сообщаются",
+
+  "commonClose": "Закрыть",
+  "epgTitle": "Телегид",
+  "epgJumpToNow": "К текущему времени",
+  "epgNoChannels": "Нет каналов",
+  "epgNoGuideData": "{channel} · нет программы передач · OK — смотреть",
+  "epgWatchCatchup": "Смотреть архив",
+  "epgPlayLive": "Смотреть эфир",
+  "epgCellSemantics": "{title}, {channel}, с {start} до {stop}, {position} из {total}",
+  "homeNoSourceTitle": "Источник не настроен",
+  "homeNoSourceBody": "Подключите свой IPTV-провайдер — портал Stalker, аккаунт Xtream или плейлист M3U. Для демо-режима аккаунт не нужен.",
+  "homeAddSource": "Добавить источник",
+  "homeUseDemo": "Демо-потоки"
 }

@@ -1619,4 +1619,52 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get diagnosticsNoCounters => 'Счётчики не сообщаются';
+
+  @override
+  String get commonClose => 'Закрыть';
+
+  @override
+  String get epgTitle => 'Телегид';
+
+  @override
+  String get epgJumpToNow => 'К текущему времени';
+
+  @override
+  String get epgNoChannels => 'Нет каналов';
+
+  @override
+  String epgNoGuideData(String channel) {
+    return '$channel · нет программы передач · OK — смотреть';
+  }
+
+  @override
+  String get epgWatchCatchup => 'Смотреть архив';
+
+  @override
+  String get epgPlayLive => 'Смотреть эфир';
+
+  @override
+  String epgCellSemantics(
+    String title,
+    String channel,
+    String start,
+    String stop,
+    int position,
+    int total,
+  ) {
+    return '$title, $channel, с $start до $stop, $position из $total';
+  }
+
+  @override
+  String get homeNoSourceTitle => 'Источник не настроен';
+
+  @override
+  String get homeNoSourceBody =>
+      'Подключите свой IPTV-провайдер — портал Stalker, аккаунт Xtream или плейлист M3U. Для демо-режима аккаунт не нужен.';
+
+  @override
+  String get homeAddSource => 'Добавить источник';
+
+  @override
+  String get homeUseDemo => 'Демо-потоки';
 }

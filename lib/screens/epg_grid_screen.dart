@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../data/library_repository.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../theme.dart';
 import '../widgets/artwork_cache.dart';
@@ -565,12 +566,13 @@ class _EpgGridScreenState extends State<EpgGridScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('TV guide'),
+        title: Text(l10n.epgTitle),
         actions: [
           IconButton(
-            tooltip: 'Jump to now',
+            tooltip: l10n.epgJumpToNow,
             icon: const Icon(Icons.today_rounded),
             onPressed: _jumpToNow,
           ),
@@ -610,10 +612,12 @@ class _EpgGridScreenState extends State<EpgGridScreen>
                     const Divider(height: 1, color: AppColors.line),
                     Expanded(
                       child: widget.channels.isEmpty
-                          ? const Center(
+                          ? Center(
                               child: Text(
-                                'No channels',
-                                style: TextStyle(color: AppColors.textLo),
+                                l10n.epgNoChannels,
+                                style: const TextStyle(
+                                  color: AppColors.textLo,
+                                ),
                               ),
                             )
                           : ListView.builder(
@@ -665,10 +669,13 @@ class _EpgGridScreenState extends State<EpgGridScreen>
   /// blank bar read as "nothing is selected" rather than "there is nothing to
   /// say about this channel".
   Widget _focusedDetailBar() {
+    final l10n = AppLocalizations.of(context);
     final selection = _selection;
     if (selection == null) {
       if (widget.channels.isEmpty) return const SizedBox.shrink();
       final channel = widget.channels[_selectedRow];
+      final display =
+          '${channel.number != null ? '${channel.number} ' : ''}${channel.name}';
       return Container(
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 10),
@@ -677,8 +684,7 @@ class _EpgGridScreenState extends State<EpgGridScreen>
           border: Border(top: BorderSide(color: AppColors.line)),
         ),
         child: Text(
-          '${channel.number != null ? '${channel.number} ' : ''}'
-          '${channel.name} · no guide data · OK to watch',
+          l10n.epgNoGuideData(display),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: const TextStyle(color: AppColors.textLo, fontSize: 12),
@@ -737,6 +743,7 @@ class _EpgGridScreenState extends State<EpgGridScreen>
   }
 
   void _showProgrammeDetails(Channel channel, Programme programme) {
+    final l10n = AppLocalizations.of(context);
     final now = DateTime.now();
     final isCurrent =
         !programme.start.isAfter(now) && programme.stop.isAfter(now);
@@ -778,13 +785,13 @@ class _EpgGridScreenState extends State<EpgGridScreen>
             // focused and the D-pad has no target.
             autofocus: !canCatchup && !isCurrent,
             onPressed: () => Navigator.of(context).pop(),
-            child: const Text('Close'),
+            child: Text(l10n.commonClose),
           ),
           if (canCatchup)
             FilledButton.icon(
               autofocus: true,
               icon: const Icon(Icons.replay_rounded, size: 18),
-              label: const Text('Watch catch-up'),
+              label: Text(l10n.epgWatchCatchup),
               onPressed: () {
                 Navigator.of(context).pop();
                 widget.onPlayArchive(channel, programme);
@@ -794,7 +801,7 @@ class _EpgGridScreenState extends State<EpgGridScreen>
             FilledButton.icon(
               autofocus: true,
               icon: const Icon(Icons.play_arrow_rounded, size: 18),
-              label: const Text('Play live'),
+              label: Text(l10n.epgPlayLive),
               onPressed: () {
                 Navigator.of(context).pop();
                 widget.onPlayChannel(channel);
@@ -981,7 +988,7 @@ class _ChannelRow extends StatelessWidget {
   /// Pan-invariant geometry + labels for every programme on the row, computed
   /// once per row build (a discrete setState — a key press, a load) rather than
   /// per pan frame. Index-parallel to [programmes] by construction.
-  List<_CellLayout> _layouts() {
+  List<_CellLayout> _layouts(AppLocalizations l10n) {
     final total = programmes.length;
     return [
       for (var i = 0; i < total; i++)
@@ -994,18 +1001,21 @@ class _ChannelRow extends StatelessWidget {
             windowEnd,
             nextStart: i + 1 < total ? programmes[i + 1].start : null,
           ),
-          semanticsLabel:
-              '${programmes[i].title}, ${channel.name}, '
-              '${_EpgGridScreenState._hm(programmes[i].start)} to '
-              '${_EpgGridScreenState._hm(programmes[i].stop)}, '
-              '${i + 1} of $total',
+          semanticsLabel: l10n.epgCellSemantics(
+            programmes[i].title,
+            channel.name,
+            _EpgGridScreenState._hm(programmes[i].start),
+            _EpgGridScreenState._hm(programmes[i].stop),
+            i + 1,
+            total,
+          ),
         ),
     ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final layouts = _layouts();
+    final layouts = _layouts(AppLocalizations.of(context));
     // A full-row lift plus an accent bar in the channel column marks the active
     // channel across the whole width — so it's clear *which* row the cursor is on
     // even when the selected cell sits far along the timeline. A ColoredBox (no
