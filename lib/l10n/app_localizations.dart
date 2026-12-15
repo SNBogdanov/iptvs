@@ -889,6 +889,205 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Developer build — install the published release'**
   String get helpReturnToReleaseSubtitle;
+
+  /// Hint under the profile grid when the device navigates with a D-pad (TV).
+  ///
+  /// In en, this message translates to:
+  /// **'Use D-pad to choose a profile'**
+  String get profileHintDpad;
+
+  /// Hint under the profile grid on touch/pointer navigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a profile to continue'**
+  String get profileHintChoose;
+
+  /// Title of the profile picker screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Who\'s watching?'**
+  String get profileWhoWatching;
+
+  /// Subtitle under 'Who's watching?'.
+  ///
+  /// In en, this message translates to:
+  /// **'Select a profile to continue'**
+  String get profileSelectContinue;
+
+  /// Label under the '+' circle that creates a profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Add profile'**
+  String get profileAdd;
+
+  /// Title of the create-profile dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'New profile'**
+  String get profileNewTitle;
+
+  /// Create-profile dialog text field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile name'**
+  String get profileNameLabel;
+
+  /// Create-profile dialog text field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Living room'**
+  String get profileNameHint;
+
+  /// Create-profile dialog primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Create'**
+  String get profileCreate;
+
+  /// Fallback name of an unnamed cloud profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud profile'**
+  String get profileCloudDefaultName;
+
+  /// Fallback name of an unnamed profile in dialogs.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profileDefaultName;
+
+  /// Profile picker link when a cloud server is configured but not paired.
+  ///
+  /// In en, this message translates to:
+  /// **'Link to cloud account'**
+  String get profileLinkCloud;
+
+  /// Profile picker link when no cloud server is configured.
+  ///
+  /// In en, this message translates to:
+  /// **'Connect cloud sync'**
+  String get profileConnectCloud;
+
+  /// Profile picker button: enter manage mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Manage profiles'**
+  String get profileManage;
+
+  /// Profile picker button: leave manage mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Done'**
+  String get profileDone;
+
+  /// Profile picker button: continue without choosing a profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip'**
+  String get profileSkip;
+
+  /// Manage-profile menu item for a PIN-protected profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Change PIN'**
+  String get profileChangePin;
+
+  /// Manage-profile menu item for an open profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Set a PIN'**
+  String get profileSetPin;
+
+  /// Manage-profile menu item: clear the PIN.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove PIN'**
+  String get profileRemovePin;
+
+  /// Manage-profile menu item: delete a local profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile'**
+  String get profileDelete;
+
+  /// Confirmation dialog title before deleting a profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete profile?'**
+  String get profileDeleteTitle;
+
+  /// Confirmation dialog body before deleting a profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete “{name}”? This cannot be undone.'**
+  String profileDeleteBody(String name);
+
+  /// Destructive confirmation button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get profileDeleteConfirm;
+
+  /// Confirmation title when switching to another profile with a different snapshot.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch to {name}?'**
+  String profileSwitchTitle(String name);
+
+  /// Switch-profile confirmation body: how the source/metadata state changes.
+  ///
+  /// In en, this message translates to:
+  /// **'{added, plural, =1{1 source} other{{added} sources}} will be added, {removed} removed, and {kept} kept.\nActive source: {activeSource}.\nMetadata settings: {metadataState}.\nCloud-managed sources: {managed}.'**
+  String profileSwitchSummary(
+    int added,
+    int removed,
+    int kept,
+    String activeSource,
+    String metadataState,
+    int managed,
+  );
+
+  /// Extra line of the switch-profile body for a cloud profile.
+  ///
+  /// In en, this message translates to:
+  /// **'\nThe latest panel state will then be pulled.'**
+  String get profileSwitchCloudPull;
+
+  /// Shown as the active source name when there is none.
+  ///
+  /// In en, this message translates to:
+  /// **'none'**
+  String get profileSwitchActiveNone;
+
+  /// Metadata state in the switch-profile body: taken from the target profile.
+  ///
+  /// In en, this message translates to:
+  /// **'replaced'**
+  String get profileSwitchMetadataReplaced;
+
+  /// Metadata state in the switch-profile body: stays as it is.
+  ///
+  /// In en, this message translates to:
+  /// **'unchanged'**
+  String get profileSwitchMetadataUnchanged;
+
+  /// Switch-profile confirmation primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Switch profile'**
+  String get profileSwitchButton;
+
+  /// Profile avatar menu item: go back to the profile picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Change profile'**
+  String get profileMenuChange;
+
+  /// Profile avatar menu item: open the cloud/pairing screen.
+  ///
+  /// In en, this message translates to:
+  /// **'Cloud sync'**
+  String get profileMenuCloudSync;
 }
 
 class _AppLocalizationsDelegate

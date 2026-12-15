@@ -472,4 +472,120 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get helpReturnToReleaseSubtitle =>
       'Developer build — install the published release';
+
+  @override
+  String get profileHintDpad => 'Use D-pad to choose a profile';
+
+  @override
+  String get profileHintChoose => 'Choose a profile to continue';
+
+  @override
+  String get profileWhoWatching => 'Who\'s watching?';
+
+  @override
+  String get profileSelectContinue => 'Select a profile to continue';
+
+  @override
+  String get profileAdd => 'Add profile';
+
+  @override
+  String get profileNewTitle => 'New profile';
+
+  @override
+  String get profileNameLabel => 'Profile name';
+
+  @override
+  String get profileNameHint => 'e.g. Living room';
+
+  @override
+  String get profileCreate => 'Create';
+
+  @override
+  String get profileCloudDefaultName => 'Cloud profile';
+
+  @override
+  String get profileDefaultName => 'Profile';
+
+  @override
+  String get profileLinkCloud => 'Link to cloud account';
+
+  @override
+  String get profileConnectCloud => 'Connect cloud sync';
+
+  @override
+  String get profileManage => 'Manage profiles';
+
+  @override
+  String get profileDone => 'Done';
+
+  @override
+  String get profileSkip => 'Skip';
+
+  @override
+  String get profileChangePin => 'Change PIN';
+
+  @override
+  String get profileSetPin => 'Set a PIN';
+
+  @override
+  String get profileRemovePin => 'Remove PIN';
+
+  @override
+  String get profileDelete => 'Delete profile';
+
+  @override
+  String get profileDeleteTitle => 'Delete profile?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Delete “$name”? This cannot be undone.';
+  }
+
+  @override
+  String get profileDeleteConfirm => 'Delete';
+
+  @override
+  String profileSwitchTitle(String name) {
+    return 'Switch to $name?';
+  }
+
+  @override
+  String profileSwitchSummary(
+    int added,
+    int removed,
+    int kept,
+    String activeSource,
+    String metadataState,
+    int managed,
+  ) {
+    String _temp0 = intl.Intl.pluralLogic(
+      added,
+      locale: localeName,
+      other: '$added sources',
+      one: '1 source',
+    );
+    return '$_temp0 will be added, $removed removed, and $kept kept.\nActive source: $activeSource.\nMetadata settings: $metadataState.\nCloud-managed sources: $managed.';
+  }
+
+  @override
+  String get profileSwitchCloudPull =>
+      '\nThe latest panel state will then be pulled.';
+
+  @override
+  String get profileSwitchActiveNone => 'none';
+
+  @override
+  String get profileSwitchMetadataReplaced => 'replaced';
+
+  @override
+  String get profileSwitchMetadataUnchanged => 'unchanged';
+
+  @override
+  String get profileSwitchButton => 'Switch profile';
+
+  @override
+  String get profileMenuChange => 'Change profile';
+
+  @override
+  String get profileMenuCloudSync => 'Cloud sync';
 }

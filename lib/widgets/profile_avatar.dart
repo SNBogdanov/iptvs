@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
+
 /// Cycling avatar palette shared by the boot-time profile picker and the
 /// channel list's AppBar avatar.
 const kProfileAvatarColors = [
@@ -36,37 +38,38 @@ List<PopupMenuEntry<ProfileMenuAction>> _profileMenuItems({
   VoidCallback? onChangeProfile,
   VoidCallback? onProfileSettings,
   VoidCallback? onSettings,
+  required AppLocalizations l10n,
 }) => [
   if (onChangeProfile != null)
-    const PopupMenuItem(
+    PopupMenuItem(
       value: ProfileMenuAction.changeProfile,
       child: Row(
         children: [
-          Icon(Icons.switch_account_outlined, size: 18),
-          SizedBox(width: 10),
-          Text('Change profile'),
+          const Icon(Icons.switch_account_outlined, size: 18),
+          const SizedBox(width: 10),
+          Text(l10n.profileMenuChange),
         ],
       ),
     ),
   if (onSettings != null)
-    const PopupMenuItem(
+    PopupMenuItem(
       value: ProfileMenuAction.settings,
       child: Row(
         children: [
-          Icon(Icons.settings_outlined, size: 18),
-          SizedBox(width: 10),
-          Text('Settings'),
+          const Icon(Icons.settings_outlined, size: 18),
+          const SizedBox(width: 10),
+          Text(l10n.settingsTitle),
         ],
       ),
     ),
   if (onProfileSettings != null)
-    const PopupMenuItem(
+    PopupMenuItem(
       value: ProfileMenuAction.profileSettings,
       child: Row(
         children: [
-          Icon(Icons.cloud_sync_outlined, size: 18),
-          SizedBox(width: 10),
-          Text('Cloud sync'),
+          const Icon(Icons.cloud_sync_outlined, size: 18),
+          const SizedBox(width: 10),
+          Text(l10n.profileMenuCloudSync),
         ],
       ),
     ),
@@ -112,6 +115,7 @@ Future<void> showProfileMenu(
     onChangeProfile: onChangeProfile,
     onProfileSettings: onProfileSettings,
     onSettings: onSettings,
+    l10n: AppLocalizations.of(context),
   );
   if (items.isEmpty) return;
   final action = await showMenu<ProfileMenuAction>(
@@ -153,12 +157,13 @@ class ProfileAvatarButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final name = (profileName?.isNotEmpty == true) ? profileName! : null;
     final initial = name != null ? name[0].toUpperCase() : null;
     final color = profileAvatarColor(colorIndex);
 
     return PopupMenuButton<ProfileMenuAction>(
-      tooltip: name ?? 'Profile',
+      tooltip: name ?? l10n.profileDefaultName,
       offset: const Offset(0, 48),
       onSelected: (action) => _profileMenuSelected(
         action,
@@ -170,6 +175,7 @@ class ProfileAvatarButton extends StatelessWidget {
         onChangeProfile: onChangeProfile,
         onProfileSettings: onProfileSettings,
         onSettings: onSettings,
+        l10n: l10n,
       ),
       child: Padding(
         padding: const EdgeInsets.all(8),

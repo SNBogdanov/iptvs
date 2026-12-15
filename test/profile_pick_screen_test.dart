@@ -32,6 +32,7 @@ import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/local_profile_store.dart';
 import 'package:iptvs/data/profile_pin.dart';
 import 'package:iptvs/data/source_store.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/profile_pick_screen.dart';
 import 'package:iptvs/sources/source_config.dart';
 
@@ -39,12 +40,13 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   test('profile hint follows the platform navigation mode', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
     expect(
-      profileSelectionHint(NavigationMode.directional),
+      profileSelectionHint(NavigationMode.directional, l10n),
       'Use D-pad to choose a profile',
     );
     expect(
-      profileSelectionHint(NavigationMode.traditional),
+      profileSelectionHint(NavigationMode.traditional, l10n),
       'Choose a profile to continue',
     );
   });
@@ -95,6 +97,8 @@ void main() {
       var done = false;
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: ProfilePickScreen(
             db: db,
             store: store,

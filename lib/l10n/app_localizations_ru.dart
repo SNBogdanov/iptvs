@@ -472,4 +472,114 @@ class AppLocalizationsRu extends AppLocalizations {
   @override
   String get helpReturnToReleaseSubtitle =>
       'Сборка для разработки — установить опубликованный релиз';
+
+  @override
+  String get profileHintDpad => 'Выберите профиль кнопками пульта';
+
+  @override
+  String get profileHintChoose => 'Выберите профиль, чтобы продолжить';
+
+  @override
+  String get profileWhoWatching => 'Кто смотрит?';
+
+  @override
+  String get profileSelectContinue => 'Выберите профиль, чтобы продолжить';
+
+  @override
+  String get profileAdd => 'Добавить профиль';
+
+  @override
+  String get profileNewTitle => 'Новый профиль';
+
+  @override
+  String get profileNameLabel => 'Имя профиля';
+
+  @override
+  String get profileNameHint => 'напр. Гостиная';
+
+  @override
+  String get profileCreate => 'Создать';
+
+  @override
+  String get profileCloudDefaultName => 'Облачный профиль';
+
+  @override
+  String get profileDefaultName => 'Профиль';
+
+  @override
+  String get profileLinkCloud => 'Привязать облачный аккаунт';
+
+  @override
+  String get profileConnectCloud => 'Подключить облачную синхронизацию';
+
+  @override
+  String get profileManage => 'Управление профилями';
+
+  @override
+  String get profileDone => 'Готово';
+
+  @override
+  String get profileSkip => 'Пропустить';
+
+  @override
+  String get profileChangePin => 'Сменить PIN';
+
+  @override
+  String get profileSetPin => 'Задать PIN';
+
+  @override
+  String get profileRemovePin => 'Удалить PIN';
+
+  @override
+  String get profileDelete => 'Удалить профиль';
+
+  @override
+  String get profileDeleteTitle => 'Удалить профиль?';
+
+  @override
+  String profileDeleteBody(String name) {
+    return 'Удалить «$name»? Это действие необратимо.';
+  }
+
+  @override
+  String get profileDeleteConfirm => 'Удалить';
+
+  @override
+  String profileSwitchTitle(String name) {
+    return 'Переключиться на $name?';
+  }
+
+  @override
+  String profileSwitchSummary(
+    int added,
+    int removed,
+    int kept,
+    String activeSource,
+    String metadataState,
+    int managed,
+  ) {
+    return 'Будет добавлено источников: $added, удалено: $removed, сохранено: $kept.\nАктивный источник: $activeSource.\nНастройки метаданных: $metadataState.\nИсточников под управлением облака: $managed.';
+  }
+
+  @override
+  String get profileSwitchCloudPull =>
+      '\nЗатем будет загружено последнее состояние панели.';
+
+  @override
+  String get profileSwitchActiveNone => 'нет';
+
+  @override
+  String get profileSwitchMetadataReplaced => 'заменены';
+
+  @override
+  String get profileSwitchMetadataUnchanged => 'без изменений';
+
+  @override
+  String get profileSwitchButton => 'Переключить профиль';
+
+  @override
+  String get profileMenuChange => 'Сменить профиль';
+
+  @override
+  String get profileMenuCloudSync => 'Облачная синхронизация';
 }

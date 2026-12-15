@@ -612,5 +612,148 @@
   "helpReturnToReleaseSubtitle": "Developer build — install the published release",
   "@helpReturnToReleaseSubtitle": {
     "description": "Subtitle under 'Return to release'."
+  },
+
+  "profileHintDpad": "Use D-pad to choose a profile",
+  "@profileHintDpad": {
+    "description": "Hint under the profile grid when the device navigates with a D-pad (TV)."
+  },
+  "profileHintChoose": "Choose a profile to continue",
+  "@profileHintChoose": {
+    "description": "Hint under the profile grid on touch/pointer navigation."
+  },
+  "profileWhoWatching": "Who's watching?",
+  "@profileWhoWatching": {
+    "description": "Title of the profile picker screen."
+  },
+  "profileSelectContinue": "Select a profile to continue",
+  "@profileSelectContinue": {
+    "description": "Subtitle under 'Who's watching?'."
+  },
+  "profileAdd": "Add profile",
+  "@profileAdd": {
+    "description": "Label under the '+' circle that creates a profile."
+  },
+  "profileNewTitle": "New profile",
+  "@profileNewTitle": {
+    "description": "Title of the create-profile dialog."
+  },
+  "profileNameLabel": "Profile name",
+  "@profileNameLabel": {
+    "description": "Create-profile dialog text field label."
+  },
+  "profileNameHint": "e.g. Living room",
+  "@profileNameHint": {
+    "description": "Create-profile dialog text field hint."
+  },
+  "profileCreate": "Create",
+  "@profileCreate": {
+    "description": "Create-profile dialog primary button."
+  },
+  "profileCloudDefaultName": "Cloud profile",
+  "@profileCloudDefaultName": {
+    "description": "Fallback name of an unnamed cloud profile."
+  },
+  "profileDefaultName": "Profile",
+  "@profileDefaultName": {
+    "description": "Fallback name of an unnamed profile in dialogs."
+  },
+  "profileLinkCloud": "Link to cloud account",
+  "@profileLinkCloud": {
+    "description": "Profile picker link when a cloud server is configured but not paired."
+  },
+  "profileConnectCloud": "Connect cloud sync",
+  "@profileConnectCloud": {
+    "description": "Profile picker link when no cloud server is configured."
+  },
+  "profileManage": "Manage profiles",
+  "@profileManage": {
+    "description": "Profile picker button: enter manage mode."
+  },
+  "profileDone": "Done",
+  "@profileDone": {
+    "description": "Profile picker button: leave manage mode."
+  },
+  "profileSkip": "Skip",
+  "@profileSkip": {
+    "description": "Profile picker button: continue without choosing a profile."
+  },
+  "profileChangePin": "Change PIN",
+  "@profileChangePin": {
+    "description": "Manage-profile menu item for a PIN-protected profile."
+  },
+  "profileSetPin": "Set a PIN",
+  "@profileSetPin": {
+    "description": "Manage-profile menu item for an open profile."
+  },
+  "profileRemovePin": "Remove PIN",
+  "@profileRemovePin": {
+    "description": "Manage-profile menu item: clear the PIN."
+  },
+  "profileDelete": "Delete profile",
+  "@profileDelete": {
+    "description": "Manage-profile menu item: delete a local profile."
+  },
+  "profileDeleteTitle": "Delete profile?",
+  "@profileDeleteTitle": {
+    "description": "Confirmation dialog title before deleting a profile."
+  },
+  "profileDeleteBody": "Delete “{name}”? This cannot be undone.",
+  "@profileDeleteBody": {
+    "description": "Confirmation dialog body before deleting a profile.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "profileDeleteConfirm": "Delete",
+  "@profileDeleteConfirm": {
+    "description": "Destructive confirmation button."
+  },
+  "profileSwitchTitle": "Switch to {name}?",
+  "@profileSwitchTitle": {
+    "description": "Confirmation title when switching to another profile with a different snapshot.",
+    "placeholders": {
+      "name": { "type": "String" }
+    }
+  },
+  "profileSwitchSummary": "{added, plural, =1{1 source} other{{added} sources}} will be added, {removed} removed, and {kept} kept.\nActive source: {activeSource}.\nMetadata settings: {metadataState}.\nCloud-managed sources: {managed}.",
+  "@profileSwitchSummary": {
+    "description": "Switch-profile confirmation body: how the source/metadata state changes.",
+    "placeholders": {
+      "added": { "type": "int" },
+      "removed": { "type": "int" },
+      "kept": { "type": "int" },
+      "activeSource": { "type": "String" },
+      "metadataState": { "type": "String" },
+      "managed": { "type": "int" }
+    }
+  },
+  "profileSwitchCloudPull": "\nThe latest panel state will then be pulled.",
+  "@profileSwitchCloudPull": {
+    "description": "Extra line of the switch-profile body for a cloud profile."
+  },
+  "profileSwitchActiveNone": "none",
+  "@profileSwitchActiveNone": {
+    "description": "Shown as the active source name when there is none."
+  },
+  "profileSwitchMetadataReplaced": "replaced",
+  "@profileSwitchMetadataReplaced": {
+    "description": "Metadata state in the switch-profile body: taken from the target profile."
+  },
+  "profileSwitchMetadataUnchanged": "unchanged",
+  "@profileSwitchMetadataUnchanged": {
+    "description": "Metadata state in the switch-profile body: stays as it is."
+  },
+  "profileSwitchButton": "Switch profile",
+  "@profileSwitchButton": {
+    "description": "Switch-profile confirmation primary button."
+  },
+  "profileMenuChange": "Change profile",
+  "@profileMenuChange": {
+    "description": "Profile avatar menu item: go back to the profile picker."
+  },
+  "profileMenuCloudSync": "Cloud sync",
+  "@profileMenuCloudSync": {
+    "description": "Profile avatar menu item: open the cloud/pairing screen."
   }
 }

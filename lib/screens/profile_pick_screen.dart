@@ -8,6 +8,7 @@ import '../data/local_profile_store.dart';
 import '../data/metadata_config.dart';
 import '../data/profile_pin.dart';
 import '../data/source_store.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/source_config.dart';
 import '../theme.dart';
 import '../widgets/pin_entry.dart';
@@ -19,10 +20,10 @@ import 'home_shell.dart';
 enum _ProfileSource { cloud, local }
 
 @visibleForTesting
-String profileSelectionHint(NavigationMode mode) =>
+String profileSelectionHint(NavigationMode mode, AppLocalizations l10n) =>
     mode == NavigationMode.directional
-    ? 'Use D-pad to choose a profile'
-    : 'Choose a profile to continue';
+    ? l10n.profileHintDpad
+    : l10n.profileHintChoose;
 
 /// A unified entry shown in the profile grid — a cloud profile (when the
 /// device is paired) or a locally-stored profile.
@@ -234,7 +235,9 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
         if (cachedLocks[cloudActiveId] case final lock?)
           _ProfileEntry(
             id: cloudActiveId,
-            name: lock.name.isEmpty ? 'Cloud profile' : lock.name,
+            name: lock.name.isEmpty
+                ? AppLocalizations.of(context).profileCloudDefaultName
+                : lock.name,
             colorIndex: profileColorIndexFor(cloudActiveId),
             source: _ProfileSource.cloud,
             pin: lock.verifier,
@@ -403,33 +406,40 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
     final preview = previewSnapshotRestore(current, target);
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppColors.panel,
-        title: Text('Switch to ${entry.name}?'),
-        content: Text(
-          '${preview.sourcesAdded} source${preview.sourcesAdded == 1 ? '' : 's'} '
-          'will be added, ${preview.sourcesRemoved} removed, and '
-          '${preview.sourcesRetained} kept.\n'
-          'Active source: ${preview.activeSourceLabel ?? 'none'}.\n'
-          'Metadata settings: ${preview.metadataChanges ? 'replaced' : 'unchanged'}.\n'
-          'Cloud-managed sources: ${preview.managedSources}.'
-          '${entry.isCloud ? '\nThe latest panel state will then be pulled.' : ''}',
-          style: const TextStyle(fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            // See the note in sources_screen: a D-pad dialog with nothing
-            // focused eats the first OK press.
-            autofocus: true,
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          backgroundColor: AppColors.panel,
+          title: Text(l10n.profileSwitchTitle(entry.name)),
+          content: Text(
+            l10n.profileSwitchSummary(
+                  preview.sourcesAdded,
+                  preview.sourcesRemoved,
+                  preview.sourcesRetained,
+                  preview.activeSourceLabel ?? l10n.profileSwitchActiveNone,
+                  preview.metadataChanges
+                      ? l10n.profileSwitchMetadataReplaced
+                      : l10n.profileSwitchMetadataUnchanged,
+                  preview.managedSources,
+                ) +
+                (entry.isCloud ? l10n.profileSwitchCloudPull : ''),
+            style: const TextStyle(fontSize: 14),
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            child: const Text('Switch profile'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              // See the note in sources_screen: a D-pad dialog with nothing
+              // focused eats the first OK press.
+              autofocus: true,
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(l10n.profileSwitchButton),
+            ),
+          ],
+        );
+      },
     );
     return confirmed == true;
   }
@@ -443,7 +453,9 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
     if (!entry.locked) return true;
     return promptUnlockProfile(
       context,
-      profileName: entry.name.isEmpty ? 'Profile' : entry.name,
+      profileName: entry.name.isEmpty
+          ? AppLocalizations.of(context).profileDefaultName
+          : entry.name,
       verifier: entry.pin!,
     );
   }
@@ -614,43 +626,50 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
     if (_busy) return;
     final action = await showDialog<String>(
       context: context,
-      builder: (ctx) => SimpleDialog(
-        backgroundColor: AppColors.panel,
-        title: Text(entry.name.isEmpty ? 'Profile' : entry.name),
-        // `ListTile`, not `SimpleDialogOption`: on a remote every row has to be
-        // a focus target, and the first has to take focus when it opens.
-        children: [
-          ListTile(
-            autofocus: true,
-            leading: const Icon(Icons.pin_outlined),
-            title: Text(entry.locked ? 'Change PIN' : 'Set a PIN'),
-            onTap: () => Navigator.of(ctx).pop('pin'),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return SimpleDialog(
+          backgroundColor: AppColors.panel,
+          title: Text(
+            entry.name.isEmpty ? l10n.profileDefaultName : entry.name,
           ),
-          if (entry.locked)
+          // `ListTile`, not `SimpleDialogOption`: on a remote every row has to be
+          // a focus target, and the first has to take focus when it opens.
+          children: [
             ListTile(
-              leading: const Icon(Icons.lock_open_rounded),
-              title: const Text('Remove PIN'),
-              onTap: () => Navigator.of(ctx).pop('unpin'),
+              autofocus: true,
+              leading: const Icon(Icons.pin_outlined),
+              title: Text(
+                entry.locked ? l10n.profileChangePin : l10n.profileSetPin,
+              ),
+              onTap: () => Navigator.of(ctx).pop('pin'),
             ),
-          if (!entry.isCloud)
+            if (entry.locked)
+              ListTile(
+                leading: const Icon(Icons.lock_open_rounded),
+                title: Text(l10n.profileRemovePin),
+                onTap: () => Navigator.of(ctx).pop('unpin'),
+              ),
+            if (!entry.isCloud)
+              ListTile(
+                leading: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.danger,
+                ),
+                title: Text(
+                  l10n.profileDelete,
+                  style: const TextStyle(color: AppColors.danger),
+                ),
+                onTap: () => Navigator.of(ctx).pop('delete'),
+              ),
             ListTile(
-              leading: const Icon(
-                Icons.delete_outline_rounded,
-                color: AppColors.danger,
-              ),
-              title: const Text(
-                'Delete profile',
-                style: TextStyle(color: AppColors.danger),
-              ),
-              onTap: () => Navigator.of(ctx).pop('delete'),
+              leading: const Icon(Icons.close_rounded),
+              title: Text(l10n.commonCancel),
+              onTap: () => Navigator.of(ctx).pop(),
             ),
-          ListTile(
-            leading: const Icon(Icons.close_rounded),
-            title: const Text('Cancel'),
-            onTap: () => Navigator.of(ctx).pop(),
-          ),
-        ],
-      ),
+          ],
+        );
+      },
     );
     if (action == null || !mounted) return;
     switch (action) {
@@ -674,7 +693,9 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
     if (!remove) {
       final pin = await promptNewProfilePin(
         context,
-        profileName: entry.name.isEmpty ? 'Profile' : entry.name,
+        profileName: entry.name.isEmpty
+            ? AppLocalizations.of(context).profileDefaultName
+            : entry.name,
       );
       if (pin == null || !mounted) return;
       verifier = hashProfilePin(pin);
@@ -717,26 +738,29 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
     if (entry.isCloud) return;
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.panel,
-        title: const Text('Delete profile?'),
-        content: Text(
-          'Delete “${entry.name}”? This cannot be undone.',
-          style: const TextStyle(fontSize: 14),
-        ),
-        actions: [
-          TextButton(
-            autofocus: true,
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          backgroundColor: AppColors.panel,
+          title: Text(l10n.profileDeleteTitle),
+          content: Text(
+            l10n.profileDeleteBody(entry.name),
+            style: const TextStyle(fontSize: 14),
           ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.of(context).pop(false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: Text(l10n.profileDeleteConfirm),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed != true || !mounted) return;
     await _localStore.delete(entry.id);
@@ -809,6 +833,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
         body: Center(child: CircularProgressIndicator()),
       );
     }
+    final l10n = AppLocalizations.of(context);
 
     return Scaffold(
       backgroundColor: AppColors.ink,
@@ -847,7 +872,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                     _AppLogo(),
                     SizedBox(height: compact ? 14 : 40),
                     Text(
-                      "Who's watching?",
+                      l10n.profileWhoWatching,
                       style: TextStyle(
                         fontFamily: 'Inter',
                         fontSize: compact ? 28 : 38,
@@ -858,7 +883,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                     ),
                     SizedBox(height: compact ? 6 : 10),
                     Text(
-                      'Select a profile to continue',
+                      l10n.profileSelectContinue,
                       style: TextStyle(
                         fontSize: compact ? 13 : 15,
                         color: AppColors.textLo,
@@ -937,6 +962,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                       Text(
                         profileSelectionHint(
                           MediaQuery.navigationModeOf(context),
+                          l10n,
                         ),
                         style: TextStyle(
                           color: AppColors.textLo.withValues(alpha: 0.6),
@@ -953,8 +979,8 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                         icon: const Icon(Icons.cloud_outlined, size: 16),
                         label: Text(
                           CloudRuntime.hasServer
-                              ? 'Link to cloud account'
-                              : 'Connect cloud sync',
+                              ? l10n.profileLinkCloud
+                              : l10n.profileConnectCloud,
                           style: const TextStyle(fontSize: 13),
                         ),
                         style: TextButton.styleFrom(
@@ -968,7 +994,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                             ? null
                             : () => setState(() => _manageMode = !_manageMode),
                         child: Text(
-                          _manageMode ? 'Done' : 'Manage profiles',
+                          _manageMode ? l10n.profileDone : l10n.profileManage,
                           style: TextStyle(
                             color: _manageMode
                                 ? AppColors.accent
@@ -987,7 +1013,7 @@ class _ProfilePickScreenState extends State<ProfilePickScreen> {
                       TextButton(
                         onPressed: _busy ? null : _goHome,
                         child: Text(
-                          'Skip',
+                          l10n.profileSkip,
                           style: TextStyle(
                             color: AppColors.textLo.withValues(alpha: 0.5),
                             fontSize: 13,
@@ -1374,7 +1400,7 @@ class _AddProfileCircleState extends State<_AddProfileCircle> {
               ),
               SizedBox(height: widget.compact ? 8 : 14),
               Text(
-                'Add profile',
+                AppLocalizations.of(context).profileAdd,
                 maxLines: 1,
                 textAlign: TextAlign.center,
                 style: TextStyle(
@@ -1411,16 +1437,17 @@ class _CreateProfileDialogState extends State<_CreateProfileDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
       backgroundColor: AppColors.panel,
-      title: const Text('New profile'),
+      title: Text(l10n.profileNewTitle),
       // TvTextField, not a bare TextField: on a TV remote a plain TextField
       // traps D-pad focus (the editor eats the arrow keys), leaving no way out.
       // This wraps it in the "OK to edit" cell the rest of the app uses.
       content: TvTextField(
         controller: _controller,
-        label: 'Profile name',
-        hintText: 'e.g. Living room',
+        label: l10n.profileNameLabel,
+        hintText: l10n.profileNameHint,
         autofocus: true,
         textInputAction: TextInputAction.done,
         onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
@@ -1428,11 +1455,11 @@ class _CreateProfileDialogState extends State<_CreateProfileDialog> {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
         FilledButton(
           onPressed: () => Navigator.of(context).pop(_controller.text.trim()),
-          child: const Text('Create'),
+          child: Text(l10n.profileCreate),
         ),
       ],
     );
