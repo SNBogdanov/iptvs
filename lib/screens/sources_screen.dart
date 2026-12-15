@@ -8,6 +8,7 @@ import '../data/expiry_cache.dart';
 import '../data/metadata_config.dart';
 import '../data/net.dart';
 import '../data/source_store.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/source_config.dart';
 import '../sources/source.dart';
 import '../sources/m3u_upgrade.dart';
@@ -173,12 +174,9 @@ class _SourcesScreenState extends State<SourcesScreen>
     if (sourceCredentialsMissing(c)) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'This source is missing its credentials. Unlock this profile in '
-            'the panel (or edit the source) before activating it.',
-          ),
-          duration: Duration(seconds: 4),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).sourcesMissingCredentials),
+          duration: const Duration(seconds: 4),
         ),
       );
       return;
@@ -205,26 +203,29 @@ class _SourcesScreenState extends State<SourcesScreen>
   Future<void> _delete(SourceConfig c) async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.panelHi,
-        title: const Text('Delete source?'),
-        content: Text('Remove "${c.label}"?'),
-        actions: [
-          TextButton(
-            // Autofocus the *non*-destructive action: on a D-pad an
-            // unfocused dialog swallows the first OK press entirely, so the
-            // user has to blind-hunt with arrows before anything responds.
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          backgroundColor: AppColors.panelHi,
+          title: Text(l10n.sourcesDeleteTitle),
+          content: Text(l10n.sourcesDeleteBody(c.label)),
+          actions: [
+            TextButton(
+              // Autofocus the *non*-destructive action: on a D-pad an
+              // unfocused dialog swallows the first OK press entirely, so the
+              // user has to blind-hunt with arrows before anything responds.
+              autofocus: true,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.commonDelete),
+            ),
+          ],
+        );
+      },
     );
     if (ok == true) {
       await widget.store.delete(c.id);
@@ -244,12 +245,13 @@ class _SourcesScreenState extends State<SourcesScreen>
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Sources'),
+        title: Text(l10n.sourcesTitle),
         actions: [
           AppBarAction(
-            label: 'Profiles',
+            label: l10n.sourcesProfiles,
             icon: Icons.switch_account_outlined,
             onPressed: () async {
               await Navigator.of(context).push(
@@ -266,7 +268,7 @@ class _SourcesScreenState extends State<SourcesScreen>
             },
           ),
           AppBarAction(
-            label: 'Cloud sync',
+            label: l10n.profileMenuCloudSync,
             icon: Icons.cloud_sync_outlined,
             onPressed: () async {
               await Navigator.of(context).push(
@@ -280,8 +282,8 @@ class _SourcesScreenState extends State<SourcesScreen>
             },
           ),
           AppBarAction(
-            label: 'Metadata',
-            tooltip: 'Posters, ratings and descriptions',
+            label: l10n.sourcesMetadata,
+            tooltip: l10n.sourcesMetadataTooltip,
             icon: Icons.auto_awesome_outlined,
             onPressed: () => Navigator.of(context).push(
               MaterialPageRoute(
@@ -291,7 +293,7 @@ class _SourcesScreenState extends State<SourcesScreen>
             ),
           ),
           AppBarAction(
-            label: 'Privacy & support',
+            label: l10n.sourcesPrivacySupport,
             icon: Icons.info_outline,
             onPressed: () => Navigator.of(
               context,
@@ -311,7 +313,7 @@ class _SourcesScreenState extends State<SourcesScreen>
         autofocus: !_loading && _sources.isEmpty,
         onPressed: _add,
         icon: const Icon(Icons.add),
-        label: const Text('Add source'),
+        label: Text(l10n.sourcesAdd),
       ),
       // Edge-to-edge (targetSdk 35+): the Scaffold already keeps the FAB clear of
       // the system bar, but the body underneath it does not inset itself.
@@ -323,10 +325,10 @@ class _SourcesScreenState extends State<SourcesScreen>
                 children: [
                   Expanded(
                     child: _sources.isEmpty
-                        ? const Center(
+                        ? Center(
                             child: Text(
-                              'No sources yet — add one',
-                              style: TextStyle(color: AppColors.textLo),
+                              l10n.sourcesEmpty,
+                              style: const TextStyle(color: AppColors.textLo),
                             ),
                           )
                         : _buildSourceList(),
@@ -567,7 +569,7 @@ class _SourceCardState extends State<_SourceCard> {
     super.dispose();
   }
 
-  String get _subtitle {
+  String _subtitle(AppLocalizations l10n) {
     switch (widget.config.kind) {
       case SourceKind.stalker:
         return 'Stalker · ${redactUrl(widget.config.fields['portal'] ?? '')}';
@@ -576,26 +578,28 @@ class _SourceCardState extends State<_SourceCard> {
       case SourceKind.m3u:
         return 'M3U · ${redactText(widget.config.fields['playlistUrl'] ?? '')}';
       case SourceKind.demo:
-        return 'Demo streams';
+        return l10n.sourcesDemoStreams;
     }
   }
 
-  String get _capabilitySummary {
+  String _capabilitySummary(AppLocalizations l10n) {
     final catchup = switch (_capabilities.catchup) {
-      CapabilityAvailability.supported => 'Catch-up ${_catchup.mode.name}',
-      CapabilityAvailability.unavailable => 'Catch-up unavailable',
-      CapabilityAvailability.unknown => 'Catch-up playlist-dependent',
+      CapabilityAvailability.supported => l10n.sourcesCatchupSupported(
+        _catchup.mode.name,
+      ),
+      CapabilityAvailability.unavailable => l10n.sourcesCatchupUnavailable,
+      CapabilityAvailability.unknown => l10n.sourcesCatchupPlaylist,
     };
     final epg = switch (_capabilities.epg) {
-      CapabilityAvailability.supported => 'EPG supported',
-      CapabilityAvailability.unavailable => 'EPG unavailable',
-      CapabilityAvailability.unknown => 'EPG playlist-dependent',
+      CapabilityAvailability.supported => l10n.sourcesEpgSupported,
+      CapabilityAvailability.unavailable => l10n.sourcesEpgUnavailable,
+      CapabilityAvailability.unknown => l10n.sourcesEpgPlaylist,
     };
     final resolution = switch (_capabilities.resolution) {
-      ResolutionCapability.providerDefined => 'Resolution provider-defined',
-      ResolutionCapability.playlistDefined => 'Resolution playlist-defined',
-      ResolutionCapability.fixed => 'Resolution fixed',
-      ResolutionCapability.unknown => 'Resolution unknown',
+      ResolutionCapability.providerDefined => l10n.sourcesResolutionProvider,
+      ResolutionCapability.playlistDefined => l10n.sourcesResolutionPlaylist,
+      ResolutionCapability.fixed => l10n.sourcesResolutionFixed,
+      ResolutionCapability.unknown => l10n.sourcesResolutionUnknown,
     };
     return '$epg · $catchup · $resolution';
   }
@@ -644,6 +648,7 @@ class _SourceCardState extends State<_SourceCard> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Actions(
       actions: <Type, Action<Intent>>{
         DirectionalFocusIntent: CallbackAction<DirectionalFocusIntent>(
@@ -693,7 +698,7 @@ class _SourceCardState extends State<_SourceCard> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      _subtitle,
+                      _subtitle(l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -703,7 +708,7 @@ class _SourceCardState extends State<_SourceCard> {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      _capabilitySummary,
+                      _capabilitySummary(l10n),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -734,7 +739,7 @@ class _SourceCardState extends State<_SourceCard> {
                     Icons.keyboard_arrow_up,
                     color: widget.canMoveUp ? AppColors.textLo : AppColors.line,
                   ),
-                  tooltip: 'Move up',
+                  tooltip: l10n.sourcesMoveUp,
                   onPressed: widget.onMoveUp,
                 ),
                 IconButton(
@@ -745,13 +750,13 @@ class _SourceCardState extends State<_SourceCard> {
                         ? AppColors.textLo
                         : AppColors.line,
                   ),
-                  tooltip: 'Move down',
+                  tooltip: l10n.sourcesMoveDown,
                   onPressed: widget.onMoveDown,
                 ),
                 IconButton(
                   focusNode: _settingsNode,
                   icon: const Icon(Icons.tune, color: AppColors.textLo),
-                  tooltip: 'Settings',
+                  tooltip: l10n.settingsTitle,
                   onPressed: widget.onSettings,
                 ),
                 IconButton(
@@ -760,7 +765,7 @@ class _SourceCardState extends State<_SourceCard> {
                     Icons.edit_outlined,
                     color: AppColors.textLo,
                   ),
-                  tooltip: 'Edit',
+                  tooltip: l10n.sourcesEdit,
                   onPressed: widget.onEdit,
                 ),
                 IconButton(
@@ -769,7 +774,7 @@ class _SourceCardState extends State<_SourceCard> {
                     Icons.delete_outline,
                     color: AppColors.textLo,
                   ),
-                  tooltip: 'Delete',
+                  tooltip: l10n.commonDelete,
                   onPressed: widget.onDelete,
                 ),
               ];
@@ -820,19 +825,35 @@ class _ExpiryBadge extends StatelessWidget {
         ),
       );
     }
+    final l10n = AppLocalizations.of(context);
     if (failed) {
-      return _chip(Icons.error_outline, 'Expiry unavailable', AppColors.textLo);
+      return _chip(
+        Icons.error_outline,
+        l10n.sourcesExpiryUnavailable,
+        AppColors.textLo,
+      );
     }
     if (expiry.isUnlimited) {
-      return _chip(Icons.all_inclusive_rounded, 'Unlimited', AppColors.textLo);
+      return _chip(
+        Icons.all_inclusive_rounded,
+        l10n.sourcesUnlimited,
+        AppColors.textLo,
+      );
     }
     final e = expiry.date;
     if (e == null) {
-      return _chip(Icons.help_outline, 'Expiry unknown', AppColors.textLo);
+      return _chip(
+        Icons.help_outline,
+        l10n.sourcesExpiryUnknown,
+        AppColors.textLo,
+      );
     }
     final expired = e.isBefore(DateTime.now());
-    final label =
-        '${expired ? 'Expired' : 'Expires'} ${e.year}-${e.month.toString().padLeft(2, '0')}-${e.day.toString().padLeft(2, '0')}';
+    final date =
+        '${e.year}-${e.month.toString().padLeft(2, '0')}-${e.day.toString().padLeft(2, '0')}';
+    final label = expired
+        ? l10n.sourcesExpiredOn(date)
+        : l10n.sourcesExpiresOn(date);
     return _chip(
       expired ? Icons.warning_amber_rounded : Icons.event_available,
       label,
@@ -872,7 +893,7 @@ class _NeedsAttentionBadge extends StatelessWidget {
         const SizedBox(width: 4),
         Flexible(
           child: Text(
-            'Needs attention — credentials locked. Unlock in the panel.',
+            AppLocalizations.of(context).sourcesNeedsAttention,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: color, fontSize: 12),
           ),
@@ -893,9 +914,9 @@ class _ActivePill extends StatelessWidget {
         color: AppColors.accent.withValues(alpha: 0.16),
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Text(
-        'ACTIVE',
-        style: TextStyle(
+      child: Text(
+        AppLocalizations.of(context).sourcesActive,
+        style: const TextStyle(
           color: AppColors.accent,
           fontSize: 10,
           fontWeight: FontWeight.w700,
@@ -1036,58 +1057,62 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
     () => TextEditingController(text: widget.existing?.fields[key] ?? ''),
   );
 
-  List<_FieldSpec> _specs(SourceKind kind) {
+  List<_FieldSpec> _specs(SourceKind kind, AppLocalizations l10n) {
     switch (kind) {
       case SourceKind.stalker:
-        return const [
-          _FieldSpec('portal', 'Portal URL', hint: 'http://host:port/c/'),
+        return [
+          _FieldSpec(
+            'portal',
+            l10n.sourceFieldPortal,
+            hint: 'http://host:port/c/',
+          ),
           _FieldSpec(
             'mac',
-            'MAC address',
+            l10n.sourceFieldMac,
             hint: '00:1A:79:..:..:..',
             obscure: true,
           ),
         ];
       case SourceKind.xtream:
-        return const [
-          _FieldSpec('host', 'Host', hint: 'http://host:port'),
+        return [
+          _FieldSpec('host', l10n.sourceFieldHost, hint: 'http://host:port'),
           // Username isn't shoulder-surfing-sensitive the way a password is,
           // and masking it makes a typo impossible to spot without a physical
           // keyboard — the exact problem TvTextField's show/hide toggle exists
           // to solve for fields that must stay masked. Leave it visible.
-          _FieldSpec('username', 'Username'),
-          _FieldSpec('password', 'Password', obscure: true),
+          _FieldSpec('username', l10n.sourceFieldUsername),
+          _FieldSpec('password', l10n.sourceFieldPassword, obscure: true),
         ];
       case SourceKind.m3u:
-        return const [
+        return [
           _FieldSpec(
             'playlistUrl',
-            'Playlist URL',
+            l10n.sourceFieldPlaylist,
             hint: 'http://.../list.m3u',
           ),
-          _FieldSpec('epgUrl', 'EPG / XMLTV URL (optional)', required: false),
-          _FieldSpec('userAgent', 'User-Agent (optional)', required: false),
+          _FieldSpec('epgUrl', l10n.sourceFieldEpg, required: false),
+          _FieldSpec('userAgent', l10n.sourceFieldUserAgent, required: false),
         ];
       case SourceKind.demo:
-        return const [];
+        return [];
     }
   }
 
   /// Presence + light URL-format validation, reported per-field (see
   /// [_fieldErrors]) rather than as a single bottom SnackBar for the first
   /// failure. Returns the errors found; empty means the form is valid.
-  Map<String, String> _validate(List<_FieldSpec> specs) {
+  Map<String, String> _validate(List<_FieldSpec> specs, AppLocalizations l10n) {
     final errors = <String, String>{};
     for (final s in specs) {
       final value = _controller(s.key).text.trim();
       if (s.required && value.isEmpty) {
-        errors[s.key] = '${s.label} is required';
+        errors[s.key] = l10n.sourceFieldRequired(s.label);
         continue;
       }
       if (value.isNotEmpty &&
           _urlFieldKeys.contains(s.key) &&
           !looksLikeValidUrl(value)) {
-        errors[s.key] = 'Enter a valid URL starting with http:// or https://';
+        errors[s.key] = l10n.sourceFieldInvalidUrl;
       }
     }
     return errors;
@@ -1095,8 +1120,9 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
 
   Future<void> _save() async {
     if (_saving) return;
-    final specs = _specs(_kind);
-    final errors = _validate(specs);
+    final l10n = AppLocalizations.of(context);
+    final specs = _specs(_kind, l10n);
+    final errors = _validate(specs, l10n);
     if (errors.isNotEmpty) {
       setState(() => _fieldErrors = errors);
       return;
@@ -1173,8 +1199,11 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
     // cycle Type, then come back down past Label again. Editing an existing
     // source keeps no autofocus, matching the previous behaviour.
     final isNew = widget.existing == null;
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: Text(isNew ? 'Add source' : 'Edit source')),
+      appBar: AppBar(
+        title: Text(isNew ? l10n.sourcesAdd : l10n.sourcesEditTitle),
+      ),
       // Edge-to-edge (targetSdk 35+): keep the form — and especially the Save
       // button at its end — clear of the system bar.
       body: SafeArea(
@@ -1195,11 +1224,11 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
                 // surrounding fields fixes the overlap and the inconsistency in
                 // one move: this was the only field in the form with a floating
                 // label at all.
-                const Padding(
-                  padding: EdgeInsets.only(left: 4, bottom: 6),
+                Padding(
+                  padding: const EdgeInsets.only(left: 4, bottom: 6),
                   child: Text(
-                    'Type',
-                    style: TextStyle(
+                    l10n.sourcesTypeLabel,
+                    style: const TextStyle(
                       color: AppColors.textLo,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
@@ -1247,11 +1276,11 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
                 const SizedBox(height: 16),
                 TvTextField(
                   controller: _label,
-                  label: 'Label (optional)',
-                  hintText: 'e.g. Living room IPTV',
+                  label: l10n.sourcesLabelOptional,
+                  hintText: l10n.sourcesLabelHint,
                   textInputAction: TextInputAction.next,
                 ),
-                for (final s in _specs(_kind)) ...[
+                for (final s in _specs(_kind, l10n)) ...[
                   const SizedBox(height: 16),
                   TvTextField(
                     // Keyed by field: switching the kind must not hand one
@@ -1283,7 +1312,7 @@ class _EditSourceScreenState extends State<EditSourceScreen> {
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
                         : const Icon(Icons.save_outlined),
-                    label: Text(_saving ? 'Saving' : 'Save source'),
+                    label: Text(_saving ? l10n.sourcesSaving : l10n.sourcesSave),
                   ),
                 ),
               ],
@@ -1362,84 +1391,87 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
     );
     if (!mounted) return;
     setState(() => _saving = false);
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Metadata settings saved')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).metadataSavedSnack)),
+    );
   }
 
   Future<void> _clearMetadataCache() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.panelHi,
-        title: const Text('Clear metadata cache?'),
-        content: const Text(
-          'This removes cached external metadata. Refresh the source afterward if you want provider titles/posters restored before re-enrichment.',
-        ),
-        actions: [
-          TextButton(
-            // Autofocus the *non*-destructive action: on a D-pad an
-            // unfocused dialog swallows the first OK press entirely, so the
-            // user has to blind-hunt with arrows before anything responds.
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Clear'),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          backgroundColor: AppColors.panelHi,
+          title: Text(l10n.metadataClearTitle),
+          content: Text(l10n.metadataClearBody),
+          actions: [
+            TextButton(
+              // Autofocus the *non*-destructive action: on a D-pad an
+              // unfocused dialog swallows the first OK press entirely, so the
+              // user has to blind-hunt with arrows before anything responds.
+              autofocus: true,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.metadataClearConfirm),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
     await widget.db.clearExternalMetadata();
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Metadata cache cleared')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).metadataClearedSnack)),
+    );
   }
 
   Future<void> _resetMetadataAndDisplay() async {
     final ok = await showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.panelHi,
-        title: const Text('Reset enriched display?'),
-        content: const Text(
-          'This clears external metadata and restores cached movie/series display fields from source-provided data where possible.',
-        ),
-        actions: [
-          TextButton(
-            // Autofocus the *non*-destructive action: on a D-pad an
-            // unfocused dialog swallows the first OK press entirely, so the
-            // user has to blind-hunt with arrows before anything responds.
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Reset'),
-          ),
-        ],
-      ),
+      builder: (ctx) {
+        final l10n = AppLocalizations.of(ctx);
+        return AlertDialog(
+          backgroundColor: AppColors.panelHi,
+          title: Text(l10n.metadataResetTitle),
+          content: Text(l10n.metadataResetBody),
+          actions: [
+            TextButton(
+              // Autofocus the *non*-destructive action: on a D-pad an
+              // unfocused dialog swallows the first OK press entirely, so the
+              // user has to blind-hunt with arrows before anything responds.
+              autofocus: true,
+              onPressed: () => Navigator.pop(ctx, false),
+              child: Text(l10n.commonCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.danger),
+              onPressed: () => Navigator.pop(ctx, true),
+              child: Text(l10n.metadataResetConfirm),
+            ),
+          ],
+        );
+      },
     );
     if (ok != true) return;
     await widget.db.clearExternalMetadata();
     await widget.db.resetEnrichedMediaDisplayFields();
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(const SnackBar(content: Text('Metadata display reset')));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppLocalizations.of(context).metadataResetSnack)),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Metadata')),
+      appBar: AppBar(title: Text(l10n.metadataTitle)),
       // Edge-to-edge (targetSdk 35+): keep the form clear of the system bar.
       body: SafeArea(
         top: false,
@@ -1454,13 +1486,13 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
                     padding: const EdgeInsets.all(16),
                     children: [
                       Text(
-                        'Metadata provider',
+                        l10n.metadataProviderTitle,
                         style: Theme.of(context).textTheme.titleMedium,
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Pick the preferred poster/details provider. The other configured visual provider is used as fallback; MDBList adds ratings when possible.',
-                        style: TextStyle(color: AppColors.textLo),
+                      Text(
+                        l10n.metadataProviderBody,
+                        style: const TextStyle(color: AppColors.textLo),
                       ),
                       const SizedBox(height: 16),
                       SegmentedButton<String>(
@@ -1475,8 +1507,8 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
                       const SizedBox(height: 16),
                       TvTextField(
                         controller: _tmdb,
-                        label: 'TMDB API credential',
-                        hintText: 'Paste a v3 API key or v4 Read Access Token',
+                        label: l10n.metadataTmdbLabel,
+                        hintText: l10n.metadataTmdbHint,
                         obscureText: true,
                         autofocus: true,
                         textInputAction: TextInputAction.next,
@@ -1484,42 +1516,44 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
                       const SizedBox(height: 12),
                       TvTextField(
                         controller: _tvdb,
-                        label: 'TVDB API key',
-                        hintText:
-                            'Used as preferred or fallback visual provider',
+                        label: l10n.metadataTvdbLabel,
+                        hintText: l10n.metadataTvdbHint,
                         obscureText: true,
                         textInputAction: TextInputAction.next,
                       ),
                       const SizedBox(height: 12),
                       TvTextField(
                         controller: _tvdbPin,
-                        label: 'TVDB PIN',
-                        hintText: 'Optional user-supported key PIN',
+                        label: l10n.metadataTvdbPinLabel,
+                        hintText: l10n.metadataTvdbPinHint,
                         obscureText: true,
                         textInputAction: TextInputAction.next,
                       ),
                       const SizedBox(height: 12),
                       TvTextField(
                         controller: _mdblist,
-                        label: 'MDBList API key',
-                        hintText: 'Optional ratings enrichment',
+                        label: l10n.metadataMdbListLabel,
+                        hintText: l10n.metadataMdbListHint,
                         obscureText: true,
                         textInputAction: TextInputAction.done,
                         onSubmitted: (_) => _save(),
                       ),
                       const SizedBox(height: 8),
-                      const Text(
-                        'Changes apply after returning to the library.',
-                        style: TextStyle(color: AppColors.textLo, fontSize: 12),
+                      Text(
+                        l10n.metadataChangesApply,
+                        style: const TextStyle(
+                          color: AppColors.textLo,
+                          fontSize: 12,
+                        ),
                       ),
                       const SizedBox(height: 16),
                       SwitchListTile(
                         value: _autoEnrich,
                         contentPadding: EdgeInsets.zero,
-                        title: const Text('Auto-enrich loaded lists'),
-                        subtitle: const Text(
-                          'Fetch metadata in the background after movies or series load.',
-                          style: TextStyle(color: AppColors.textLo),
+                        title: Text(l10n.metadataAutoEnrichTitle),
+                        subtitle: Text(
+                          l10n.metadataAutoEnrichSubtitle,
+                          style: const TextStyle(color: AppColors.textLo),
                         ),
                         onChanged: (value) =>
                             setState(() => _autoEnrich = value),
@@ -1528,13 +1562,13 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
                       OutlinedButton.icon(
                         onPressed: _clearMetadataCache,
                         icon: const Icon(Icons.delete_sweep_outlined),
-                        label: const Text('Clear metadata cache'),
+                        label: Text(l10n.metadataClearCache),
                       ),
                       const SizedBox(height: 8),
                       OutlinedButton.icon(
                         onPressed: _resetMetadataAndDisplay,
                         icon: const Icon(Icons.restore_outlined),
-                        label: const Text('Reset enriched display'),
+                        label: Text(l10n.metadataResetDisplay),
                       ),
                       const SizedBox(height: 24),
                       SizedBox(
@@ -1549,7 +1583,7 @@ class _MetadataSettingsScreenState extends State<MetadataSettingsScreen> {
                                   ),
                                 )
                               : const Icon(Icons.save_outlined),
-                          label: Text(_saving ? 'Saving' : 'Save'),
+                          label: Text(_saving ? l10n.sourcesSaving : l10n.metadataSave),
                         ),
                       ),
                     ],

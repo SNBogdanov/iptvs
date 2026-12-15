@@ -631,4 +631,245 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get pinBackspace => 'Delete';
+
+  @override
+  String get commonDelete => 'Delete';
+
+  @override
+  String get sourcesTitle => 'Sources';
+
+  @override
+  String get sourcesProfiles => 'Profiles';
+
+  @override
+  String get sourcesMetadata => 'Metadata';
+
+  @override
+  String get sourcesMetadataTooltip => 'Posters, ratings and descriptions';
+
+  @override
+  String get sourcesPrivacySupport => 'Privacy & support';
+
+  @override
+  String get sourcesAdd => 'Add source';
+
+  @override
+  String get sourcesEditTitle => 'Edit source';
+
+  @override
+  String get sourcesEmpty => 'No sources yet — add one';
+
+  @override
+  String get sourcesDeleteTitle => 'Delete source?';
+
+  @override
+  String sourcesDeleteBody(String label) {
+    return 'Remove \"$label\"?';
+  }
+
+  @override
+  String get sourcesMissingCredentials =>
+      'This source is missing its credentials. Unlock this profile in the panel (or edit the source) before activating it.';
+
+  @override
+  String get sourcesMoveUp => 'Move up';
+
+  @override
+  String get sourcesMoveDown => 'Move down';
+
+  @override
+  String get sourcesEdit => 'Edit';
+
+  @override
+  String get sourcesActive => 'ACTIVE';
+
+  @override
+  String get sourcesNeedsAttention =>
+      'Needs attention — credentials locked. Unlock in the panel.';
+
+  @override
+  String get sourcesDemoStreams => 'Demo streams';
+
+  @override
+  String sourcesCatchupSupported(String mode) {
+    return 'Catch-up $mode';
+  }
+
+  @override
+  String get sourcesCatchupUnavailable => 'Catch-up unavailable';
+
+  @override
+  String get sourcesCatchupPlaylist => 'Catch-up playlist-dependent';
+
+  @override
+  String get sourcesEpgSupported => 'EPG supported';
+
+  @override
+  String get sourcesEpgUnavailable => 'EPG unavailable';
+
+  @override
+  String get sourcesEpgPlaylist => 'EPG playlist-dependent';
+
+  @override
+  String get sourcesResolutionProvider => 'Resolution provider-defined';
+
+  @override
+  String get sourcesResolutionPlaylist => 'Resolution playlist-defined';
+
+  @override
+  String get sourcesResolutionFixed => 'Resolution fixed';
+
+  @override
+  String get sourcesResolutionUnknown => 'Resolution unknown';
+
+  @override
+  String get sourcesExpiryUnavailable => 'Expiry unavailable';
+
+  @override
+  String get sourcesExpiryUnknown => 'Expiry unknown';
+
+  @override
+  String get sourcesUnlimited => 'Unlimited';
+
+  @override
+  String sourcesExpiredOn(String date) {
+    return 'Expired $date';
+  }
+
+  @override
+  String sourcesExpiresOn(String date) {
+    return 'Expires $date';
+  }
+
+  @override
+  String get sourcesTypeLabel => 'Type';
+
+  @override
+  String get sourcesLabelOptional => 'Label (optional)';
+
+  @override
+  String get sourcesLabelHint => 'e.g. Living room IPTV';
+
+  @override
+  String get sourceFieldPortal => 'Portal URL';
+
+  @override
+  String get sourceFieldMac => 'MAC address';
+
+  @override
+  String get sourceFieldHost => 'Host';
+
+  @override
+  String get sourceFieldUsername => 'Username';
+
+  @override
+  String get sourceFieldPassword => 'Password';
+
+  @override
+  String get sourceFieldPlaylist => 'Playlist URL';
+
+  @override
+  String get sourceFieldEpg => 'EPG / XMLTV URL (optional)';
+
+  @override
+  String get sourceFieldUserAgent => 'User-Agent (optional)';
+
+  @override
+  String sourceFieldRequired(String label) {
+    return '$label is required';
+  }
+
+  @override
+  String get sourceFieldInvalidUrl =>
+      'Enter a valid URL starting with http:// or https://';
+
+  @override
+  String get sourcesSaving => 'Saving';
+
+  @override
+  String get sourcesSave => 'Save source';
+
+  @override
+  String get metadataTitle => 'Metadata';
+
+  @override
+  String get metadataProviderTitle => 'Metadata provider';
+
+  @override
+  String get metadataProviderBody =>
+      'Pick the preferred poster/details provider. The other configured visual provider is used as fallback; MDBList adds ratings when possible.';
+
+  @override
+  String get metadataTmdbLabel => 'TMDB API credential';
+
+  @override
+  String get metadataTmdbHint => 'Paste a v3 API key or v4 Read Access Token';
+
+  @override
+  String get metadataTvdbLabel => 'TVDB API key';
+
+  @override
+  String get metadataTvdbHint =>
+      'Used as preferred or fallback visual provider';
+
+  @override
+  String get metadataTvdbPinLabel => 'TVDB PIN';
+
+  @override
+  String get metadataTvdbPinHint => 'Optional user-supported key PIN';
+
+  @override
+  String get metadataMdbListLabel => 'MDBList API key';
+
+  @override
+  String get metadataMdbListHint => 'Optional ratings enrichment';
+
+  @override
+  String get metadataChangesApply =>
+      'Changes apply after returning to the library.';
+
+  @override
+  String get metadataAutoEnrichTitle => 'Auto-enrich loaded lists';
+
+  @override
+  String get metadataAutoEnrichSubtitle =>
+      'Fetch metadata in the background after movies or series load.';
+
+  @override
+  String get metadataClearCache => 'Clear metadata cache';
+
+  @override
+  String get metadataResetDisplay => 'Reset enriched display';
+
+  @override
+  String get metadataClearTitle => 'Clear metadata cache?';
+
+  @override
+  String get metadataClearBody =>
+      'This removes cached external metadata. Refresh the source afterward if you want provider titles/posters restored before re-enrichment.';
+
+  @override
+  String get metadataClearConfirm => 'Clear';
+
+  @override
+  String get metadataClearedSnack => 'Metadata cache cleared';
+
+  @override
+  String get metadataSavedSnack => 'Metadata settings saved';
+
+  @override
+  String get metadataResetTitle => 'Reset enriched display?';
+
+  @override
+  String get metadataResetBody =>
+      'This clears external metadata and restores cached movie/series display fields from source-provided data where possible.';
+
+  @override
+  String get metadataResetConfirm => 'Reset';
+
+  @override
+  String get metadataResetSnack => 'Metadata display reset';
+
+  @override
+  String get metadataSave => 'Save';
 }

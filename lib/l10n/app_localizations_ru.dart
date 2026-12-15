@@ -625,4 +625,247 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get pinBackspace => 'Стереть';
+
+  @override
+  String get commonDelete => 'Удалить';
+
+  @override
+  String get sourcesTitle => 'Источники';
+
+  @override
+  String get sourcesProfiles => 'Профили';
+
+  @override
+  String get sourcesMetadata => 'Метаданные';
+
+  @override
+  String get sourcesMetadataTooltip => 'Постеры, оценки и описания';
+
+  @override
+  String get sourcesPrivacySupport => 'Приватность и поддержка';
+
+  @override
+  String get sourcesAdd => 'Добавить источник';
+
+  @override
+  String get sourcesEditTitle => 'Изменить источник';
+
+  @override
+  String get sourcesEmpty => 'Источников пока нет — добавьте';
+
+  @override
+  String get sourcesDeleteTitle => 'Удалить источник?';
+
+  @override
+  String sourcesDeleteBody(String label) {
+    return 'Удалить «$label»?';
+  }
+
+  @override
+  String get sourcesMissingCredentials =>
+      'У источника нет учётных данных. Разблокируйте профиль в панели (или отредактируйте источник), прежде чем активировать его.';
+
+  @override
+  String get sourcesMoveUp => 'Выше';
+
+  @override
+  String get sourcesMoveDown => 'Ниже';
+
+  @override
+  String get sourcesEdit => 'Изменить';
+
+  @override
+  String get sourcesActive => 'АКТИВЕН';
+
+  @override
+  String get sourcesNeedsAttention =>
+      'Требует внимания — учётные данные заблокированы. Разблокируйте в панели.';
+
+  @override
+  String get sourcesDemoStreams => 'Демо-потоки';
+
+  @override
+  String sourcesCatchupSupported(String mode) {
+    return 'Архив: $mode';
+  }
+
+  @override
+  String get sourcesCatchupUnavailable => 'Архив недоступен';
+
+  @override
+  String get sourcesCatchupPlaylist => 'Архив зависит от плейлиста';
+
+  @override
+  String get sourcesEpgSupported => 'Телегид поддерживается';
+
+  @override
+  String get sourcesEpgUnavailable => 'Телегид недоступен';
+
+  @override
+  String get sourcesEpgPlaylist => 'Телегид зависит от плейлиста';
+
+  @override
+  String get sourcesResolutionProvider => 'Разрешение задаёт провайдер';
+
+  @override
+  String get sourcesResolutionPlaylist => 'Разрешение задаёт плейлист';
+
+  @override
+  String get sourcesResolutionFixed => 'Фиксированное разрешение';
+
+  @override
+  String get sourcesResolutionUnknown => 'Разрешение неизвестно';
+
+  @override
+  String get sourcesExpiryUnavailable => 'Срок недоступен';
+
+  @override
+  String get sourcesExpiryUnknown => 'Срок не указан';
+
+  @override
+  String get sourcesUnlimited => 'Безлимит';
+
+  @override
+  String sourcesExpiredOn(String date) {
+    return 'Истёк $date';
+  }
+
+  @override
+  String sourcesExpiresOn(String date) {
+    return 'До $date';
+  }
+
+  @override
+  String get sourcesTypeLabel => 'Тип';
+
+  @override
+  String get sourcesLabelOptional => 'Название (необязательно)';
+
+  @override
+  String get sourcesLabelHint => 'напр. Гостиная IPTV';
+
+  @override
+  String get sourceFieldPortal => 'URL портала';
+
+  @override
+  String get sourceFieldMac => 'MAC-адрес';
+
+  @override
+  String get sourceFieldHost => 'Хост';
+
+  @override
+  String get sourceFieldUsername => 'Логин';
+
+  @override
+  String get sourceFieldPassword => 'Пароль';
+
+  @override
+  String get sourceFieldPlaylist => 'URL плейлиста';
+
+  @override
+  String get sourceFieldEpg => 'URL EPG / XMLTV (необязательно)';
+
+  @override
+  String get sourceFieldUserAgent => 'User-Agent (необязательно)';
+
+  @override
+  String sourceFieldRequired(String label) {
+    return 'Поле «$label» обязательно';
+  }
+
+  @override
+  String get sourceFieldInvalidUrl =>
+      'Введите корректный URL, начинающийся с http:// или https://';
+
+  @override
+  String get sourcesSaving => 'Сохранение';
+
+  @override
+  String get sourcesSave => 'Сохранить источник';
+
+  @override
+  String get metadataTitle => 'Метаданные';
+
+  @override
+  String get metadataProviderTitle => 'Провайдер метаданных';
+
+  @override
+  String get metadataProviderBody =>
+      'Выберите предпочтительного провайдера постеров и описаний. Другой настроенный визуальный провайдер используется как запасной; MDBList по возможности добавляет оценки.';
+
+  @override
+  String get metadataTmdbLabel => 'Ключ API TMDB';
+
+  @override
+  String get metadataTmdbHint =>
+      'Вставьте API-ключ v3 или Read Access Token v4';
+
+  @override
+  String get metadataTvdbLabel => 'Ключ API TVDB';
+
+  @override
+  String get metadataTvdbHint =>
+      'Используется как основной или запасной визуальный провайдер';
+
+  @override
+  String get metadataTvdbPinLabel => 'PIN TVDB';
+
+  @override
+  String get metadataTvdbPinHint =>
+      'Необязательный PIN для пользовательского ключа';
+
+  @override
+  String get metadataMdbListLabel => 'Ключ API MDBList';
+
+  @override
+  String get metadataMdbListHint => 'Необязательное дополнение оценками';
+
+  @override
+  String get metadataChangesApply =>
+      'Изменения вступят в силу после возврата в библиотеку.';
+
+  @override
+  String get metadataAutoEnrichTitle => 'Автообогащение загруженных списков';
+
+  @override
+  String get metadataAutoEnrichSubtitle =>
+      'Загружать метаданные в фоне после загрузки фильмов или сериалов.';
+
+  @override
+  String get metadataClearCache => 'Очистить кэш метаданных';
+
+  @override
+  String get metadataResetDisplay => 'Сбросить обогащённые данные';
+
+  @override
+  String get metadataClearTitle => 'Очистить кэш метаданных?';
+
+  @override
+  String get metadataClearBody =>
+      'Это удалит кэшированные внешние метаданные. После этого обновите источник, чтобы вернуть названия и постеры провайдера до повторного обогащения.';
+
+  @override
+  String get metadataClearConfirm => 'Очистить';
+
+  @override
+  String get metadataClearedSnack => 'Кэш метаданных очищен';
+
+  @override
+  String get metadataSavedSnack => 'Настройки метаданных сохранены';
+
+  @override
+  String get metadataResetTitle => 'Сбросить обогащённые данные?';
+
+  @override
+  String get metadataResetBody =>
+      'Это очистит внешние метаданные и, где возможно, вернёт отображаемые поля фильмов и сериалов из данных источника.';
+
+  @override
+  String get metadataResetConfirm => 'Сбросить';
+
+  @override
+  String get metadataResetSnack => 'Обогащённые данные сброшены';
+
+  @override
+  String get metadataSave => 'Сохранить';
 }

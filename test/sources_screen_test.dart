@@ -18,6 +18,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'dart:io';
 
@@ -74,6 +75,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: SourcesScreen(store: store, db: db),
         ),
       );
@@ -108,6 +111,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: SourcesScreen(store: store, db: db),
         ),
       );
@@ -131,6 +136,8 @@ void main() {
       // how the Type selector is built.
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: EditSourceScreen(store: store, existing: xtream('one')),
         ),
       );
@@ -171,7 +178,11 @@ void main() {
       await store.setAll([existing]);
 
       await tester.pumpWidget(
-        MaterialApp(home: EditSourceScreen(store: store, existing: existing)),
+        MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: EditSourceScreen(store: store, existing: existing),
+      ),
       );
       await settle(tester);
 

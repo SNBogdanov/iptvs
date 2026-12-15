@@ -141,10 +141,14 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   take the `AppLocalizations`, the dots' semantics label and the backspace key label follow the
   locale. Update flow (`lib/screens/update_flow.dart`): every prompt, progress
   dialog, permission dialog and snackbar, including the pure `developmentReleaseDialogText`, which
-  takes the `AppLocalizations`. The widget tests that pump these screens/dialogs
+  takes the `AppLocalizations`. Sources (`lib/screens/sources_screen.dart`): the list (AppBar
+  actions, empty state, card badges/capability/expiry chips, tooltips, delete dialog), the
+  add/edit source form (`_specs(kind, l10n)` builds the localized field labels,
+  `_validate(specs, l10n)` the localized errors) and `MetadataSettingsScreen` (in the same file,
+  including its confirm dialogs and snackbars). The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
-  `update_dialog_test`, `route_autofocus_test`) install the localization delegates in their
-  `MaterialApp`.
+  `sources_screen_test`, `update_dialog_test`, `route_autofocus_test`) install the localization
+  delegates in their `MaterialApp`.
 - **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
   the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
 

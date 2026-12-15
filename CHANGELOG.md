@@ -26,7 +26,9 @@ each release's notes also appear on GitHub Releases. New work lands under
   label, the update track/pick-update/return-to-release cards); the profile picker ("Who's
   watching?", hints, manage mode, create/delete/switch dialogs with ICU plural, PIN menu) and the
   avatar menu's items; the profile PIN dialog (`pin_entry.dart` — prompts, errors, cooldown, keypad
-  accessibility labels); plus every update prompt/dialog/snackbar (`update_flow.dart`,
+  accessibility labels); the Sources screen (`sources_screen.dart` — card badges and capability
+  chips, delete dialog, add/edit source form with its field specs and validation errors, and the
+  Metadata settings screen); plus every update prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
 

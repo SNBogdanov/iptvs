@@ -815,5 +815,319 @@
   "pinBackspace": "Delete",
   "@pinBackspace": {
     "description": "Accessibility label of the backspace key on the PIN keypad."
+  },
+
+  "commonDelete": "Delete",
+  "@commonDelete": {
+    "description": "Generic destructive button."
+  },
+
+  "sourcesTitle": "Sources",
+  "@sourcesTitle": {
+    "description": "Sources screen app-bar title."
+  },
+  "sourcesProfiles": "Profiles",
+  "@sourcesProfiles": {
+    "description": "Sources app-bar action: open the profile picker."
+  },
+  "sourcesMetadata": "Metadata",
+  "@sourcesMetadata": {
+    "description": "Sources app-bar action and screen title: metadata settings."
+  },
+  "sourcesMetadataTooltip": "Posters, ratings and descriptions",
+  "@sourcesMetadataTooltip": {
+    "description": "Tooltip on the Metadata action."
+  },
+  "sourcesPrivacySupport": "Privacy & support",
+  "@sourcesPrivacySupport": {
+    "description": "Sources app-bar action: open Help & about."
+  },
+  "sourcesAdd": "Add source",
+  "@sourcesAdd": {
+    "description": "Button / add-source form title."
+  },
+  "sourcesEditTitle": "Edit source",
+  "@sourcesEditTitle": {
+    "description": "Edit-source form title."
+  },
+  "sourcesEmpty": "No sources yet — add one",
+  "@sourcesEmpty": {
+    "description": "Empty state on the Sources screen."
+  },
+  "sourcesDeleteTitle": "Delete source?",
+  "@sourcesDeleteTitle": {
+    "description": "Confirmation title before deleting a source."
+  },
+  "sourcesDeleteBody": "Remove \"{label}\"?",
+  "@sourcesDeleteBody": {
+    "description": "Confirmation body before deleting a source.",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "sourcesMissingCredentials": "This source is missing its credentials. Unlock this profile in the panel (or edit the source) before activating it.",
+  "@sourcesMissingCredentials": {
+    "description": "Snackbar when activating a source whose credentials are locked or missing."
+  },
+  "sourcesMoveUp": "Move up",
+  "@sourcesMoveUp": {
+    "description": "Source card action tooltip: move up."
+  },
+  "sourcesMoveDown": "Move down",
+  "@sourcesMoveDown": {
+    "description": "Source card action tooltip: move down."
+  },
+  "sourcesEdit": "Edit",
+  "@sourcesEdit": {
+    "description": "Source card action tooltip: edit."
+  },
+  "sourcesActive": "ACTIVE",
+  "@sourcesActive": {
+    "description": "Pill marking the active source."
+  },
+  "sourcesNeedsAttention": "Needs attention — credentials locked. Unlock in the panel.",
+  "@sourcesNeedsAttention": {
+    "description": "Badge on a source whose credentials are locked or missing."
+  },
+  "sourcesDemoStreams": "Demo streams",
+  "@sourcesDemoStreams": {
+    "description": "Subtitle of the built-in demo source."
+  },
+  "sourcesCatchupSupported": "Catch-up {mode}",
+  "@sourcesCatchupSupported": {
+    "description": "Capability summary: catch-up supported, with the provider mode.",
+    "placeholders": {
+      "mode": { "type": "String" }
+    }
+  },
+  "sourcesCatchupUnavailable": "Catch-up unavailable",
+  "@sourcesCatchupUnavailable": {
+    "description": "Capability summary: catch-up not available."
+  },
+  "sourcesCatchupPlaylist": "Catch-up playlist-dependent",
+  "@sourcesCatchupPlaylist": {
+    "description": "Capability summary: catch-up depends on the playlist."
+  },
+  "sourcesEpgSupported": "EPG supported",
+  "@sourcesEpgSupported": {
+    "description": "Capability summary: EPG supported."
+  },
+  "sourcesEpgUnavailable": "EPG unavailable",
+  "@sourcesEpgUnavailable": {
+    "description": "Capability summary: EPG not available."
+  },
+  "sourcesEpgPlaylist": "EPG playlist-dependent",
+  "@sourcesEpgPlaylist": {
+    "description": "Capability summary: EPG depends on the playlist."
+  },
+  "sourcesResolutionProvider": "Resolution provider-defined",
+  "@sourcesResolutionProvider": {
+    "description": "Capability summary: resolution is decided by the provider."
+  },
+  "sourcesResolutionPlaylist": "Resolution playlist-defined",
+  "@sourcesResolutionPlaylist": {
+    "description": "Capability summary: resolution is decided by the playlist."
+  },
+  "sourcesResolutionFixed": "Resolution fixed",
+  "@sourcesResolutionFixed": {
+    "description": "Capability summary: fixed resolution."
+  },
+  "sourcesResolutionUnknown": "Resolution unknown",
+  "@sourcesResolutionUnknown": {
+    "description": "Capability summary: unknown resolution."
+  },
+  "sourcesExpiryUnavailable": "Expiry unavailable",
+  "@sourcesExpiryUnavailable": {
+    "description": "Expiry chip: the provider query failed."
+  },
+  "sourcesExpiryUnknown": "Expiry unknown",
+  "@sourcesExpiryUnknown": {
+    "description": "Expiry chip: the provider did not give a date."
+  },
+  "sourcesUnlimited": "Unlimited",
+  "@sourcesUnlimited": {
+    "description": "Expiry chip: subscription has no end date."
+  },
+  "sourcesExpiredOn": "Expired {date}",
+  "@sourcesExpiredOn": {
+    "description": "Expiry chip for a past date.",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "sourcesExpiresOn": "Expires {date}",
+  "@sourcesExpiresOn": {
+    "description": "Expiry chip for a future date.",
+    "placeholders": {
+      "date": { "type": "String" }
+    }
+  },
+  "sourcesTypeLabel": "Type",
+  "@sourcesTypeLabel": {
+    "description": "Add/edit source form: provider type dropdown label."
+  },
+  "sourcesLabelOptional": "Label (optional)",
+  "@sourcesLabelOptional": {
+    "description": "Add/edit source form: display name field label."
+  },
+  "sourcesLabelHint": "e.g. Living room IPTV",
+  "@sourcesLabelHint": {
+    "description": "Add/edit source form: display name hint."
+  },
+  "sourceFieldPortal": "Portal URL",
+  "@sourceFieldPortal": {
+    "description": "Stalker source field label: portal URL."
+  },
+  "sourceFieldMac": "MAC address",
+  "@sourceFieldMac": {
+    "description": "Stalker source field label: MAC address."
+  },
+  "sourceFieldHost": "Host",
+  "@sourceFieldHost": {
+    "description": "Xtream source field label: host."
+  },
+  "sourceFieldUsername": "Username",
+  "@sourceFieldUsername": {
+    "description": "Xtream source field label: username."
+  },
+  "sourceFieldPassword": "Password",
+  "@sourceFieldPassword": {
+    "description": "Xtream source field label: password."
+  },
+  "sourceFieldPlaylist": "Playlist URL",
+  "@sourceFieldPlaylist": {
+    "description": "M3U source field label: playlist URL."
+  },
+  "sourceFieldEpg": "EPG / XMLTV URL (optional)",
+  "@sourceFieldEpg": {
+    "description": "M3U source field label: EPG URL."
+  },
+  "sourceFieldUserAgent": "User-Agent (optional)",
+  "@sourceFieldUserAgent": {
+    "description": "M3U source field label: user agent."
+  },
+  "sourceFieldRequired": "{label} is required",
+  "@sourceFieldRequired": {
+    "description": "Form validation error for a missing required source field.",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "sourceFieldInvalidUrl": "Enter a valid URL starting with http:// or https://",
+  "@sourceFieldInvalidUrl": {
+    "description": "Form validation error for a malformed URL field."
+  },
+  "sourcesSaving": "Saving",
+  "@sourcesSaving": {
+    "description": "Save button label while saving."
+  },
+  "sourcesSave": "Save source",
+  "@sourcesSave": {
+    "description": "Add/edit source form primary button."
+  },
+
+  "metadataTitle": "Metadata",
+  "@metadataTitle": {
+    "description": "Metadata settings screen app-bar title."
+  },
+  "metadataProviderTitle": "Metadata provider",
+  "@metadataProviderTitle": {
+    "description": "Metadata settings: provider section heading."
+  },
+  "metadataProviderBody": "Pick the preferred poster/details provider. The other configured visual provider is used as fallback; MDBList adds ratings when possible.",
+  "@metadataProviderBody": {
+    "description": "Metadata settings: provider section description."
+  },
+  "metadataTmdbLabel": "TMDB API credential",
+  "@metadataTmdbLabel": {
+    "description": "Metadata settings: TMDB credential field label."
+  },
+  "metadataTmdbHint": "Paste a v3 API key or v4 Read Access Token",
+  "@metadataTmdbHint": {
+    "description": "Metadata settings: TMDB credential field hint."
+  },
+  "metadataTvdbLabel": "TVDB API key",
+  "@metadataTvdbLabel": {
+    "description": "Metadata settings: TVDB key field label."
+  },
+  "metadataTvdbHint": "Used as preferred or fallback visual provider",
+  "@metadataTvdbHint": {
+    "description": "Metadata settings: TVDB key field hint."
+  },
+  "metadataTvdbPinLabel": "TVDB PIN",
+  "@metadataTvdbPinLabel": {
+    "description": "Metadata settings: TVDB PIN field label."
+  },
+  "metadataTvdbPinHint": "Optional user-supported key PIN",
+  "@metadataTvdbPinHint": {
+    "description": "Metadata settings: TVDB PIN field hint."
+  },
+  "metadataMdbListLabel": "MDBList API key",
+  "@metadataMdbListLabel": {
+    "description": "Metadata settings: MDBList key field label."
+  },
+  "metadataMdbListHint": "Optional ratings enrichment",
+  "@metadataMdbListHint": {
+    "description": "Metadata settings: MDBList key field hint."
+  },
+  "metadataChangesApply": "Changes apply after returning to the library.",
+  "@metadataChangesApply": {
+    "description": "Metadata settings: note under the key fields."
+  },
+  "metadataAutoEnrichTitle": "Auto-enrich loaded lists",
+  "@metadataAutoEnrichTitle": {
+    "description": "Metadata settings: background enrichment switch."
+  },
+  "metadataAutoEnrichSubtitle": "Fetch metadata in the background after movies or series load.",
+  "@metadataAutoEnrichSubtitle": {
+    "description": "Metadata settings: background enrichment switch description."
+  },
+  "metadataClearCache": "Clear metadata cache",
+  "@metadataClearCache": {
+    "description": "Metadata settings: button to clear the metadata cache."
+  },
+  "metadataResetDisplay": "Reset enriched display",
+  "@metadataResetDisplay": {
+    "description": "Metadata settings: button to reset enriched display fields."
+  },
+  "metadataClearTitle": "Clear metadata cache?",
+  "@metadataClearTitle": {
+    "description": "Confirmation title for clearing the metadata cache."
+  },
+  "metadataClearBody": "This removes cached external metadata. Refresh the source afterward if you want provider titles/posters restored before re-enrichment.",
+  "@metadataClearBody": {
+    "description": "Confirmation body for clearing the metadata cache."
+  },
+  "metadataClearConfirm": "Clear",
+  "@metadataClearConfirm": {
+    "description": "Confirm button for clearing the metadata cache."
+  },
+  "metadataClearedSnack": "Metadata cache cleared",
+  "@metadataClearedSnack": {
+    "description": "Snackbar after clearing the metadata cache."
+  },
+  "metadataSavedSnack": "Metadata settings saved",
+  "@metadataSavedSnack": {
+    "description": "Snackbar after saving metadata settings."
+  },
+  "metadataResetTitle": "Reset enriched display?",
+  "@metadataResetTitle": {
+    "description": "Confirmation title for resetting enriched display data."
+  },
+  "metadataResetBody": "This clears external metadata and restores cached movie/series display fields from source-provided data where possible.",
+  "@metadataResetBody": {
+    "description": "Confirmation body for resetting enriched display data."
+  },
+  "metadataResetConfirm": "Reset",
+  "@metadataResetConfirm": {
+    "description": "Confirm button for resetting enriched display data."
+  },
+  "metadataResetSnack": "Metadata display reset",
+  "@metadataResetSnack": {
+    "description": "Snackbar after resetting enriched display data."
+  },
+  "metadataSave": "Save",
+  "@metadataSave": {
+    "description": "Metadata settings save button."
   }
 }

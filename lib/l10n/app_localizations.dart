@@ -1160,6 +1160,450 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Delete'**
   String get pinBackspace;
+
+  /// Generic destructive button.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete'**
+  String get commonDelete;
+
+  /// Sources screen app-bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Sources'**
+  String get sourcesTitle;
+
+  /// Sources app-bar action: open the profile picker.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get sourcesProfiles;
+
+  /// Sources app-bar action and screen title: metadata settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get sourcesMetadata;
+
+  /// Tooltip on the Metadata action.
+  ///
+  /// In en, this message translates to:
+  /// **'Posters, ratings and descriptions'**
+  String get sourcesMetadataTooltip;
+
+  /// Sources app-bar action: open Help & about.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy & support'**
+  String get sourcesPrivacySupport;
+
+  /// Button / add-source form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Add source'**
+  String get sourcesAdd;
+
+  /// Edit-source form title.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit source'**
+  String get sourcesEditTitle;
+
+  /// Empty state on the Sources screen.
+  ///
+  /// In en, this message translates to:
+  /// **'No sources yet — add one'**
+  String get sourcesEmpty;
+
+  /// Confirmation title before deleting a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete source?'**
+  String get sourcesDeleteTitle;
+
+  /// Confirmation body before deleting a source.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove \"{label}\"?'**
+  String sourcesDeleteBody(String label);
+
+  /// Snackbar when activating a source whose credentials are locked or missing.
+  ///
+  /// In en, this message translates to:
+  /// **'This source is missing its credentials. Unlock this profile in the panel (or edit the source) before activating it.'**
+  String get sourcesMissingCredentials;
+
+  /// Source card action tooltip: move up.
+  ///
+  /// In en, this message translates to:
+  /// **'Move up'**
+  String get sourcesMoveUp;
+
+  /// Source card action tooltip: move down.
+  ///
+  /// In en, this message translates to:
+  /// **'Move down'**
+  String get sourcesMoveDown;
+
+  /// Source card action tooltip: edit.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit'**
+  String get sourcesEdit;
+
+  /// Pill marking the active source.
+  ///
+  /// In en, this message translates to:
+  /// **'ACTIVE'**
+  String get sourcesActive;
+
+  /// Badge on a source whose credentials are locked or missing.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs attention — credentials locked. Unlock in the panel.'**
+  String get sourcesNeedsAttention;
+
+  /// Subtitle of the built-in demo source.
+  ///
+  /// In en, this message translates to:
+  /// **'Demo streams'**
+  String get sourcesDemoStreams;
+
+  /// Capability summary: catch-up supported, with the provider mode.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up {mode}'**
+  String sourcesCatchupSupported(String mode);
+
+  /// Capability summary: catch-up not available.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up unavailable'**
+  String get sourcesCatchupUnavailable;
+
+  /// Capability summary: catch-up depends on the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up playlist-dependent'**
+  String get sourcesCatchupPlaylist;
+
+  /// Capability summary: EPG supported.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG supported'**
+  String get sourcesEpgSupported;
+
+  /// Capability summary: EPG not available.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG unavailable'**
+  String get sourcesEpgUnavailable;
+
+  /// Capability summary: EPG depends on the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG playlist-dependent'**
+  String get sourcesEpgPlaylist;
+
+  /// Capability summary: resolution is decided by the provider.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution provider-defined'**
+  String get sourcesResolutionProvider;
+
+  /// Capability summary: resolution is decided by the playlist.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution playlist-defined'**
+  String get sourcesResolutionPlaylist;
+
+  /// Capability summary: fixed resolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution fixed'**
+  String get sourcesResolutionFixed;
+
+  /// Capability summary: unknown resolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution unknown'**
+  String get sourcesResolutionUnknown;
+
+  /// Expiry chip: the provider query failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry unavailable'**
+  String get sourcesExpiryUnavailable;
+
+  /// Expiry chip: the provider did not give a date.
+  ///
+  /// In en, this message translates to:
+  /// **'Expiry unknown'**
+  String get sourcesExpiryUnknown;
+
+  /// Expiry chip: subscription has no end date.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlimited'**
+  String get sourcesUnlimited;
+
+  /// Expiry chip for a past date.
+  ///
+  /// In en, this message translates to:
+  /// **'Expired {date}'**
+  String sourcesExpiredOn(String date);
+
+  /// Expiry chip for a future date.
+  ///
+  /// In en, this message translates to:
+  /// **'Expires {date}'**
+  String sourcesExpiresOn(String date);
+
+  /// Add/edit source form: provider type dropdown label.
+  ///
+  /// In en, this message translates to:
+  /// **'Type'**
+  String get sourcesTypeLabel;
+
+  /// Add/edit source form: display name field label.
+  ///
+  /// In en, this message translates to:
+  /// **'Label (optional)'**
+  String get sourcesLabelOptional;
+
+  /// Add/edit source form: display name hint.
+  ///
+  /// In en, this message translates to:
+  /// **'e.g. Living room IPTV'**
+  String get sourcesLabelHint;
+
+  /// Stalker source field label: portal URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Portal URL'**
+  String get sourceFieldPortal;
+
+  /// Stalker source field label: MAC address.
+  ///
+  /// In en, this message translates to:
+  /// **'MAC address'**
+  String get sourceFieldMac;
+
+  /// Xtream source field label: host.
+  ///
+  /// In en, this message translates to:
+  /// **'Host'**
+  String get sourceFieldHost;
+
+  /// Xtream source field label: username.
+  ///
+  /// In en, this message translates to:
+  /// **'Username'**
+  String get sourceFieldUsername;
+
+  /// Xtream source field label: password.
+  ///
+  /// In en, this message translates to:
+  /// **'Password'**
+  String get sourceFieldPassword;
+
+  /// M3U source field label: playlist URL.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlist URL'**
+  String get sourceFieldPlaylist;
+
+  /// M3U source field label: EPG URL.
+  ///
+  /// In en, this message translates to:
+  /// **'EPG / XMLTV URL (optional)'**
+  String get sourceFieldEpg;
+
+  /// M3U source field label: user agent.
+  ///
+  /// In en, this message translates to:
+  /// **'User-Agent (optional)'**
+  String get sourceFieldUserAgent;
+
+  /// Form validation error for a missing required source field.
+  ///
+  /// In en, this message translates to:
+  /// **'{label} is required'**
+  String sourceFieldRequired(String label);
+
+  /// Form validation error for a malformed URL field.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid URL starting with http:// or https://'**
+  String get sourceFieldInvalidUrl;
+
+  /// Save button label while saving.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving'**
+  String get sourcesSaving;
+
+  /// Add/edit source form primary button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save source'**
+  String get sourcesSave;
+
+  /// Metadata settings screen app-bar title.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata'**
+  String get metadataTitle;
+
+  /// Metadata settings: provider section heading.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata provider'**
+  String get metadataProviderTitle;
+
+  /// Metadata settings: provider section description.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick the preferred poster/details provider. The other configured visual provider is used as fallback; MDBList adds ratings when possible.'**
+  String get metadataProviderBody;
+
+  /// Metadata settings: TMDB credential field label.
+  ///
+  /// In en, this message translates to:
+  /// **'TMDB API credential'**
+  String get metadataTmdbLabel;
+
+  /// Metadata settings: TMDB credential field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a v3 API key or v4 Read Access Token'**
+  String get metadataTmdbHint;
+
+  /// Metadata settings: TVDB key field label.
+  ///
+  /// In en, this message translates to:
+  /// **'TVDB API key'**
+  String get metadataTvdbLabel;
+
+  /// Metadata settings: TVDB key field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Used as preferred or fallback visual provider'**
+  String get metadataTvdbHint;
+
+  /// Metadata settings: TVDB PIN field label.
+  ///
+  /// In en, this message translates to:
+  /// **'TVDB PIN'**
+  String get metadataTvdbPinLabel;
+
+  /// Metadata settings: TVDB PIN field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional user-supported key PIN'**
+  String get metadataTvdbPinHint;
+
+  /// Metadata settings: MDBList key field label.
+  ///
+  /// In en, this message translates to:
+  /// **'MDBList API key'**
+  String get metadataMdbListLabel;
+
+  /// Metadata settings: MDBList key field hint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional ratings enrichment'**
+  String get metadataMdbListHint;
+
+  /// Metadata settings: note under the key fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes apply after returning to the library.'**
+  String get metadataChangesApply;
+
+  /// Metadata settings: background enrichment switch.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-enrich loaded lists'**
+  String get metadataAutoEnrichTitle;
+
+  /// Metadata settings: background enrichment switch description.
+  ///
+  /// In en, this message translates to:
+  /// **'Fetch metadata in the background after movies or series load.'**
+  String get metadataAutoEnrichSubtitle;
+
+  /// Metadata settings: button to clear the metadata cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear metadata cache'**
+  String get metadataClearCache;
+
+  /// Metadata settings: button to reset enriched display fields.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset enriched display'**
+  String get metadataResetDisplay;
+
+  /// Confirmation title for clearing the metadata cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear metadata cache?'**
+  String get metadataClearTitle;
+
+  /// Confirmation body for clearing the metadata cache.
+  ///
+  /// In en, this message translates to:
+  /// **'This removes cached external metadata. Refresh the source afterward if you want provider titles/posters restored before re-enrichment.'**
+  String get metadataClearBody;
+
+  /// Confirm button for clearing the metadata cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear'**
+  String get metadataClearConfirm;
+
+  /// Snackbar after clearing the metadata cache.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata cache cleared'**
+  String get metadataClearedSnack;
+
+  /// Snackbar after saving metadata settings.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata settings saved'**
+  String get metadataSavedSnack;
+
+  /// Confirmation title for resetting enriched display data.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset enriched display?'**
+  String get metadataResetTitle;
+
+  /// Confirmation body for resetting enriched display data.
+  ///
+  /// In en, this message translates to:
+  /// **'This clears external metadata and restores cached movie/series display fields from source-provided data where possible.'**
+  String get metadataResetBody;
+
+  /// Confirm button for resetting enriched display data.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get metadataResetConfirm;
+
+  /// Snackbar after resetting enriched display data.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata display reset'**
+  String get metadataResetSnack;
+
+  /// Metadata settings save button.
+  ///
+  /// In en, this message translates to:
+  /// **'Save'**
+  String get metadataSave;
 }
 
 class _AppLocalizationsDelegate
