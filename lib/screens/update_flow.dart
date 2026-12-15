@@ -10,6 +10,7 @@ import '../data/update_installer.dart';
 import '../data/update_manifest.dart';
 import '../data/update_service.dart';
 import '../data/update_store.dart';
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 import '../widgets/release_notes_view.dart';
 
@@ -47,9 +48,11 @@ Future<void> runUpdateCheck(
     release = await svc.fetchLatest();
   } catch (e) {
     if (manual && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Update check failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).updateCheckFailed('$e')),
+        ),
+      );
     }
     return;
   } finally {
@@ -62,7 +65,9 @@ Future<void> runUpdateCheck(
   if (release == null || !isUpdateAllowed(release, current)) {
     if (manual) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text("You're on the latest version")),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).updateLatestVersion),
+        ),
       );
     }
     return;
@@ -122,9 +127,11 @@ Future<void> runReleaseInstall(
     release = await svc.fetchLatest();
   } catch (e) {
     if (manual && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Release check failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).releaseCheckFailed('$e')),
+        ),
+      );
     }
     return;
   } finally {
@@ -137,7 +144,7 @@ Future<void> runReleaseInstall(
   if (release == null) {
     if (manual) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No published release was found')),
+        SnackBar(content: Text(AppLocalizations.of(context).releaseNotFound)),
       );
     }
     return;
@@ -148,8 +155,9 @@ Future<void> runReleaseInstall(
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'The latest release (${release.version}) is older than this build '
-            '($current) — nothing to install.',
+            AppLocalizations.of(
+              context,
+            ).releaseOlderThanBuild(release.version, current),
           ),
         ),
       );
@@ -219,26 +227,20 @@ String developmentReleaseDialogText({
   required String releaseVersion,
   required bool android,
   String? androidPackage,
+  required AppLocalizations l10n,
 }) {
   final String note;
   if (!android || androidPackage == null) {
     note = '';
   } else if (androidPackage == kReleaseAndroidPackage) {
-    note =
-        '\n\nOn Android this release carries the same application id '
-        '($androidPackage), so it installs over this build in place: one icon, '
-        'and the app keeps its data. If Android refuses it because the two '
-        'builds were signed with different keys, uninstall this build first.';
+    note = l10n.devReleaseAndroidSameId(androidPackage);
   } else {
-    note =
-        '\n\nOn Android the release installs as a separate app '
-        '($kReleaseAndroidPackage) beside this build ($androidPackage); '
-        'uninstall this build afterwards if you no longer need it.';
+    note = l10n.devReleaseAndroidSeparate(
+      kReleaseAndroidPackage,
+      androidPackage,
+    );
   }
-  return 'This is a developer build ($current).\n\n'
-      'IPTVS Player $releaseVersion is the published release. It is downloaded '
-      'from GitHub and checked against its published size and SHA-256 before '
-      'installation.$note';
+  return l10n.devReleaseBody(current, releaseVersion) + note;
 }
 
 /// "This is a development build — install the release?" confirmation.
@@ -253,29 +255,33 @@ Future<bool?> showDevelopmentReleaseDialog(
   final android = Platform.isAndroid;
   return showDialog<bool>(
     context: context,
-    builder: (_) => AlertDialog(
-      backgroundColor: AppColors.panelHi,
-      title: Text('Install release ${release.version}?'),
-      content: Text(
-        developmentReleaseDialogText(
-          current: current,
-          releaseVersion: release.version,
-          android: android,
-          androidPackage: androidPackage,
+    builder: (dialogContext) {
+      final l10n = AppLocalizations.of(dialogContext);
+      return AlertDialog(
+        backgroundColor: AppColors.panelHi,
+        title: Text(l10n.installReleaseTitle(release.version)),
+        content: Text(
+          developmentReleaseDialogText(
+            current: current,
+            releaseVersion: release.version,
+            android: android,
+            androidPackage: androidPackage,
+            l10n: l10n,
+          ),
         ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          autofocus: true,
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Install'),
-        ),
-      ],
-    ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.commonCancel),
+          ),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.commonInstall),
+          ),
+        ],
+      );
+    },
   );
 }
 
@@ -332,10 +338,8 @@ Future<bool> resumePendingUpdate(
     await prefs.clearPendingUpdate();
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The cached update expired and must be downloaded again',
-          ),
+        SnackBar(
+          content: Text(AppLocalizations.of(context).cachedUpdateExpired),
         ),
       );
     }
@@ -366,19 +370,13 @@ Future<bool> resumePendingUpdate(
     );
     if (outcome == InstallOutcome.needsPermission && context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Update ready — allow app installs to continue'),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).updateAllowInstalls)),
       );
     } else if (outcome == InstallOutcome.needsElevation && context.mounted) {
       // Nothing was installed: keep the app open and say so, rather than the
       // "updating" exit that left the old build in place.
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'The update needs administrator approval — nothing was installed',
-          ),
-        ),
+        SnackBar(content: Text(AppLocalizations.of(context).updateNeedsElevation)),
       );
     } else if (outcome == InstallOutcome.openedInBrowser) {
       await prefs.clearPendingUpdate();
@@ -394,25 +392,25 @@ Future<bool> resumePendingUpdate(
 Future<bool?> showPendingUpdateDialog(BuildContext context, String version) =>
     showDialog<bool>(
       context: context,
-      builder: (_) => AlertDialog(
-        backgroundColor: AppColors.panelHi,
-        title: Text('Update ready to install — $version'),
-        content: const Text(
-          'The verified update is already downloaded. Continue installation '
-          'without downloading it again?',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Later'),
-          ),
-          FilledButton(
-            autofocus: true,
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Install'),
-          ),
-        ],
-      ),
+      builder: (dialogContext) {
+        final l10n = AppLocalizations.of(dialogContext);
+        return AlertDialog(
+          backgroundColor: AppColors.panelHi,
+          title: Text(l10n.pendingUpdateTitle(version)),
+          content: Text(l10n.pendingUpdateBody),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: Text(l10n.commonLater),
+            ),
+            FilledButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(l10n.commonInstall),
+            ),
+          ],
+        );
+      },
     );
 
 /// The update prompt as a stateful dialog so D-pad focus stays **trapped**: on a
@@ -502,6 +500,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Focus(
       canRequestFocus: false,
       skipTraversal: true,
@@ -509,7 +508,7 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       child: FocusTraversalGroup(
         child: AlertDialog(
           backgroundColor: AppColors.panelHi,
-          title: Text('Update available — ${widget.release.version}'),
+          title: Text(l10n.updateAvailableTitle(widget.release.version)),
           content: ConstrainedBox(
             // Grows with the screen so a longer (AI-generated) changelog shows
             // more before scrolling — but never taller than 60% of the screen,
@@ -526,8 +525,10 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'You have ${widget.current}. Version '
-                  '${widget.release.version} is available.',
+                  l10n.updateAvailableBody(
+                    widget.current,
+                    widget.release.version,
+                  ),
                   style: const TextStyle(color: AppColors.textLo),
                 ),
                 if (_hasNotes) ...[
@@ -573,11 +574,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(context, UpdateChoice.skip),
-              child: const Text('Skip this version'),
+              child: Text(l10n.updateSkipVersion),
             ),
             TextButton(
               onPressed: () => Navigator.pop(context, UpdateChoice.later),
-              child: const Text('Later'),
+              child: Text(l10n.commonLater),
             ),
             FilledButton(
               // Autofocus so a TV remote's OK acts on the dialog immediately —
@@ -586,7 +587,11 @@ class _UpdateDialogState extends State<_UpdateDialog> {
               focusNode: _primaryFocus,
               autofocus: true,
               onPressed: () => Navigator.pop(context, UpdateChoice.update),
-              child: Text(widget.canInstall ? 'Update' : 'View release'),
+              child: Text(
+                widget.canInstall
+                    ? l10n.updateActionUpdate
+                    : l10n.updateActionViewRelease,
+              ),
             ),
           ],
         ),
@@ -694,8 +699,8 @@ Future<void> _downloadAndInstall(
     switch (outcome) {
       case InstallOutcome.needsPermission:
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Update downloaded — installation can be resumed'),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).updateDownloadedResume),
           ),
         );
       case InstallOutcome.needsElevation:
@@ -703,16 +708,14 @@ Future<void> _downloadAndInstall(
         // app must not exit — closing here is what made a failed update look
         // like a finished one.
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'The update needs administrator approval — nothing was installed',
-            ),
+          SnackBar(
+            content: Text(AppLocalizations.of(context).updateNeedsElevation),
           ),
         );
       case InstallOutcome.launched:
         if (Platform.isWindows || Platform.isLinux) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Updating — the app will restart…')),
+            SnackBar(content: Text(AppLocalizations.of(context).updateRestarting)),
           );
           // Give the detached helper a beat to start, then quit so it can install
           // the MSI (Windows) or replace the running AppImage (Linux).
@@ -727,9 +730,11 @@ Future<void> _downloadAndInstall(
     if (canceled) return; // user aborted — stay silent
     closeDialog();
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text('Update failed: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(AppLocalizations.of(context).updateFailed('$e')),
+        ),
+      );
     }
   } finally {
     _activeInstallFlows -= 1;
@@ -769,26 +774,25 @@ Future<_InstallPermissionChoice> _promptInstallPermission(
 ) async {
   final go = await showDialog<bool>(
     context: context,
-    builder: (_) => AlertDialog(
-      backgroundColor: AppColors.panelHi,
-      title: const Text('Allow app installs'),
-      content: const Text(
-        'To update from within the app, allow iptvs to install apps in the '
-        'next screen, then tap Update again. You can also download it from the '
-        'releases page instead.',
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context, false),
-          child: const Text('Open in browser'),
-        ),
-        FilledButton(
-          autofocus: true,
-          onPressed: () => Navigator.pop(context, true),
-          child: const Text('Open settings'),
-        ),
-      ],
-    ),
+    builder: (dialogContext) {
+      final l10n = AppLocalizations.of(dialogContext);
+      return AlertDialog(
+        backgroundColor: AppColors.panelHi,
+        title: Text(l10n.allowAppInstallsTitle),
+        content: Text(l10n.allowAppInstallsBody),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: Text(l10n.openInBrowser),
+          ),
+          FilledButton(
+            autofocus: true,
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: Text(l10n.openSettings),
+          ),
+        ],
+      );
+    },
   );
   if (go == true) {
     return await installer.requestInstallPermission()
@@ -808,9 +812,10 @@ class _ProgressDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return AlertDialog(
       backgroundColor: AppColors.panelHi,
-      title: const Text('Downloading update'),
+      title: Text(l10n.downloadingUpdate),
       content: ValueListenableBuilder<double>(
         valueListenable: progress,
         builder: (context, value, _) {
@@ -833,7 +838,7 @@ class _ProgressDialog extends StatelessWidget {
         TextButton(
           autofocus: true,
           onPressed: onCancel,
-          child: const Text('Cancel'),
+          child: Text(l10n.commonCancel),
         ),
       ],
     );

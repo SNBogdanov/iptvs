@@ -264,4 +264,119 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundNotAllowed => 'Not allowed';
+
+  @override
+  String get commonInstall => 'Install';
+
+  @override
+  String get commonLater => 'Later';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return 'Update available — $version';
+  }
+
+  @override
+  String updateAvailableBody(String current, String version) {
+    return 'You have $current. Version $version is available.';
+  }
+
+  @override
+  String get updateSkipVersion => 'Skip this version';
+
+  @override
+  String get updateActionUpdate => 'Update';
+
+  @override
+  String get updateActionViewRelease => 'View release';
+
+  @override
+  String updateCheckFailed(String error) {
+    return 'Update check failed: $error';
+  }
+
+  @override
+  String get updateLatestVersion => 'You\'re on the latest version';
+
+  @override
+  String releaseCheckFailed(String error) {
+    return 'Release check failed: $error';
+  }
+
+  @override
+  String get releaseNotFound => 'No published release was found';
+
+  @override
+  String releaseOlderThanBuild(String version, String current) {
+    return 'The latest release ($version) is older than this build ($current) — nothing to install.';
+  }
+
+  @override
+  String installReleaseTitle(String version) {
+    return 'Install release $version?';
+  }
+
+  @override
+  String devReleaseBody(String current, String releaseVersion) {
+    return 'This is a developer build ($current).\n\nIPTVS Player $releaseVersion is the published release. It is downloaded from GitHub and checked against its published size and SHA-256 before installation.';
+  }
+
+  @override
+  String devReleaseAndroidSameId(String package) {
+    return '\n\nOn Android this release carries the same application id ($package), so it installs over this build in place: one icon, and the app keeps its data. If Android refuses it because the two builds were signed with different keys, uninstall this build first.';
+  }
+
+  @override
+  String devReleaseAndroidSeparate(String releasePackage, String buildPackage) {
+    return '\n\nOn Android the release installs as a separate app ($releasePackage) beside this build ($buildPackage); uninstall this build afterwards if you no longer need it.';
+  }
+
+  @override
+  String pendingUpdateTitle(String version) {
+    return 'Update ready to install — $version';
+  }
+
+  @override
+  String get pendingUpdateBody =>
+      'The verified update is already downloaded. Continue installation without downloading it again?';
+
+  @override
+  String get cachedUpdateExpired =>
+      'The cached update expired and must be downloaded again';
+
+  @override
+  String get updateAllowInstalls =>
+      'Update ready — allow app installs to continue';
+
+  @override
+  String get updateDownloadedResume =>
+      'Update downloaded — installation can be resumed';
+
+  @override
+  String get updateNeedsElevation =>
+      'The update needs administrator approval — nothing was installed';
+
+  @override
+  String get updateRestarting => 'Updating — the app will restart…';
+
+  @override
+  String updateFailed(String error) {
+    return 'Update failed: $error';
+  }
+
+  @override
+  String get allowAppInstallsTitle => 'Allow app installs';
+
+  @override
+  String get allowAppInstallsBody =>
+      'To update from within the app, allow iptvs to install apps in the next screen, then tap Update again. You can also download it from the releases page instead.';
+
+  @override
+  String get openInBrowser => 'Open in browser';
+
+  @override
+  String get openSettings => 'Open settings';
+
+  @override
+  String get downloadingUpdate => 'Downloading update';
 }

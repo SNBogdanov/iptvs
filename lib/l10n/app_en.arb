@@ -335,5 +335,165 @@
   "backgroundNotAllowed": "Not allowed",
   "@backgroundNotAllowed": {
     "description": "Trailing value: the app is not exempt from battery optimisation."
+  },
+
+  "commonInstall": "Install",
+  "@commonInstall": {
+    "description": "Generic dialog primary button: install the downloaded update."
+  },
+  "commonLater": "Later",
+  "@commonLater": {
+    "description": "Generic dialog button: postpone the action."
+  },
+
+  "updateAvailableTitle": "Update available — {version}",
+  "@updateAvailableTitle": {
+    "description": "Title of the update prompt.",
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "updateAvailableBody": "You have {current}. Version {version} is available.",
+  "@updateAvailableBody": {
+    "description": "Body of the update prompt: the running version and the new one.",
+    "placeholders": {
+      "current": { "type": "String" },
+      "version": { "type": "String" }
+    }
+  },
+  "updateSkipVersion": "Skip this version",
+  "@updateSkipVersion": {
+    "description": "Update prompt button: never offer this version again."
+  },
+  "updateActionUpdate": "Update",
+  "@updateActionUpdate": {
+    "description": "Update prompt primary button when an in-app install is possible."
+  },
+  "updateActionViewRelease": "View release",
+  "@updateActionViewRelease": {
+    "description": "Update prompt primary button when only a browser download is possible."
+  },
+
+  "updateCheckFailed": "Update check failed: {error}",
+  "@updateCheckFailed": {
+    "description": "Snackbar when the update check request fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "updateLatestVersion": "You're on the latest version",
+  "@updateLatestVersion": {
+    "description": "Snackbar after a manual update check that finds nothing newer."
+  },
+  "releaseCheckFailed": "Release check failed: {error}",
+  "@releaseCheckFailed": {
+    "description": "Snackbar when the published-release check request fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "releaseNotFound": "No published release was found",
+  "@releaseNotFound": {
+    "description": "Snackbar when no release exists on GitHub."
+  },
+  "releaseOlderThanBuild": "The latest release ({version}) is older than this build ({current}) — nothing to install.",
+  "@releaseOlderThanBuild": {
+    "description": "Snackbar when the published release is older than the running developer build.",
+    "placeholders": {
+      "version": { "type": "String" },
+      "current": { "type": "String" }
+    }
+  },
+
+  "installReleaseTitle": "Install release {version}?",
+  "@installReleaseTitle": {
+    "description": "Title of the developer-build confirmation dialog.",
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "devReleaseBody": "This is a developer build ({current}).\n\nIPTVS Player {releaseVersion} is the published release. It is downloaded from GitHub and checked against its published size and SHA-256 before installation.",
+  "@devReleaseBody": {
+    "description": "Developer-build confirmation body (first paragraph).",
+    "placeholders": {
+      "current": { "type": "String" },
+      "releaseVersion": { "type": "String" }
+    }
+  },
+  "devReleaseAndroidSameId": "\n\nOn Android this release carries the same application id ({package}), so it installs over this build in place: one icon, and the app keeps its data. If Android refuses it because the two builds were signed with different keys, uninstall this build first.",
+  "@devReleaseAndroidSameId": {
+    "description": "Developer-build confirmation: the release replaces the running .direct build in place.",
+    "placeholders": {
+      "package": { "type": "String" }
+    }
+  },
+  "devReleaseAndroidSeparate": "\n\nOn Android the release installs as a separate app ({releasePackage}) beside this build ({buildPackage}); uninstall this build afterwards if you no longer need it.",
+  "@devReleaseAndroidSeparate": {
+    "description": "Developer-build confirmation: the release installs as a separate app beside the running .dev build.",
+    "placeholders": {
+      "releasePackage": { "type": "String" },
+      "buildPackage": { "type": "String" }
+    }
+  },
+
+  "pendingUpdateTitle": "Update ready to install — {version}",
+  "@pendingUpdateTitle": {
+    "description": "Title of the cached-update resume prompt.",
+    "placeholders": {
+      "version": { "type": "String" }
+    }
+  },
+  "pendingUpdateBody": "The verified update is already downloaded. Continue installation without downloading it again?",
+  "@pendingUpdateBody": {
+    "description": "Body of the cached-update resume prompt."
+  },
+  "cachedUpdateExpired": "The cached update expired and must be downloaded again",
+  "@cachedUpdateExpired": {
+    "description": "Snackbar when the cached APK fails verification."
+  },
+  "updateAllowInstalls": "Update ready — allow app installs to continue",
+  "@updateAllowInstalls": {
+    "description": "Snackbar: Android needs the install-unknown-apps permission to continue."
+  },
+  "updateDownloadedResume": "Update downloaded — installation can be resumed",
+  "@updateDownloadedResume": {
+    "description": "Snackbar: the download finished and the install waits for permission."
+  },
+  "updateNeedsElevation": "The update needs administrator approval — nothing was installed",
+  "@updateNeedsElevation": {
+    "description": "Snackbar: the Windows elevation prompt was declined or never appeared."
+  },
+  "updateRestarting": "Updating — the app will restart…",
+  "@updateRestarting": {
+    "description": "Snackbar: the installer is running and the app is about to exit."
+  },
+  "updateFailed": "Update failed: {error}",
+  "@updateFailed": {
+    "description": "Snackbar when the download or install throws.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+
+  "allowAppInstallsTitle": "Allow app installs",
+  "@allowAppInstallsTitle": {
+    "description": "Title of the Android install-permission prompt."
+  },
+  "allowAppInstallsBody": "To update from within the app, allow iptvs to install apps in the next screen, then tap Update again. You can also download it from the releases page instead.",
+  "@allowAppInstallsBody": {
+    "description": "Body of the Android install-permission prompt."
+  },
+  "openInBrowser": "Open in browser",
+  "@openInBrowser": {
+    "description": "Install-permission prompt button: open the release page instead."
+  },
+  "openSettings": "Open settings",
+  "@openSettings": {
+    "description": "Install-permission prompt primary button: open the OS settings page."
+  },
+
+  "downloadingUpdate": "Downloading update",
+  "@downloadingUpdate": {
+    "description": "Title of the download progress dialog."
   }
 }

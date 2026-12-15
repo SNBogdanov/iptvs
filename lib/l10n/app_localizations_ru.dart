@@ -264,4 +264,119 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get backgroundNotAllowed => 'Не разрешено';
+
+  @override
+  String get commonInstall => 'Установить';
+
+  @override
+  String get commonLater => 'Позже';
+
+  @override
+  String updateAvailableTitle(String version) {
+    return 'Доступно обновление — $version';
+  }
+
+  @override
+  String updateAvailableBody(String current, String version) {
+    return 'У вас $current. Доступна версия $version.';
+  }
+
+  @override
+  String get updateSkipVersion => 'Пропустить эту версию';
+
+  @override
+  String get updateActionUpdate => 'Обновить';
+
+  @override
+  String get updateActionViewRelease => 'Открыть релиз';
+
+  @override
+  String updateCheckFailed(String error) {
+    return 'Не удалось проверить обновления: $error';
+  }
+
+  @override
+  String get updateLatestVersion => 'У вас последняя версия';
+
+  @override
+  String releaseCheckFailed(String error) {
+    return 'Не удалось проверить релиз: $error';
+  }
+
+  @override
+  String get releaseNotFound => 'Опубликованный релиз не найден';
+
+  @override
+  String releaseOlderThanBuild(String version, String current) {
+    return 'Последний релиз ($version) старше этой сборки ($current) — устанавливать нечего.';
+  }
+
+  @override
+  String installReleaseTitle(String version) {
+    return 'Установить релиз $version?';
+  }
+
+  @override
+  String devReleaseBody(String current, String releaseVersion) {
+    return 'Это сборка для разработки ($current).\n\nIPTVS Player $releaseVersion — опубликованный релиз. Он загружается с GitHub и перед установкой проверяется по опубликованному размеру и SHA-256.';
+  }
+
+  @override
+  String devReleaseAndroidSameId(String package) {
+    return '\n\nНа Android у этого релиза тот же идентификатор приложения ($package), поэтому он установится поверх этой сборки: одна иконка, данные приложения сохраняются. Если Android откажет из-за того, что сборки подписаны разными ключами, сначала удалите эту сборку.';
+  }
+
+  @override
+  String devReleaseAndroidSeparate(String releasePackage, String buildPackage) {
+    return '\n\nНа Android релиз установится как отдельное приложение ($releasePackage) рядом с этой сборкой ($buildPackage); удалите эту сборку после, если она больше не нужна.';
+  }
+
+  @override
+  String pendingUpdateTitle(String version) {
+    return 'Обновление готово к установке — $version';
+  }
+
+  @override
+  String get pendingUpdateBody =>
+      'Проверенное обновление уже загружено. Продолжить установку без повторной загрузки?';
+
+  @override
+  String get cachedUpdateExpired =>
+      'Кэшированное обновление устарело — его нужно скачать заново';
+
+  @override
+  String get updateAllowInstalls =>
+      'Обновление готово — разрешите установку приложений, чтобы продолжить';
+
+  @override
+  String get updateDownloadedResume =>
+      'Обновление загружено — установку можно продолжить';
+
+  @override
+  String get updateNeedsElevation =>
+      'Для обновления нужны права администратора — ничего не установлено';
+
+  @override
+  String get updateRestarting => 'Обновляем — приложение перезапустится…';
+
+  @override
+  String updateFailed(String error) {
+    return 'Не удалось обновить: $error';
+  }
+
+  @override
+  String get allowAppInstallsTitle => 'Разрешить установку приложений';
+
+  @override
+  String get allowAppInstallsBody =>
+      'Чтобы обновляться из приложения, разрешите iptvs устанавливать приложения на следующем экране, затем снова нажмите «Обновить». Можно также скачать релиз со страницы релизов.';
+
+  @override
+  String get openInBrowser => 'Открыть в браузере';
+
+  @override
+  String get openSettings => 'Открыть настройки';
+
+  @override
+  String get downloadingUpdate => 'Загрузка обновления';
 }

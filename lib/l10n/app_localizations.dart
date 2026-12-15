@@ -553,6 +553,180 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Not allowed'**
   String get backgroundNotAllowed;
+
+  /// Generic dialog primary button: install the downloaded update.
+  ///
+  /// In en, this message translates to:
+  /// **'Install'**
+  String get commonInstall;
+
+  /// Generic dialog button: postpone the action.
+  ///
+  /// In en, this message translates to:
+  /// **'Later'**
+  String get commonLater;
+
+  /// Title of the update prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Update available — {version}'**
+  String updateAvailableTitle(String version);
+
+  /// Body of the update prompt: the running version and the new one.
+  ///
+  /// In en, this message translates to:
+  /// **'You have {current}. Version {version} is available.'**
+  String updateAvailableBody(String current, String version);
+
+  /// Update prompt button: never offer this version again.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip this version'**
+  String get updateSkipVersion;
+
+  /// Update prompt primary button when an in-app install is possible.
+  ///
+  /// In en, this message translates to:
+  /// **'Update'**
+  String get updateActionUpdate;
+
+  /// Update prompt primary button when only a browser download is possible.
+  ///
+  /// In en, this message translates to:
+  /// **'View release'**
+  String get updateActionViewRelease;
+
+  /// Snackbar when the update check request fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Update check failed: {error}'**
+  String updateCheckFailed(String error);
+
+  /// Snackbar after a manual update check that finds nothing newer.
+  ///
+  /// In en, this message translates to:
+  /// **'You\'re on the latest version'**
+  String get updateLatestVersion;
+
+  /// Snackbar when the published-release check request fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Release check failed: {error}'**
+  String releaseCheckFailed(String error);
+
+  /// Snackbar when no release exists on GitHub.
+  ///
+  /// In en, this message translates to:
+  /// **'No published release was found'**
+  String get releaseNotFound;
+
+  /// Snackbar when the published release is older than the running developer build.
+  ///
+  /// In en, this message translates to:
+  /// **'The latest release ({version}) is older than this build ({current}) — nothing to install.'**
+  String releaseOlderThanBuild(String version, String current);
+
+  /// Title of the developer-build confirmation dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Install release {version}?'**
+  String installReleaseTitle(String version);
+
+  /// Developer-build confirmation body (first paragraph).
+  ///
+  /// In en, this message translates to:
+  /// **'This is a developer build ({current}).\n\nIPTVS Player {releaseVersion} is the published release. It is downloaded from GitHub and checked against its published size and SHA-256 before installation.'**
+  String devReleaseBody(String current, String releaseVersion);
+
+  /// Developer-build confirmation: the release replaces the running .direct build in place.
+  ///
+  /// In en, this message translates to:
+  /// **'\n\nOn Android this release carries the same application id ({package}), so it installs over this build in place: one icon, and the app keeps its data. If Android refuses it because the two builds were signed with different keys, uninstall this build first.'**
+  String devReleaseAndroidSameId(String package);
+
+  /// Developer-build confirmation: the release installs as a separate app beside the running .dev build.
+  ///
+  /// In en, this message translates to:
+  /// **'\n\nOn Android the release installs as a separate app ({releasePackage}) beside this build ({buildPackage}); uninstall this build afterwards if you no longer need it.'**
+  String devReleaseAndroidSeparate(String releasePackage, String buildPackage);
+
+  /// Title of the cached-update resume prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready to install — {version}'**
+  String pendingUpdateTitle(String version);
+
+  /// Body of the cached-update resume prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'The verified update is already downloaded. Continue installation without downloading it again?'**
+  String get pendingUpdateBody;
+
+  /// Snackbar when the cached APK fails verification.
+  ///
+  /// In en, this message translates to:
+  /// **'The cached update expired and must be downloaded again'**
+  String get cachedUpdateExpired;
+
+  /// Snackbar: Android needs the install-unknown-apps permission to continue.
+  ///
+  /// In en, this message translates to:
+  /// **'Update ready — allow app installs to continue'**
+  String get updateAllowInstalls;
+
+  /// Snackbar: the download finished and the install waits for permission.
+  ///
+  /// In en, this message translates to:
+  /// **'Update downloaded — installation can be resumed'**
+  String get updateDownloadedResume;
+
+  /// Snackbar: the Windows elevation prompt was declined or never appeared.
+  ///
+  /// In en, this message translates to:
+  /// **'The update needs administrator approval — nothing was installed'**
+  String get updateNeedsElevation;
+
+  /// Snackbar: the installer is running and the app is about to exit.
+  ///
+  /// In en, this message translates to:
+  /// **'Updating — the app will restart…'**
+  String get updateRestarting;
+
+  /// Snackbar when the download or install throws.
+  ///
+  /// In en, this message translates to:
+  /// **'Update failed: {error}'**
+  String updateFailed(String error);
+
+  /// Title of the Android install-permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'Allow app installs'**
+  String get allowAppInstallsTitle;
+
+  /// Body of the Android install-permission prompt.
+  ///
+  /// In en, this message translates to:
+  /// **'To update from within the app, allow iptvs to install apps in the next screen, then tap Update again. You can also download it from the releases page instead.'**
+  String get allowAppInstallsBody;
+
+  /// Install-permission prompt button: open the release page instead.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in browser'**
+  String get openInBrowser;
+
+  /// Install-permission prompt primary button: open the OS settings page.
+  ///
+  /// In en, this message translates to:
+  /// **'Open settings'**
+  String get openSettings;
+
+  /// Title of the download progress dialog.
+  ///
+  /// In en, this message translates to:
+  /// **'Downloading update'**
+  String get downloadingUpdate;
 }
 
 class _AppLocalizationsDelegate

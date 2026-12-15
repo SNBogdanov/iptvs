@@ -7,6 +7,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/update_service.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/update_flow.dart';
 import 'package:iptvs/widgets/route_autofocus.dart';
 
@@ -43,6 +44,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
           home: Builder(
             builder: (context) => Scaffold(
               body: Center(

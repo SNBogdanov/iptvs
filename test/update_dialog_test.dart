@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/update_service.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/update_flow.dart';
 import 'package:iptvs/theme.dart';
 import 'package:iptvs/widgets/release_notes_view.dart';
@@ -24,10 +25,14 @@ void main() {
   Future<void> openDialog(
     WidgetTester tester, {
     ValueChanged<UpdateChoice?>? onResult,
+    Locale? locale,
   }) async {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
+        locale: locale,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
             builder: (context) => Center(
@@ -49,7 +54,14 @@ void main() {
     );
     await tester.tap(find.text('open'));
     await tester.pumpAndSettle();
-    expect(find.text('Update available — 1.5.0'), findsOneWidget);
+    expect(
+      find.text(
+        locale?.languageCode == 'ru'
+            ? 'Доступно обновление — 1.5.0'
+            : 'Update available — 1.5.0',
+      ),
+      findsOneWidget,
+    );
   }
 
   testWidgets('primary action holds focus when the dialog opens', (
@@ -132,6 +144,8 @@ void main() {
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: Builder(
             builder: (context) => ElevatedButton(
@@ -165,12 +179,15 @@ void main() {
   // false for the `githubDirect` iteration build the button exists for, which
   // carries the same id and is replaced in place.
   group('developer release dialog body', () {
+    final l10n = lookupAppLocalizations(const Locale('en'));
+
     String body({String? androidPackage, bool android = true}) =>
         developmentReleaseDialogText(
           current: '1.5.0',
           releaseVersion: '1.5.0',
           android: android,
           androidPackage: androidPackage,
+          l10n: l10n,
         );
 
     test('a build carrying the release id installs over itself', () {
@@ -197,5 +214,29 @@ void main() {
         isNot(contains('On Android')),
       );
     });
+
+    test('the body renders in Russian under the ru locale', () {
+      final ru = lookupAppLocalizations(const Locale('ru'));
+      final text = developmentReleaseDialogText(
+        current: '1.5.0',
+        releaseVersion: '1.5.0',
+        android: true,
+        androidPackage: kReleaseAndroidPackage,
+        l10n: ru,
+      );
+      expect(text, contains('Это сборка для разработки (1.5.0).'));
+      expect(text, contains('установится поверх этой сборки'));
+      expect(text, isNot(contains('developer build')));
+    });
+  });
+
+  testWidgets('the update prompt renders in Russian under the ru locale', (
+    tester,
+  ) async {
+    await openDialog(tester, locale: const Locale('ru'));
+    expect(find.text('Доступно обновление — 1.5.0'), findsOneWidget);
+    expect(find.text('Пропустить эту версию'), findsOneWidget);
+    expect(find.text('Позже'), findsOneWidget);
+    expect(find.text('Skip this version'), findsNothing);
   });
 }
