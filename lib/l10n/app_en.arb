@@ -2036,6 +2036,10 @@
   "@commonClose": {
     "description": "Generic close button."
   },
+  "commonTryAgain": "Try again",
+  "@commonTryAgain": {
+    "description": "Retry button in error views."
+  },
   "epgTitle": "TV guide",
   "@epgTitle": {
     "description": "App-bar title of the EPG grid screen."
@@ -2723,5 +2727,258 @@
   "searchSeries": "Search series",
   "@searchSeries": {
     "description": "Search field hint on the series tab."
+  },
+
+  "playerPause": "Pause",
+  "@playerPause": {
+    "description": "Player transport button: pause."
+  },
+  "playerPlay": "Play",
+  "@playerPlay": {
+    "description": "Player transport button: play."
+  },
+  "playerPrevious": "Previous",
+  "@playerPrevious": {
+    "description": "Player button / semantics label: previous entry."
+  },
+  "playerNext": "Next",
+  "@playerNext": {
+    "description": "Player button / semantics label: next entry."
+  },
+  "playerPreviousWithKey": "Previous (PgUp)",
+  "@playerPreviousWithKey": {
+    "description": "Player button tooltip with keyboard shortcut: previous entry."
+  },
+  "playerNextWithKey": "Next (PgDown)",
+  "@playerNextWithKey": {
+    "description": "Player button tooltip with keyboard shortcut: next entry."
+  },
+  "playerMute": "Mute",
+  "@playerMute": {
+    "description": "Player volume button: mute."
+  },
+  "playerBackToPlayer": "Back to player",
+  "@playerBackToPlayer": {
+    "description": "Mini-player button: return to the full player."
+  },
+  "playerBackToPlayerFullscreen": "Back to player, fullscreen",
+  "@playerBackToPlayerFullscreen": {
+    "description": "Mini-player button semantics: return to fullscreen."
+  },
+  "playerClose": "Close",
+  "@playerClose": {
+    "description": "Mini-player button: close the application."
+  },
+  "playerCloseApplication": "Close application",
+  "@playerCloseApplication": {
+    "description": "Mini-player button semantics: close the application."
+  },
+  "playerExit": "Exit",
+  "@playerExit": {
+    "description": "Touch player top bar: exit playback."
+  },
+  "playerBack": "Back",
+  "@playerBack": {
+    "description": "Player top bar / error overlay: go back."
+  },
+  "playerBackSeconds": "Back {seconds} seconds",
+  "@playerBackSeconds": {
+    "description": "Player seek button: rewind by N seconds.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "playerForwardSeconds": "Forward {seconds} seconds",
+  "@playerForwardSeconds": {
+    "description": "Player seek button: forward by N seconds.",
+    "placeholders": {
+      "seconds": { "type": "int" }
+    }
+  },
+  "playerRandomZapping": "Random zapping",
+  "@playerRandomZapping": {
+    "description": "Player toggle: random zapping."
+  },
+  "playerRandomZappingKey": "Random zapping (Ctrl+R)",
+  "@playerRandomZappingKey": {
+    "description": "Player toggle tooltip with shortcut: random zapping."
+  },
+  "playerAutoSwitch": "Auto-switch channels",
+  "@playerAutoSwitch": {
+    "description": "Player toggle: auto-switch channels."
+  },
+  "playerAutoSwitchKey": "Auto-switch channels (Ctrl+Z)",
+  "@playerAutoSwitchKey": {
+    "description": "Player toggle tooltip with shortcut: auto-switch channels."
+  },
+  "playerChannelList": "Channel list",
+  "@playerChannelList": {
+    "description": "Player button: open the in-player quick list."
+  },
+  "playerChannelListKey": "Channel list (G)",
+  "@playerChannelListKey": {
+    "description": "Player button tooltip with shortcut: channel list."
+  },
+  "playerGoToLive": "Go to live",
+  "@playerGoToLive": {
+    "description": "Player button: jump to the live edge."
+  },
+  "playerAddFavorite": "Add favorite",
+  "@playerAddFavorite": {
+    "description": "Player button: add to favorites."
+  },
+  "playerRemoveFavorite": "Remove favorite",
+  "@playerRemoveFavorite": {
+    "description": "Player button: remove from favorites."
+  },
+  "playerStreamInfo": "Stream information",
+  "@playerStreamInfo": {
+    "description": "Player button and info card title: stream information."
+  },
+  "playerPictureInPicture": "Picture in picture",
+  "@playerPictureInPicture": {
+    "description": "Player button: picture in picture."
+  },
+  "playerPictureInPictureKey": "Picture in picture (P)",
+  "@playerPictureInPictureKey": {
+    "description": "Player button tooltip with shortcut: picture in picture."
+  },
+  "playerLeaveFullscreenKey": "Leave fullscreen (F)",
+  "@playerLeaveFullscreenKey": {
+    "description": "Player button tooltip with shortcut: leave fullscreen."
+  },
+  "playerFullscreenKey": "Fullscreen (F)",
+  "@playerFullscreenKey": {
+    "description": "Player button tooltip with shortcut: enter fullscreen."
+  },
+  "playerEpgNextStrip": "Next · {range} · {title}",
+  "@playerEpgNextStrip": {
+    "description": "Player live EPG strip: next programme line.",
+    "placeholders": {
+      "range": { "type": "String" },
+      "title": { "type": "String" }
+    }
+  },
+  "playerProgrammeNextLine": "  •  Next {start} – {stop} · {title}",
+  "@playerProgrammeNextLine": {
+    "description": "Top bar programme line suffix: next programme.",
+    "placeholders": {
+      "start": { "type": "String" },
+      "stop": { "type": "String" },
+      "title": { "type": "String" }
+    }
+  },
+  "playerNothingHere": "Nothing here",
+  "@playerNothingHere": {
+    "description": "Quick list empty state when no label was supplied."
+  },
+  "playerAudioTrack": "Audio track",
+  "@playerAudioTrack": {
+    "description": "Player menu tooltip/label: audio track."
+  },
+  "playerSubtitles": "Subtitles",
+  "@playerSubtitles": {
+    "description": "Player menu tooltip/label: subtitles."
+  },
+  "playerPlaybackSpeed": "Playback speed",
+  "@playerPlaybackSpeed": {
+    "description": "Player menu tooltip/label: playback speed."
+  },
+  "playerSpeedNormal": "Normal (1.0×)",
+  "@playerSpeedNormal": {
+    "description": "Playback speed menu entry: 1.0x."
+  },
+  "playerInfoResolution": "Resolution",
+  "@playerInfoResolution": {
+    "description": "Stream information row label: resolution."
+  },
+  "playerInfoDynamicRange": "Dynamic range",
+  "@playerInfoDynamicRange": {
+    "description": "Stream information row label: dynamic range."
+  },
+  "playerInfoVideo": "Video",
+  "@playerInfoVideo": {
+    "description": "Stream information row label: video codec."
+  },
+  "playerInfoAudio": "Audio",
+  "@playerInfoAudio": {
+    "description": "Stream information row label: audio codec."
+  },
+  "playerInfoFrameRate": "Frame rate",
+  "@playerInfoFrameRate": {
+    "description": "Stream information row label: frame rate."
+  },
+  "playerAspectPinnedTooltip": "Pinned for this channel — hold for the menu",
+  "@playerAspectPinnedTooltip": {
+    "description": "Aspect ratio button tooltip: a per-channel pin is active."
+  },
+  "playerAspectCycleTooltip": "Cycle aspect ratio — hold to pin one to this channel",
+  "@playerAspectCycleTooltip": {
+    "description": "Aspect ratio button tooltip: short press cycles, long press opens pin menu."
+  },
+  "playerAspectSemanticsPinned": "Aspect ratio, {label}, pinned",
+  "@playerAspectSemanticsPinned": {
+    "description": "Aspect ratio button accessibility label when pinned.",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "playerAspectSemantics": "Aspect ratio, {label}",
+  "@playerAspectSemantics": {
+    "description": "Aspect ratio button accessibility label.",
+    "placeholders": {
+      "label": { "type": "String" }
+    }
+  },
+  "playerAspectUseGlobal": "Use global",
+  "@playerAspectUseGlobal": {
+    "description": "Aspect ratio menu entry: drop the per-channel pin."
+  },
+  "aspectFit": "Fit",
+  "@aspectFit": {
+    "description": "Aspect mode label: fit inside the frame."
+  },
+  "aspectFill": "Fill",
+  "@aspectFill": {
+    "description": "Aspect mode label: fill the frame keeping shape."
+  },
+  "aspectStretch": "Stretch",
+  "@aspectStretch": {
+    "description": "Aspect mode label: stretch to fill the frame."
+  },
+  "playerSubtitleAuto": "Auto",
+  "@playerSubtitleAuto": {
+    "description": "Subtitle track: automatic selection."
+  },
+  "playerSubtitleOff": "Off",
+  "@playerSubtitleOff": {
+    "description": "Subtitle track: subtitles off."
+  },
+  "playerSubtitleFallback": "Subtitle {id}",
+  "@playerSubtitleFallback": {
+    "description": "Subtitle track fallback label when no title or language is known.",
+    "placeholders": {
+      "id": { "type": "String" }
+    }
+  },
+  "playerCodecUnknown": "Unknown",
+  "@playerCodecUnknown": {
+    "description": "Track codec fallback when the codec is not reported."
+  },
+  "playerReconnecting": "Reconnecting…",
+  "@playerReconnecting": {
+    "description": "Player reconnect chip."
+  },
+  "playerErrorIgnore": "Ignore",
+  "@playerErrorIgnore": {
+    "description": "Player error overlay: ignore and move to the next item."
+  },
+  "playerErrorRetry": "Retry",
+  "@playerErrorRetry": {
+    "description": "Player error overlay: retry playback."
+  },
+  "playerLiveBadge": "LIVE",
+  "@playerLiveBadge": {
+    "description": "Player top bar live badge."
   }
 }

@@ -4,6 +4,7 @@ import 'package:flutter/gestures.dart'
     show kDoubleTapMinTime, PointerScrollEvent;
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/player/player_chrome_prefs.dart';
 import 'package:iptvs/player/player_overlay.dart';
 import 'package:iptvs/player/zap_quick_list.dart';
@@ -70,6 +71,8 @@ void main() {
     addTearDown(stub.dispose);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           // Inside the Scaffold so this is exactly the padding the overlay
           // reads (edge-to-edge system-bar insets on Android).
@@ -1864,6 +1867,8 @@ void main() {
     }) async {
       await tester.pumpWidget(
         MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
           home: Scaffold(
             body: PlayerErrorOverlay(
               message: 'Failed to open the stream',

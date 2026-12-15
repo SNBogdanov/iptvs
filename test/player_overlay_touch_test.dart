@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/player/player_overlay.dart';
 import 'package:iptvs/sources/source.dart';
 import 'package:media_kit/media_kit.dart';
@@ -58,6 +59,8 @@ void main() {
     addTearDown(stub.dispose);
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: MediaQuery(
             data: MediaQueryData(

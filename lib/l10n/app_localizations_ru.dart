@@ -1624,6 +1624,9 @@ class AppLocalizationsRu extends AppLocalizations {
   String get commonClose => 'Закрыть';
 
   @override
+  String get commonTryAgain => 'Повторить';
+
+  @override
   String get epgTitle => 'Телегид';
 
   @override
@@ -2134,4 +2137,191 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get searchSeries => 'Поиск сериалов';
+
+  @override
+  String get playerPause => 'Пауза';
+
+  @override
+  String get playerPlay => 'Воспроизвести';
+
+  @override
+  String get playerPrevious => 'Предыдущий';
+
+  @override
+  String get playerNext => 'Следующий';
+
+  @override
+  String get playerPreviousWithKey => 'Предыдущий (PgUp)';
+
+  @override
+  String get playerNextWithKey => 'Следующий (PgDown)';
+
+  @override
+  String get playerMute => 'Без звука';
+
+  @override
+  String get playerBackToPlayer => 'Вернуться в плеер';
+
+  @override
+  String get playerBackToPlayerFullscreen => 'Вернуться в плеер, на весь экран';
+
+  @override
+  String get playerClose => 'Закрыть';
+
+  @override
+  String get playerCloseApplication => 'Закрыть приложение';
+
+  @override
+  String get playerExit => 'Выход';
+
+  @override
+  String get playerBack => 'Назад';
+
+  @override
+  String playerBackSeconds(int seconds) {
+    return 'Назад на $seconds с';
+  }
+
+  @override
+  String playerForwardSeconds(int seconds) {
+    return 'Вперёд на $seconds с';
+  }
+
+  @override
+  String get playerRandomZapping => 'Случайное переключение';
+
+  @override
+  String get playerRandomZappingKey => 'Случайное переключение (Ctrl+R)';
+
+  @override
+  String get playerAutoSwitch => 'Автопереключение каналов';
+
+  @override
+  String get playerAutoSwitchKey => 'Автопереключение каналов (Ctrl+Z)';
+
+  @override
+  String get playerChannelList => 'Список каналов';
+
+  @override
+  String get playerChannelListKey => 'Список каналов (G)';
+
+  @override
+  String get playerGoToLive => 'К эфиру';
+
+  @override
+  String get playerAddFavorite => 'В избранное';
+
+  @override
+  String get playerRemoveFavorite => 'Убрать из избранного';
+
+  @override
+  String get playerStreamInfo => 'Информация о потоке';
+
+  @override
+  String get playerPictureInPicture => 'Картинка в картинке';
+
+  @override
+  String get playerPictureInPictureKey => 'Картинка в картинке (P)';
+
+  @override
+  String get playerLeaveFullscreenKey => 'Выйти из полноэкранного (F)';
+
+  @override
+  String get playerFullscreenKey => 'На весь экран (F)';
+
+  @override
+  String playerEpgNextStrip(String range, String title) {
+    return 'Далее · $range · $title';
+  }
+
+  @override
+  String playerProgrammeNextLine(String start, String stop, String title) {
+    return '  •  Далее $start – $stop · $title';
+  }
+
+  @override
+  String get playerNothingHere => 'Здесь пусто';
+
+  @override
+  String get playerAudioTrack => 'Аудиодорожка';
+
+  @override
+  String get playerSubtitles => 'Субтитры';
+
+  @override
+  String get playerPlaybackSpeed => 'Скорость воспроизведения';
+
+  @override
+  String get playerSpeedNormal => 'Обычная (1.0×)';
+
+  @override
+  String get playerInfoResolution => 'Разрешение';
+
+  @override
+  String get playerInfoDynamicRange => 'Динамический диапазон';
+
+  @override
+  String get playerInfoVideo => 'Видео';
+
+  @override
+  String get playerInfoAudio => 'Аудио';
+
+  @override
+  String get playerInfoFrameRate => 'Частота кадров';
+
+  @override
+  String get playerAspectPinnedTooltip =>
+      'Закреплено для этого канала — удерживайте для меню';
+
+  @override
+  String get playerAspectCycleTooltip =>
+      'Переключить соотношение сторон — удерживайте, чтобы закрепить для канала';
+
+  @override
+  String playerAspectSemanticsPinned(String label) {
+    return 'Соотношение сторон: $label, закреплено';
+  }
+
+  @override
+  String playerAspectSemantics(String label) {
+    return 'Соотношение сторон: $label';
+  }
+
+  @override
+  String get playerAspectUseGlobal => 'Как в настройках';
+
+  @override
+  String get aspectFit => 'По размеру';
+
+  @override
+  String get aspectFill => 'Заполнить';
+
+  @override
+  String get aspectStretch => 'Растянуть';
+
+  @override
+  String get playerSubtitleAuto => 'Авто';
+
+  @override
+  String get playerSubtitleOff => 'Выкл';
+
+  @override
+  String playerSubtitleFallback(String id) {
+    return 'Субтитры $id';
+  }
+
+  @override
+  String get playerCodecUnknown => 'Неизвестно';
+
+  @override
+  String get playerReconnecting => 'Переподключение…';
+
+  @override
+  String get playerErrorIgnore => 'Пропустить';
+
+  @override
+  String get playerErrorRetry => 'Повторить';
+
+  @override
+  String get playerLiveBadge => 'ЭФИР';
 }

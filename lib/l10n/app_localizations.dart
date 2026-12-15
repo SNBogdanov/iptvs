@@ -2852,6 +2852,12 @@ abstract class AppLocalizations {
   /// **'Close'**
   String get commonClose;
 
+  /// Retry button in error views.
+  ///
+  /// In en, this message translates to:
+  /// **'Try again'**
+  String get commonTryAgain;
+
   /// App-bar title of the EPG grid screen.
   ///
   /// In en, this message translates to:
@@ -3644,6 +3650,348 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search series'**
   String get searchSeries;
+
+  /// Player transport button: pause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get playerPause;
+
+  /// Player transport button: play.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get playerPlay;
+
+  /// Player button / semantics label: previous entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous'**
+  String get playerPrevious;
+
+  /// Player button / semantics label: next entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get playerNext;
+
+  /// Player button tooltip with keyboard shortcut: previous entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous (PgUp)'**
+  String get playerPreviousWithKey;
+
+  /// Player button tooltip with keyboard shortcut: next entry.
+  ///
+  /// In en, this message translates to:
+  /// **'Next (PgDown)'**
+  String get playerNextWithKey;
+
+  /// Player volume button: mute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get playerMute;
+
+  /// Mini-player button: return to the full player.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to player'**
+  String get playerBackToPlayer;
+
+  /// Mini-player button semantics: return to fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to player, fullscreen'**
+  String get playerBackToPlayerFullscreen;
+
+  /// Mini-player button: close the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Close'**
+  String get playerClose;
+
+  /// Mini-player button semantics: close the application.
+  ///
+  /// In en, this message translates to:
+  /// **'Close application'**
+  String get playerCloseApplication;
+
+  /// Touch player top bar: exit playback.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit'**
+  String get playerExit;
+
+  /// Player top bar / error overlay: go back.
+  ///
+  /// In en, this message translates to:
+  /// **'Back'**
+  String get playerBack;
+
+  /// Player seek button: rewind by N seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Back {seconds} seconds'**
+  String playerBackSeconds(int seconds);
+
+  /// Player seek button: forward by N seconds.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward {seconds} seconds'**
+  String playerForwardSeconds(int seconds);
+
+  /// Player toggle: random zapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Random zapping'**
+  String get playerRandomZapping;
+
+  /// Player toggle tooltip with shortcut: random zapping.
+  ///
+  /// In en, this message translates to:
+  /// **'Random zapping (Ctrl+R)'**
+  String get playerRandomZappingKey;
+
+  /// Player toggle: auto-switch channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch channels'**
+  String get playerAutoSwitch;
+
+  /// Player toggle tooltip with shortcut: auto-switch channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto-switch channels (Ctrl+Z)'**
+  String get playerAutoSwitchKey;
+
+  /// Player button: open the in-player quick list.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel list'**
+  String get playerChannelList;
+
+  /// Player button tooltip with shortcut: channel list.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel list (G)'**
+  String get playerChannelListKey;
+
+  /// Player button: jump to the live edge.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to live'**
+  String get playerGoToLive;
+
+  /// Player button: add to favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add favorite'**
+  String get playerAddFavorite;
+
+  /// Player button: remove from favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove favorite'**
+  String get playerRemoveFavorite;
+
+  /// Player button and info card title: stream information.
+  ///
+  /// In en, this message translates to:
+  /// **'Stream information'**
+  String get playerStreamInfo;
+
+  /// Player button: picture in picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture in picture'**
+  String get playerPictureInPicture;
+
+  /// Player button tooltip with shortcut: picture in picture.
+  ///
+  /// In en, this message translates to:
+  /// **'Picture in picture (P)'**
+  String get playerPictureInPictureKey;
+
+  /// Player button tooltip with shortcut: leave fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave fullscreen (F)'**
+  String get playerLeaveFullscreenKey;
+
+  /// Player button tooltip with shortcut: enter fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Fullscreen (F)'**
+  String get playerFullscreenKey;
+
+  /// Player live EPG strip: next programme line.
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {range} · {title}'**
+  String playerEpgNextStrip(String range, String title);
+
+  /// Top bar programme line suffix: next programme.
+  ///
+  /// In en, this message translates to:
+  /// **'  •  Next {start} – {stop} · {title}'**
+  String playerProgrammeNextLine(String start, String stop, String title);
+
+  /// Quick list empty state when no label was supplied.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here'**
+  String get playerNothingHere;
+
+  /// Player menu tooltip/label: audio track.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio track'**
+  String get playerAudioTrack;
+
+  /// Player menu tooltip/label: subtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitles'**
+  String get playerSubtitles;
+
+  /// Player menu tooltip/label: playback speed.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback speed'**
+  String get playerPlaybackSpeed;
+
+  /// Playback speed menu entry: 1.0x.
+  ///
+  /// In en, this message translates to:
+  /// **'Normal (1.0×)'**
+  String get playerSpeedNormal;
+
+  /// Stream information row label: resolution.
+  ///
+  /// In en, this message translates to:
+  /// **'Resolution'**
+  String get playerInfoResolution;
+
+  /// Stream information row label: dynamic range.
+  ///
+  /// In en, this message translates to:
+  /// **'Dynamic range'**
+  String get playerInfoDynamicRange;
+
+  /// Stream information row label: video codec.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get playerInfoVideo;
+
+  /// Stream information row label: audio codec.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get playerInfoAudio;
+
+  /// Stream information row label: frame rate.
+  ///
+  /// In en, this message translates to:
+  /// **'Frame rate'**
+  String get playerInfoFrameRate;
+
+  /// Aspect ratio button tooltip: a per-channel pin is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned for this channel — hold for the menu'**
+  String get playerAspectPinnedTooltip;
+
+  /// Aspect ratio button tooltip: short press cycles, long press opens pin menu.
+  ///
+  /// In en, this message translates to:
+  /// **'Cycle aspect ratio — hold to pin one to this channel'**
+  String get playerAspectCycleTooltip;
+
+  /// Aspect ratio button accessibility label when pinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio, {label}, pinned'**
+  String playerAspectSemanticsPinned(String label);
+
+  /// Aspect ratio button accessibility label.
+  ///
+  /// In en, this message translates to:
+  /// **'Aspect ratio, {label}'**
+  String playerAspectSemantics(String label);
+
+  /// Aspect ratio menu entry: drop the per-channel pin.
+  ///
+  /// In en, this message translates to:
+  /// **'Use global'**
+  String get playerAspectUseGlobal;
+
+  /// Aspect mode label: fit inside the frame.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit'**
+  String get aspectFit;
+
+  /// Aspect mode label: fill the frame keeping shape.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get aspectFill;
+
+  /// Aspect mode label: stretch to fill the frame.
+  ///
+  /// In en, this message translates to:
+  /// **'Stretch'**
+  String get aspectStretch;
+
+  /// Subtitle track: automatic selection.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get playerSubtitleAuto;
+
+  /// Subtitle track: subtitles off.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get playerSubtitleOff;
+
+  /// Subtitle track fallback label when no title or language is known.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle {id}'**
+  String playerSubtitleFallback(String id);
+
+  /// Track codec fallback when the codec is not reported.
+  ///
+  /// In en, this message translates to:
+  /// **'Unknown'**
+  String get playerCodecUnknown;
+
+  /// Player reconnect chip.
+  ///
+  /// In en, this message translates to:
+  /// **'Reconnecting…'**
+  String get playerReconnecting;
+
+  /// Player error overlay: ignore and move to the next item.
+  ///
+  /// In en, this message translates to:
+  /// **'Ignore'**
+  String get playerErrorIgnore;
+
+  /// Player error overlay: retry playback.
+  ///
+  /// In en, this message translates to:
+  /// **'Retry'**
+  String get playerErrorRetry;
+
+  /// Player top bar live badge.
+  ///
+  /// In en, this message translates to:
+  /// **'LIVE'**
+  String get playerLiveBadge;
 }
 
 class _AppLocalizationsDelegate

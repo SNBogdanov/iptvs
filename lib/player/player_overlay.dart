@@ -10,6 +10,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 
 import '../data/net.dart' show cleanImageUrl;
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../theme.dart';
 import '../widgets/artwork_cache.dart';
@@ -540,7 +541,9 @@ class PlayerVideoSurfaceState extends State<PlayerVideoSurface> {
     );
   }
 
-  List<Widget> _topBar({required bool desktop}) => [
+  List<Widget> _topBar({required bool desktop}) {
+    final l10n = AppLocalizations.of(context);
+    return [
     desktop
         ? MaterialDesktopCustomButton(
             onPressed: widget.onBack,
@@ -568,7 +571,7 @@ class PlayerVideoSurfaceState extends State<PlayerVideoSurface> {
           ),
           if (widget.epgNow case final now?)
             Text(
-              _programmeLine(now, widget.epgNext),
+              _programmeLine(l10n, now, widget.epgNext),
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: AppColors.textLo, fontSize: 12),
@@ -591,6 +594,7 @@ class PlayerVideoSurfaceState extends State<PlayerVideoSurface> {
             ),
     ],
   ];
+  }
 
   Widget _favoriteIcon() => Icon(
     widget.favorite ? Icons.star_rounded : Icons.star_outline_rounded,
@@ -600,10 +604,14 @@ class PlayerVideoSurfaceState extends State<PlayerVideoSurface> {
   static String _hm(DateTime time) =>
       '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
 
-  static String _programmeLine(Programme now, Programme? next) {
+  static String _programmeLine(
+    AppLocalizations l10n,
+    Programme now,
+    Programme? next,
+  ) {
     final current = '${_hm(now.start)} – ${_hm(now.stop)} · ${now.title}';
     if (next == null) return current;
-    return '$current  •  Next ${_hm(next.start)} – ${_hm(next.stop)} · ${next.title}';
+    return '$current${l10n.playerProgrammeNextLine(_hm(next.start), _hm(next.stop), next.title)}';
   }
 }
 
@@ -1712,6 +1720,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   );
 
   Widget _miniBar() {
+    final l10n = AppLocalizations.of(context);
     final playing = widget.controls.state.playing;
     return GestureDetector(
       onPanStart: (_) => _beginWindowDrag(),
@@ -1728,21 +1737,21 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
           children: [
             _button(
               playing ? Icons.pause : Icons.play_arrow,
-              playing ? 'Pause' : 'Play',
+              playing ? l10n.playerPause : l10n.playerPlay,
               () => unawaited(widget.onPlayPause()),
             ),
             if (widget.canStepEntry) ...[
               _button(
                 Icons.skip_previous,
-                'Previous',
+                l10n.playerPrevious,
                 widget.onPreviousEntry!,
-                semanticsLabel: 'Previous',
+                semanticsLabel: l10n.playerPrevious,
               ),
               _button(
                 Icons.skip_next,
-                'Next',
+                l10n.playerNext,
                 widget.onNextEntry!,
-                semanticsLabel: 'Next',
+                semanticsLabel: l10n.playerNext,
               ),
             ],
             StreamBuilder<double>(
@@ -1752,7 +1761,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                 final volume = (snapshot.data ?? 0).clamp(0.0, 100.0);
                 return _button(
                   volume == 0 ? Icons.volume_off : Icons.volume_up,
-                  'Mute',
+                  l10n.playerMute,
                   () => unawaited(
                     playbackAudioSession.toggleMute(widget.controls.setVolume),
                   ),
@@ -1770,18 +1779,18 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                 widget.miniReturnFullscreen
                     ? Icons.fullscreen
                     : Icons.fullscreen_exit,
-                'Back to player',
+                l10n.playerBackToPlayer,
                 restore,
                 semanticsLabel: widget.miniReturnFullscreen
-                    ? 'Back to player, fullscreen'
-                    : 'Back to player',
+                    ? l10n.playerBackToPlayerFullscreen
+                    : l10n.playerBackToPlayer,
               ),
             if (widget.onCloseApp case final close?)
               _button(
                 Icons.close,
-                'Close',
+                l10n.playerClose,
                 close,
-                semanticsLabel: 'Close application',
+                semanticsLabel: l10n.playerCloseApplication,
               ),
           ],
         ),
@@ -1912,7 +1921,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                 // (docs/tv-navigation.md). Same role either way — it skips
                 // the ladder and exits outright.
                 widget.touch ? Icons.close : Icons.arrow_back,
-                widget.touch ? 'Exit' : 'Back',
+                widget.touch
+                    ? AppLocalizations.of(context).playerExit
+                    : AppLocalizations.of(context).playerBack,
                 widget.onBack,
               ),
               const SizedBox(width: 8),
@@ -2008,7 +2019,12 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
       Positioned(left: 0, right: 0, bottom: 0, child: _bottomBarBody(context));
 
   Widget _bottomBarBody(BuildContext context) => _absorbChromeTaps(
-    Container(
+    _bottomBarBodyInner(context),
+  );
+
+  Widget _bottomBarBodyInner(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    return Container(
       // The gradient fills this (bottom-anchored) container. It ramps to a
       // solid dark value by ~45% down — where the two-row live bar (progress +
       // controls) begins — instead of fading linearly to dark only at the very
@@ -2080,7 +2096,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                   widget.controls.state.playing
                       ? Icons.pause
                       : Icons.play_arrow,
-                  widget.controls.state.playing ? 'Pause' : 'Play',
+                  widget.controls.state.playing
+                      ? l10n.playerPause
+                      : l10n.playerPlay,
                   () => unawaited(widget.onPlayPause()),
                 ),
                 // Previous / next entry, in the transport beside play/pause — the
@@ -2104,22 +2122,22 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                     // PgDn/PgUp read the other way round), so the shortcut is
                     // named only where it is the same gesture on both — the
                     // keys. The visible tooltip stays the plain action.
-                    'Previous (PgUp)',
+                    l10n.playerPreviousWithKey,
                     widget.onPreviousEntry!,
-                    semanticsLabel: 'Previous',
+                    semanticsLabel: l10n.playerPrevious,
                   ),
                   _button(
                     Icons.skip_next,
-                    'Next (PgDown)',
+                    l10n.playerNextWithKey,
                     widget.onNextEntry!,
-                    semanticsLabel: 'Next',
+                    semanticsLabel: l10n.playerNext,
                   ),
                 ],
                 if (!widget.isLive &&
                     playerControlsPrefs.value.shows(PlayerControl.seek10)) ...[
                   _button(
                     _seekIcon(forward: false),
-                    'Back ${seekStepSeconds.value} seconds',
+                    l10n.playerBackSeconds(seekStepSeconds.value),
                     () {
                       final next =
                           widget.controls.state.position -
@@ -2133,7 +2151,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                   ),
                   _button(
                     _seekIcon(forward: true),
-                    'Forward ${seekStepSeconds.value} seconds',
+                    l10n.playerForwardSeconds(seekStepSeconds.value),
                     () {
                       unawaited(
                         widget.controls.seek(
@@ -2181,10 +2199,12 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                     widget.onZapRandom != null)
                   _button(
                     Icons.shuffle,
-                    widget.touch ? 'Random zapping' : 'Random zapping (Ctrl+R)',
+                    widget.touch
+                        ? l10n.playerRandomZapping
+                        : l10n.playerRandomZappingKey,
                     widget.onZapRandom!,
                     pressed: widget.zap?.random ?? false,
-                    semanticsLabel: 'Random zapping',
+                    semanticsLabel: l10n.playerRandomZapping,
                   ),
                 if (widget.isLive &&
                     widget.zapEnabled &&
@@ -2192,11 +2212,11 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                   _button(
                     Icons.bolt,
                     widget.touch
-                        ? 'Auto-switch channels'
-                        : 'Auto-switch channels (Ctrl+Z)',
+                        ? l10n.playerAutoSwitch
+                        : l10n.playerAutoSwitchKey,
                     widget.onZapAuto!,
                     pressed: widget.zap?.autoSwitchLabel != null,
-                    semanticsLabel: 'Auto-switch channels',
+                    semanticsLabel: l10n.playerAutoSwitch,
                   ),
                 if (widget.isLive &&
                     widget.zapEnabled &&
@@ -2207,9 +2227,11 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                     // The desktop overlays bind `G` (Windows' key ring, the
                     // Lua OSD, and this route's own `keyG`); a finger has no
                     // keyboard to be told about.
-                    widget.touch ? 'Channel list' : 'Channel list (G)',
+                    widget.touch
+                        ? l10n.playerChannelList
+                        : l10n.playerChannelListKey,
                     widget.onOpenQuickList!,
-                    semanticsLabel: 'Channel list',
+                    semanticsLabel: l10n.playerChannelList,
                   ),
                 // "Go to live", as a plain text chip — the same control every
                 // other overlay now draws, in the same chip chrome as the
@@ -2228,12 +2250,12 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                   compact
                       ? _button(
                           Icons.skip_next,
-                          'Go to live',
+                          l10n.playerGoToLive,
                           () => unawaited(widget.onGoLive()),
                         )
                       : _textButton(
-                          'Go to live',
-                          'Go to live',
+                          l10n.playerGoToLive,
+                          l10n.playerGoToLive,
                           () => unawaited(widget.onGoLive()),
                         ),
                 // The favorite star, immediately after "Go to live" — the
@@ -2250,7 +2272,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                     widget.favorite
                         ? Icons.star_rounded
                         : Icons.star_outline_rounded,
-                    widget.favorite ? 'Remove favorite' : 'Add favorite',
+                    widget.favorite
+                        ? l10n.playerRemoveFavorite
+                        : l10n.playerAddFavorite,
                     widget.onToggleFavorite,
                     color: widget.favorite ? AppColors.accent : Colors.white,
                   ),
@@ -2275,7 +2299,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                 if (playerControlsPrefs.value.shows(PlayerControl.aspect))
                   _aspectButton(),
                 if (playerControlsPrefs.value.shows(PlayerControl.info))
-                  _button(Icons.info_outline, 'Stream information', () {
+                  _button(Icons.info_outline, l10n.playerStreamInfo, () {
                     setState(() => _showInfo = !_showInfo);
                     _show(keep: _showInfo);
                   }),
@@ -2295,9 +2319,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                     when playerControlsPrefs.value.shows(PlayerControl.pip))
                   _button(
                     Icons.picture_in_picture_alt,
-                    'Picture in picture (P)',
+                    l10n.playerPictureInPictureKey,
                     enterMini,
-                    semanticsLabel: 'Picture in picture',
+                    semanticsLabel: l10n.playerPictureInPicture,
                   ),
                 if (!widget.touch)
                   _button(
@@ -2305,8 +2329,8 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
                         ? Icons.fullscreen_exit
                         : Icons.fullscreen,
                     widget.fullscreen
-                        ? 'Leave fullscreen (F)'
-                        : 'Fullscreen (F)',
+                        ? l10n.playerLeaveFullscreenKey
+                        : l10n.playerFullscreenKey,
                     widget.onToggleFullscreen,
                   ),
               ];
@@ -2369,8 +2393,8 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
           ),
         ],
       ),
-    ),
-  );
+    );
+  }
 
   /// Scopes per-position-tick rebuilds to the only widgets that actually read
   /// the position (the VOD seek bar and time label). The rest of the overlay
@@ -2388,6 +2412,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   /// (it would rebuild every control on each drag tick), so without this the
   /// slider read a stale `state.volume` and appeared frozen.
   Widget _volumeControls(BuildContext context, {bool showSlider = true}) {
+    final l10n = AppLocalizations.of(context);
     final prefs = playerControlsPrefs.value;
     final mute = prefs.shows(PlayerControl.mute);
     final slider = showSlider && prefs.shows(PlayerControl.volume);
@@ -2405,7 +2430,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
             if (mute)
               _button(
                 volume == 0 ? Icons.volume_off : Icons.volume_up,
-                'Mute',
+                l10n.playerMute,
                 () => unawaited(
                   playbackAudioSession.toggleMute(widget.controls.setVolume),
                 ),
@@ -2562,7 +2587,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
         if (next != null) ...[
           SizedBox(height: _m.epgGap),
           Text(
-            'Next · ${_programmeRange(next)} · ${next.title}',
+            AppLocalizations.of(
+              context,
+            ).playerEpgNextStrip(_programmeRange(next), next.title),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: AppColors.textLo, fontSize: 12),
@@ -3046,7 +3073,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
           child: Text(
-            state.emptyLabel ?? 'Nothing here',
+            state.emptyLabel ?? AppLocalizations.of(context).playerNothingHere,
             style: const TextStyle(color: AppColors.textLo),
           ),
         ),
@@ -3321,37 +3348,44 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   // `Icon.semanticLabel` merges into the enclosing button node instead — the
   // standard way to name an icon-only Material button, and it leaves the
   // button's own tap semantics (which open the menu) intact.
-  Widget _audioMenu() => PopupMenuButton<String>(
-    tooltip: 'Audio track',
-    icon: const Icon(
-      Icons.audiotrack,
-      color: Colors.white,
-      semanticLabel: 'Audio track',
-    ),
-    onOpened: _onMenuOpened,
-    onCanceled: _onMenuClosed,
-    onSelected: (id) {
-      final track = _audioTracks().firstWhere((track) => track.id == id);
-      unawaited(widget.controls.setAudioTrack(track));
-      _onMenuClosed();
-    },
-    itemBuilder: (_) => [
-      for (final track in _audioTracks())
-        PopupMenuItem(value: track.id, child: Text(_audioLabel(track))),
-    ],
-  );
+  Widget _audioMenu() {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<String>(
+      tooltip: l10n.playerAudioTrack,
+      icon: Icon(
+        Icons.audiotrack,
+        color: Colors.white,
+        semanticLabel: l10n.playerAudioTrack,
+      ),
+      onOpened: _onMenuOpened,
+      onCanceled: _onMenuClosed,
+      onSelected: (id) {
+        final track = _audioTracks().firstWhere((track) => track.id == id);
+        unawaited(widget.controls.setAudioTrack(track));
+        _onMenuClosed();
+      },
+      itemBuilder: (_) => [
+        for (final track in _audioTracks())
+          PopupMenuItem(
+            value: track.id,
+            child: Text(_audioLabel(l10n, track)),
+          ),
+      ],
+    );
+  }
 
   Widget _subtitleMenu() {
+    final l10n = AppLocalizations.of(context);
     // The full list (including the synthetic Auto/Off entries) — turning
     // subtitles off is a real choice. Whether the *button* exists at all is
     // decided by [_subtitleTracks], which counts only real tracks.
     final tracks = widget.controls.state.tracks.subtitle;
     return PopupMenuButton<String>(
-      tooltip: 'Subtitles',
-      icon: const Icon(
+      tooltip: l10n.playerSubtitles,
+      icon: Icon(
         Icons.subtitles,
         color: Colors.white,
-        semanticLabel: 'Subtitles',
+        semanticLabel: l10n.playerSubtitles,
       ),
       onOpened: _onMenuOpened,
       onCanceled: _onMenuClosed,
@@ -3362,32 +3396,38 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
       },
       itemBuilder: (_) => [
         for (final track in tracks)
-          PopupMenuItem(value: track.id, child: Text(_subtitleLabel(track))),
+          PopupMenuItem(
+            value: track.id,
+            child: Text(_subtitleLabel(l10n, track)),
+          ),
       ],
     );
   }
 
-  Widget _speedMenu() => PopupMenuButton<double>(
-    tooltip: 'Playback speed',
-    icon: const Icon(
-      Icons.speed,
-      color: Colors.white,
-      semanticLabel: 'Playback speed',
-    ),
-    onOpened: _onMenuOpened,
-    onCanceled: _onMenuClosed,
-    onSelected: (rate) {
-      unawaited(widget.controls.setRate(rate));
-      _onMenuClosed();
-    },
-    itemBuilder: (_) => [
-      for (final rate in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
-        PopupMenuItem(
-          value: rate,
-          child: Text(rate == 1 ? 'Normal (1.0×)' : '$rate×'),
-        ),
-    ],
-  );
+  Widget _speedMenu() {
+    final l10n = AppLocalizations.of(context);
+    return PopupMenuButton<double>(
+      tooltip: l10n.playerPlaybackSpeed,
+      icon: Icon(
+        Icons.speed,
+        color: Colors.white,
+        semanticLabel: l10n.playerPlaybackSpeed,
+      ),
+      onOpened: _onMenuOpened,
+      onCanceled: _onMenuClosed,
+      onSelected: (rate) {
+        unawaited(widget.controls.setRate(rate));
+        _onMenuClosed();
+      },
+      itemBuilder: (_) => [
+        for (final rate in const [0.5, 0.75, 1.0, 1.25, 1.5, 2.0])
+          PopupMenuItem(
+            value: rate,
+            child: Text(rate == 1 ? l10n.playerSpeedNormal : '$rate×'),
+          ),
+      ],
+    );
+  }
 
   /// The label/value pairs the info card renders, read off the live player
   /// state. Split out of [_infoPanel] so both the pointer wrapper and the touch
@@ -3397,7 +3437,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   /// drop blank rows, and "Resolution 0×0" / "Video Unknown" read as broken
   /// playback rather than as missing metadata — which they routinely are during
   /// the first moments of a load, before the first frame decodes.
-  List<(String, String)> _infoRows() {
+  List<(String, String)> _infoRows(AppLocalizations l10n) {
     final params = widget.controls.state.videoParams;
     final video = _realVideoTrack();
     final audio = _realAudioTrack();
@@ -3411,16 +3451,16 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
     ].whereType<String>().where((e) => e.isNotEmpty).join(' · ');
     return <(String, String)>[
       if (width != null && height != null && width > 0 && height > 0)
-        ('Resolution', '$width×$height'),
-      if (range.isNotEmpty) ('Dynamic range', range),
-      if (videoCodec != null) ('Video', videoCodec),
-      if (audioLine.isNotEmpty) ('Audio', audioLine),
+        (l10n.playerInfoResolution, '$width×$height'),
+      if (range.isNotEmpty) (l10n.playerInfoDynamicRange, range),
+      if (videoCodec != null) (l10n.playerInfoVideo, videoCodec),
+      if (audioLine.isNotEmpty) (l10n.playerInfoAudio, audioLine),
       // Through `trimmedDecimal`, like every other number this app renders.
       // `toStringAsFixed(3)` printed a whole rate as "25.000 FPS" — three
       // decimals of nothing — while the badge a few pixels above already said
       // "25fps", so the panel was the only thing disagreeing with itself.
       if (video.fps case final fps? when fps > 0)
-        ('Frame rate', '${trimmedDecimal(fps)} FPS'),
+        (l10n.playerInfoFrameRate, '${trimmedDecimal(fps)} FPS'),
     ];
   }
 
@@ -3443,7 +3483,8 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   /// The stream-information card itself, shared by the pointer path's
   /// fixed-offset [Positioned] and the touch path's band.
   Widget _infoPanelCard() {
-    final content = _infoRows();
+    final l10n = AppLocalizations.of(context);
+    final content = _infoRows(l10n);
     return SizedBox(
       // The full width is wider than the usable width of a small phone in
       // portrait once both insets and the right offset are taken out, so clamp
@@ -3469,9 +3510,9 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Stream information',
-                  style: TextStyle(
+                Text(
+                  l10n.playerStreamInfo,
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
@@ -3553,24 +3594,36 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   /// *label is its state*, matching all four native overlays. Keeps the same
   /// chip styling and the same ≥44pt floor (as a *minimum*, so a wider label
   /// like "16:9" grows the chip instead of clipping).
-  Widget _aspectButton() => GestureDetector(
-    behavior: HitTestBehavior.opaque,
-    // Short press cycles the device-wide mode (or the pin, when this item has
-    // one); a hold opens the pin menu, the only way a channel gets an
-    // exception to the global mode.
-    onLongPress: () => unawaited(_openAspectMenu()),
-    child: _textButton(
-      widget.aspectLabel,
-      widget.aspectPinned
-          ? 'Pinned for this channel — hold for the menu'
-          : 'Cycle aspect ratio — hold to pin one to this channel',
-      () => unawaited(widget.onCycleAspect()),
-      semanticsLabel: widget.aspectPinned
-          ? 'Aspect ratio, ${widget.aspectLabel}, pinned'
-          : 'Aspect ratio, ${widget.aspectLabel}',
-      active: widget.aspectPinned,
-    ),
-  );
+  static String _aspectLabelText(AppLocalizations l10n, String label) =>
+      switch (label.toLowerCase()) {
+        'fit' => l10n.aspectFit,
+        'fill' => l10n.aspectFill,
+        'stretch' => l10n.aspectStretch,
+        _ => label,
+      };
+
+  Widget _aspectButton() {
+    final l10n = AppLocalizations.of(context);
+    final label = _aspectLabelText(l10n, widget.aspectLabel);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      // Short press cycles the device-wide mode (or the pin, when this item has
+      // one); a hold opens the pin menu, the only way a channel gets an
+      // exception to the global mode.
+      onLongPress: () => unawaited(_openAspectMenu()),
+      child: _textButton(
+        label,
+        widget.aspectPinned
+            ? l10n.playerAspectPinnedTooltip
+            : l10n.playerAspectCycleTooltip,
+        () => unawaited(widget.onCycleAspect()),
+        semanticsLabel: widget.aspectPinned
+            ? l10n.playerAspectSemanticsPinned(label)
+            : l10n.playerAspectSemantics(label),
+        active: widget.aspectPinned,
+      ),
+    );
+  }
 
   /// Mode list for the long press: every [kAspectModes] entry, then "Use
   /// global" to drop this item's pin.
@@ -3579,6 +3632,7 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
     final overlay = Overlay.of(context).context.findRenderObject();
     if (box is! RenderBox || overlay is! RenderBox) return;
     final origin = box.localToGlobal(Offset.zero, ancestor: overlay);
+    final l10n = AppLocalizations.of(context);
     final choice = await showMenu<String>(
       context: context,
       position: RelativeRect.fromLTRB(
@@ -3589,9 +3643,15 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
       ),
       items: <PopupMenuEntry<String>>[
         for (final mode in kAspectModes)
-          PopupMenuItem<String>(value: mode.label, child: Text(mode.label)),
+          PopupMenuItem<String>(
+            value: mode.label,
+            child: Text(_aspectLabelText(l10n, mode.label)),
+          ),
         const PopupMenuDivider(),
-        const PopupMenuItem<String>(value: '', child: Text('Use global')),
+        PopupMenuItem<String>(
+          value: '',
+          child: Text(l10n.playerAspectUseGlobal),
+        ),
       ],
     );
     if (choice == null) return;
@@ -3724,23 +3784,23 @@ class EmbeddedPlayerControlsState extends State<EmbeddedPlayerControls> {
   AudioTrack _realAudioTrack() =>
       _audioTracks().firstOrNull ?? widget.controls.state.track.audio;
 
-  static String _audioLabel(AudioTrack track) => [
+  static String _audioLabel(AppLocalizations l10n, AudioTrack track) => [
     track.language?.toUpperCase(),
     track.title,
-    _codec(track.codec),
+    _codec(l10n, track.codec),
     track.channels,
   ].whereType<String>().where((value) => value.isNotEmpty).join(' · ');
 
-  static String _subtitleLabel(SubtitleTrack track) {
-    if (track.id == 'auto') return 'Auto';
-    if (track.id == 'no') return 'Off';
+  static String _subtitleLabel(AppLocalizations l10n, SubtitleTrack track) {
+    if (track.id == 'auto') return l10n.playerSubtitleAuto;
+    if (track.id == 'no') return l10n.playerSubtitleOff;
     return track.title?.trim().isNotEmpty == true
         ? track.title!
-        : (track.language?.toUpperCase() ?? 'Subtitle ${track.id}');
+        : (track.language?.toUpperCase() ?? l10n.playerSubtitleFallback(track.id));
   }
 
-  static String _codec(String? codec) =>
-      codec == null || codec.isEmpty ? 'Unknown' : codec.toUpperCase();
+  static String _codec(AppLocalizations l10n, String? codec) =>
+      codec == null || codec.isEmpty ? l10n.playerCodecUnknown : codec.toUpperCase();
 
   /// [_codec] without the "Unknown" placeholder — the info panel omits a row it
   /// can't answer rather than filling it in.
@@ -3774,12 +3834,12 @@ class PlayerReconnectChip extends StatelessWidget {
           color: AppColors.panel.withValues(alpha: 0.92),
           borderRadius: BorderRadius.circular(AppRadius.tile),
         ),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              SizedBox(
+              const SizedBox(
                 width: 16,
                 height: 16,
                 child: CircularProgressIndicator(
@@ -3787,10 +3847,10 @@ class PlayerReconnectChip extends StatelessWidget {
                   color: AppColors.accent,
                 ),
               ),
-              SizedBox(width: 10),
+              const SizedBox(width: 10),
               Text(
-                'Reconnecting…',
-                style: TextStyle(color: AppColors.textHi, fontSize: 14),
+                AppLocalizations.of(context).playerReconnecting,
+                style: const TextStyle(color: AppColors.textHi, fontSize: 14),
               ),
             ],
           ),
@@ -3820,6 +3880,7 @@ class PlayerErrorOverlay extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Container(
       color: Colors.black.withValues(alpha: 0.88),
       alignment: Alignment.center,
@@ -3843,18 +3904,18 @@ class PlayerErrorOverlay extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onBack,
                 icon: const Icon(Icons.arrow_back),
-                label: const Text('Back'),
+                label: Text(l10n.playerBack),
               ),
               if (onIgnore case final ignore?)
                 FilledButton.icon(
                   onPressed: ignore,
                   icon: const Icon(Icons.visibility_off_outlined),
-                  label: const Text('Ignore'),
+                  label: Text(l10n.playerErrorIgnore),
                 ),
               FilledButton.icon(
                 onPressed: onRetry,
                 icon: const Icon(Icons.refresh),
-                label: const Text('Retry'),
+                label: Text(l10n.playerErrorRetry),
               ),
             ],
           ),
@@ -3877,14 +3938,14 @@ class _LiveBadge extends StatelessWidget {
         color: synced ? AppColors.live : Colors.white24,
         borderRadius: BorderRadius.circular(4),
       ),
-      child: const Row(
+      child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.fiber_manual_record, size: 8, color: Colors.white),
-          SizedBox(width: 5),
+          const Icon(Icons.fiber_manual_record, size: 8, color: Colors.white),
+          const SizedBox(width: 5),
           Text(
-            'LIVE',
-            style: TextStyle(
+            AppLocalizations.of(context).playerLiveBadge,
+            style: const TextStyle(
               color: Colors.white,
               fontSize: 11,
               fontWeight: FontWeight.w700,

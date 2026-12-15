@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../l10n/app_localizations.dart';
 import '../theme.dart';
 
 /// The "couldn't load this" body, with a retry the D-pad can actually reach.
@@ -47,7 +48,7 @@ class SourceErrorView extends StatelessWidget {
             FilledButton(
               autofocus: true,
               onPressed: onRetry,
-              child: const Text('Try again'),
+              child: Text(AppLocalizations.of(context).commonTryAgain),
             ),
           ],
         ),

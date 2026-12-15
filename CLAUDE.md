@@ -178,7 +178,15 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   lines (reusing `mediaJustNow`/`media*` relative time), empty-watch snackbar, playback/catch-up/
   open error snackbars, search hints, toolbar tooltips and the zap catalog's quick-list
   categories. Helpers that run outside build (status lines, zap range labels) read the
-  localizations through the State's `_l10n` getter. The widget tests that pump these screens/dialogs
+  localizations through the State's `_l10n` getter. Embedded player overlay
+  (`lib/player/player_overlay.dart`): every control tooltip/semantics label (play/pause, seek,
+  zapping/quick list, favorite, aspect, PiP/fullscreen, menus), stream-information card title and
+  row labels, aspect-mode labels mapped through `_aspectLabelText` (`Fit`/`Fill`/`Stretch` keep
+  their stored English names; `kAspectModes` is unchanged), audio/subtitle track labels, top-bar
+  and live-EPG programme lines, quick-list empty label, reconnect chip, playback-error buttons
+  and the LIVE badge; `playerClockLabel`'s hand-rolled English fallback is kept (the OS regional
+  format is used whenever available). `SourceErrorView`'s retry button uses `commonTryAgain`.
+  The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization

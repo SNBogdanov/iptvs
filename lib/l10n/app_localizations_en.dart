@@ -1622,6 +1622,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get commonClose => 'Close';
 
   @override
+  String get commonTryAgain => 'Try again';
+
+  @override
   String get epgTitle => 'TV guide';
 
   @override
@@ -2126,4 +2129,191 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchSeries => 'Search series';
+
+  @override
+  String get playerPause => 'Pause';
+
+  @override
+  String get playerPlay => 'Play';
+
+  @override
+  String get playerPrevious => 'Previous';
+
+  @override
+  String get playerNext => 'Next';
+
+  @override
+  String get playerPreviousWithKey => 'Previous (PgUp)';
+
+  @override
+  String get playerNextWithKey => 'Next (PgDown)';
+
+  @override
+  String get playerMute => 'Mute';
+
+  @override
+  String get playerBackToPlayer => 'Back to player';
+
+  @override
+  String get playerBackToPlayerFullscreen => 'Back to player, fullscreen';
+
+  @override
+  String get playerClose => 'Close';
+
+  @override
+  String get playerCloseApplication => 'Close application';
+
+  @override
+  String get playerExit => 'Exit';
+
+  @override
+  String get playerBack => 'Back';
+
+  @override
+  String playerBackSeconds(int seconds) {
+    return 'Back $seconds seconds';
+  }
+
+  @override
+  String playerForwardSeconds(int seconds) {
+    return 'Forward $seconds seconds';
+  }
+
+  @override
+  String get playerRandomZapping => 'Random zapping';
+
+  @override
+  String get playerRandomZappingKey => 'Random zapping (Ctrl+R)';
+
+  @override
+  String get playerAutoSwitch => 'Auto-switch channels';
+
+  @override
+  String get playerAutoSwitchKey => 'Auto-switch channels (Ctrl+Z)';
+
+  @override
+  String get playerChannelList => 'Channel list';
+
+  @override
+  String get playerChannelListKey => 'Channel list (G)';
+
+  @override
+  String get playerGoToLive => 'Go to live';
+
+  @override
+  String get playerAddFavorite => 'Add favorite';
+
+  @override
+  String get playerRemoveFavorite => 'Remove favorite';
+
+  @override
+  String get playerStreamInfo => 'Stream information';
+
+  @override
+  String get playerPictureInPicture => 'Picture in picture';
+
+  @override
+  String get playerPictureInPictureKey => 'Picture in picture (P)';
+
+  @override
+  String get playerLeaveFullscreenKey => 'Leave fullscreen (F)';
+
+  @override
+  String get playerFullscreenKey => 'Fullscreen (F)';
+
+  @override
+  String playerEpgNextStrip(String range, String title) {
+    return 'Next · $range · $title';
+  }
+
+  @override
+  String playerProgrammeNextLine(String start, String stop, String title) {
+    return '  •  Next $start – $stop · $title';
+  }
+
+  @override
+  String get playerNothingHere => 'Nothing here';
+
+  @override
+  String get playerAudioTrack => 'Audio track';
+
+  @override
+  String get playerSubtitles => 'Subtitles';
+
+  @override
+  String get playerPlaybackSpeed => 'Playback speed';
+
+  @override
+  String get playerSpeedNormal => 'Normal (1.0×)';
+
+  @override
+  String get playerInfoResolution => 'Resolution';
+
+  @override
+  String get playerInfoDynamicRange => 'Dynamic range';
+
+  @override
+  String get playerInfoVideo => 'Video';
+
+  @override
+  String get playerInfoAudio => 'Audio';
+
+  @override
+  String get playerInfoFrameRate => 'Frame rate';
+
+  @override
+  String get playerAspectPinnedTooltip =>
+      'Pinned for this channel — hold for the menu';
+
+  @override
+  String get playerAspectCycleTooltip =>
+      'Cycle aspect ratio — hold to pin one to this channel';
+
+  @override
+  String playerAspectSemanticsPinned(String label) {
+    return 'Aspect ratio, $label, pinned';
+  }
+
+  @override
+  String playerAspectSemantics(String label) {
+    return 'Aspect ratio, $label';
+  }
+
+  @override
+  String get playerAspectUseGlobal => 'Use global';
+
+  @override
+  String get aspectFit => 'Fit';
+
+  @override
+  String get aspectFill => 'Fill';
+
+  @override
+  String get aspectStretch => 'Stretch';
+
+  @override
+  String get playerSubtitleAuto => 'Auto';
+
+  @override
+  String get playerSubtitleOff => 'Off';
+
+  @override
+  String playerSubtitleFallback(String id) {
+    return 'Subtitle $id';
+  }
+
+  @override
+  String get playerCodecUnknown => 'Unknown';
+
+  @override
+  String get playerReconnecting => 'Reconnecting…';
+
+  @override
+  String get playerErrorIgnore => 'Ignore';
+
+  @override
+  String get playerErrorRetry => 'Retry';
+
+  @override
+  String get playerLiveBadge => 'LIVE';
 }

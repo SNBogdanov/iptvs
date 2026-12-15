@@ -10,6 +10,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/widgets/source_error_view.dart';
 
 void main() {
@@ -19,6 +20,8 @@ void main() {
   }) async {
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         home: Scaffold(
           body: SourceErrorView(
             message: "Couldn't load this source.\nThe source did not respond.",

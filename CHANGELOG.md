@@ -45,7 +45,10 @@ each release's notes also appear on GitHub Releases. New work lands under
   sheet with metadata status and seasons/episodes browser), the channel list screen
   (`channel_list_screen.dart` — AppBar actions/tooltips, Favorites/multi-select category titles,
   live/media status lines, Back-to-exit and playback error snackbars, search hints, toolbar
-  tooltips, zap quick-list categories); plus every update
+  tooltips, zap quick-list categories), the embedded player overlay
+  (`player_overlay.dart` — control tooltips/semantics, stream information card, track/speed/aspect
+  menus, EPG lines, reconnect chip, playback-error actions, LIVE badge) and `SourceErrorView`;
+  plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.
