@@ -1719,4 +1719,276 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sortAsProvided => 'As provided';
+
+  @override
+  String liveNowProgramme(String title) {
+    return 'Now · $title';
+  }
+
+  @override
+  String liveNextProgramme(String title) {
+    return 'Next · $title';
+  }
+
+  @override
+  String liveErrorLoadSource(String error) {
+    return 'Couldn\'t load this source.\n$error';
+  }
+
+  @override
+  String get liveNoChannelsMatch => 'No channels match';
+
+  @override
+  String get liveSourceNoChannels =>
+      'This source has no channels — try Reload from the toolbar or check the source.';
+
+  @override
+  String get livePlaylistsHeading => 'Playlists';
+
+  @override
+  String liveCategorySemantics(String label, int position, int total) {
+    return '$label, $position of $total';
+  }
+
+  @override
+  String get livePointerTap => 'tap';
+
+  @override
+  String get livePointerClick => 'click';
+
+  @override
+  String livePreviewHintFullscreenAgain(String pointer) {
+    return 'OK or $pointer again for fullscreen';
+  }
+
+  @override
+  String livePreviewHintFullscreen(String pointer) {
+    return 'OK/Select or $pointer for fullscreen';
+  }
+
+  @override
+  String livePreviewHintPreview(String pointer) {
+    return 'OK or $pointer to preview';
+  }
+
+  @override
+  String get livePreviewUnavailable => 'Preview unavailable';
+
+  @override
+  String get livePreviewBadge => 'Preview';
+
+  @override
+  String get liveNoProgrammeInfo => 'No programme information';
+
+  @override
+  String get liveCatchupTooltip => 'Catch-up';
+
+  @override
+  String liveCatchupTitle(String channel) {
+    return 'Catch-up · $channel';
+  }
+
+  @override
+  String get liveToday => 'Today';
+
+  @override
+  String get liveYesterday => 'Yesterday';
+
+  @override
+  String get livePlayFullscreen => 'Play fullscreen';
+
+  @override
+  String get liveAddFavorite => 'Add to favorites';
+
+  @override
+  String get liveRemoveFavorite => 'Remove from favorites';
+
+  @override
+  String liveFromSource(String source) {
+    return ', from $source';
+  }
+
+  @override
+  String livePositionSuffix(int position, int total) {
+    return ', $position of $total';
+  }
+
+  @override
+  String get liveSemanticsFavorite => ', Favorite';
+
+  @override
+  String get liveSemanticsNotFavorite => ', Not favorite';
+
+  @override
+  String mediaRemovedFromContinue(String title) {
+    return 'Removed “$title” from Continue watching';
+  }
+
+  @override
+  String get mediaUndo => 'Undo';
+
+  @override
+  String mediaLoadMoviesFailed(String error) {
+    return 'Couldn\'t load movies.\n$error';
+  }
+
+  @override
+  String mediaLoadSeriesFailed(String error) {
+    return 'Couldn\'t load series.\n$error';
+  }
+
+  @override
+  String get mediaNoUnwatchedMoviesMatch => 'No unwatched movies match';
+
+  @override
+  String get mediaNoUnwatchedMovies => 'No unwatched movies';
+
+  @override
+  String get mediaNoUnwatchedSeriesMatch => 'No unwatched series match';
+
+  @override
+  String get mediaNoUnwatchedSeries => 'No unwatched series';
+
+  @override
+  String get mediaShowWatched => 'Show watched';
+
+  @override
+  String get mediaNoMoviesMatch => 'No movies match';
+
+  @override
+  String get mediaNoSeriesMatch => 'No series match';
+
+  @override
+  String get mediaSourceNoMovies =>
+      'This source has no movies — try Reload from the toolbar or check the source.';
+
+  @override
+  String get mediaSourceNoSeries =>
+      'This source has no series — try Reload from the toolbar or check the source.';
+
+  @override
+  String get mediaLessThanMinLeft => 'Less than a min left';
+
+  @override
+  String mediaMinutesLeft(int minutes) {
+    return '$minutes min left';
+  }
+
+  @override
+  String mediaHoursLeft(int hours) {
+    return '$hours hr left';
+  }
+
+  @override
+  String mediaHoursMinutesLeft(int hours, int minutes) {
+    return '$hours hr $minutes min left';
+  }
+
+  @override
+  String mediaSeasonEpisodeShort(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String mediaSeasonEpisodeSemantics(int season, int episode) {
+    return 'season $season episode $episode';
+  }
+
+  @override
+  String get mediaContinueWatching => 'Continue watching';
+
+  @override
+  String mediaRemoveFromContinue(String title) {
+    return 'Remove $title from Continue watching';
+  }
+
+  @override
+  String get mediaRemove => 'Remove';
+
+  @override
+  String commonPositionOf(int position, int total) {
+    return '$position of $total';
+  }
+
+  @override
+  String get mediaFavorite => 'Favorite';
+
+  @override
+  String get mediaWatched => 'Watched';
+
+  @override
+  String mediaPercentWatched(int percent) {
+    return '$percent% watched';
+  }
+
+  @override
+  String mediaMetadataRefreshFailed(String error) {
+    return 'Metadata refresh failed: $error';
+  }
+
+  @override
+  String mediaSourceTitle(String title) {
+    return 'Source title: $title';
+  }
+
+  @override
+  String mediaResumeFrom(String position) {
+    return 'Resume from $position';
+  }
+
+  @override
+  String get mediaPlay => 'Play';
+
+  @override
+  String get mediaFromStart => 'From start';
+
+  @override
+  String get mediaProviderMetadata => 'Provider metadata';
+
+  @override
+  String get mediaRefreshMetadata => 'Refresh metadata';
+
+  @override
+  String get mediaJustNow => 'just now';
+
+  @override
+  String mediaMinutesAgo(int minutes) {
+    return '${minutes}m ago';
+  }
+
+  @override
+  String mediaHoursAgo(int hours) {
+    return '${hours}h ago';
+  }
+
+  @override
+  String mediaDaysAgo(int days) {
+    return '${days}d ago';
+  }
+
+  @override
+  String mediaLoadSeasonsFailed(String error) {
+    return 'Could not load seasons: $error';
+  }
+
+  @override
+  String get mediaNoSeasons => 'No seasons found';
+
+  @override
+  String mediaSeasonLower(int season) {
+    return 'season $season';
+  }
+
+  @override
+  String mediaSeasonTitle(int season) {
+    return 'Season $season';
+  }
+
+  @override
+  String mediaLoadEpisodesFailed(String error) {
+    return 'Could not load episodes: $error';
+  }
+
+  @override
+  String get mediaNoEpisodes => 'No episodes found';
 }

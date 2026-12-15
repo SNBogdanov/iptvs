@@ -39,7 +39,10 @@ each release's notes also appear on GitHub Releases. New work lands under
   (`epg_grid_screen.dart` — app bar, jump-to-now, no-guide detail bar, programme details dialog,
   cell semantics), the first-run empty state in `home_shell.dart`, and the channel-list chrome
   (`channel_list_chrome.dart` — content tabs, category dropdowns, the multi-category sheet and
-  the media sort dropdown); plus every update
+  the media sort dropdown), the live tab (`live_tab_view.dart` — programme labels, preview
+  hints/badges, catch-up sheet, phone preview sheet, channel-row semantics) and the media tab
+  (`media_tab_view.dart` — Continue watching rail, movies/series empty/error states, details
+  sheet with metadata status and seasons/episodes browser); plus every update
   prompt/dialog/snackbar (`update_flow.dart`,
   `developmentReleaseDialogText` takes the `AppLocalizations`). The remaining
   screens, the Android Compose player and the Windows overlay follow in the same branch.

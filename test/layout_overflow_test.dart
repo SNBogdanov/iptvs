@@ -27,6 +27,7 @@ import 'package:flutter/foundation.dart'
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show FontLoader;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:media_kit/media_kit.dart';
 
 import 'package:iptvs/data/app_database.dart' show PlaybackPosition;
@@ -175,6 +176,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: SafeArea(
@@ -298,6 +301,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: SafeArea(
@@ -383,6 +388,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: Builder(
@@ -453,6 +460,8 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.dark,
           home: Scaffold(
             body: Builder(
@@ -521,6 +530,8 @@ void main() {
 
             await tester.pumpWidget(
               MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
                 theme: AppTheme.dark,
                 home: Scaffold(
                   body: SafeArea(
@@ -597,6 +608,8 @@ void main() {
       Future<void> mount() async {
         await tester.pumpWidget(
           MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
             theme: AppTheme.dark,
             home: Scaffold(
               body: SafeArea(
@@ -679,6 +692,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: SafeArea(
@@ -769,6 +784,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: EmbeddedPlayerControls(
@@ -860,6 +877,8 @@ void main() {
 
           await tester.pumpWidget(
             MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
               theme: AppTheme.dark,
               home: Scaffold(
                 body: EmbeddedPlayerControls(

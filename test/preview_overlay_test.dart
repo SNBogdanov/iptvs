@@ -18,6 +18,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'package:iptvs/screens/live_focus_coordinator.dart';
 import 'package:iptvs/screens/live_tab_view.dart';
@@ -83,6 +84,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.dark,
         home: Scaffold(
           body: SafeArea(

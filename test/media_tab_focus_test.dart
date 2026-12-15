@@ -27,6 +27,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'package:iptvs/data/app_database.dart' show PlaybackPosition;
 import 'package:iptvs/screens/media_tab_controller.dart'
@@ -75,6 +76,8 @@ Future<ScrollController> _mount(
   final focus = FocusNode();
   await tester.pumpWidget(
     MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.dark,
       home: Scaffold(
         body: MediaTabView(

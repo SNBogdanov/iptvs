@@ -15,6 +15,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart' show LogicalKeyboardKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/screens/media_tab_controller.dart';
@@ -78,6 +79,8 @@ Future<void> _mount(
   }
   await tester.pumpWidget(
     MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
       theme: AppTheme.dark,
       home: Scaffold(body: body),
     ),
@@ -202,6 +205,8 @@ void main() {
 
     await tester.pumpWidget(
       MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
         theme: AppTheme.dark,
         home: Scaffold(
           body: SizedBox(

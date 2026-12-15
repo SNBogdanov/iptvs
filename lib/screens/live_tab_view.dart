@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 
 import '../data/net.dart' show cleanImageUrl;
+import '../l10n/app_localizations.dart';
 import '../sources/source.dart';
 import '../theme.dart';
 import 'live_row_layout.dart';
@@ -32,10 +33,12 @@ String _epgTime(DateTime t) =>
 
 /// The current-programme label (leads with the show so a long channel name
 /// can't crowd it out): e.g. `Now · The Morning Show`.
-String nowProgrammeLabel(Programme p) => 'Now · ${p.title}';
+String nowProgrammeLabel(AppLocalizations l10n, Programme p) =>
+    l10n.liveNowProgramme(p.title);
 
 /// The next-programme label: e.g. `Next · News at Nine`.
-String nextProgrammeLabel(Programme p) => 'Next · ${p.title}';
+String nextProgrammeLabel(AppLocalizations l10n, Programme p) =>
+    l10n.liveNextProgramme(p.title);
 
 /// A programme's clock range, e.g. `20:00 – 21:00`.
 String programmeTimeRange(Programme p) =>
@@ -564,10 +567,11 @@ class LiveTabView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     if (loading) return const Center(child: CircularProgressIndicator());
     if (error != null) {
       return SourceErrorView(
-        message: 'Couldn\'t load this source.\n$error',
+        message: l10n.liveErrorLoadSource('$error'),
         onRetry: onRetry,
       );
     }
@@ -587,10 +591,7 @@ class LiveTabView extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(24),
           child: Text(
-            filtered
-                ? 'No channels match'
-                : 'This source has no channels — try Reload from the '
-                      'toolbar or check the source.',
+            filtered ? l10n.liveNoChannelsMatch : l10n.liveSourceNoChannels,
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.textLo),
           ),
@@ -778,8 +779,9 @@ class _LiveCategoryPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final items = <({String? id, String label})>[
-      (id: null, label: 'All channels'),
+      (id: null, label: l10n.categoriesAllChannels),
       ...categories.map((category) => (id: category.id, label: category.title)),
     ];
     return Container(
@@ -792,11 +794,11 @@ class _LiveCategoryPane extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(8, 4, 8, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
             child: Text(
-              'Playlists',
-              style: TextStyle(
+              l10n.livePlaylistsHeading,
+              style: const TextStyle(
                 color: AppColors.textLo,
                 fontWeight: FontWeight.w700,
               ),
@@ -914,7 +916,9 @@ class _CategoryRowState extends State<_CategoryRow> {
     final onTap = widget.onTap;
     final focused = cursor && widget.listFocused;
     return Semantics(
-      label: '$label, ${widget.position} of ${widget.total}',
+      label: AppLocalizations.of(
+        context,
+      ).liveCategorySemantics(label, widget.position, widget.total),
       button: true,
       selected: active,
       onTap: onTap,
@@ -1051,11 +1055,11 @@ class _LivePreviewPanel extends StatelessWidget {
   /// the deliberate hints actually render; the desktop wording only exists so a
   /// future non-deliberate/deliberate reshuffle can't silently start telling a
   /// mouse user to tap.
-  static String get _pointerVerb =>
+  static String _pointerVerb(AppLocalizations l10n) =>
       defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS
-      ? 'tap'
-      : 'click';
+      ? l10n.livePointerTap
+      : l10n.livePointerClick;
 
   /// The hint under (or, when compact, over) the thumbnail.
   ///
@@ -1067,7 +1071,7 @@ class _LivePreviewPanel extends StatelessWidget {
   /// remote) read as an instruction the user could not follow even though
   /// tapping a row worked. Kept short: the compact variant renders as a chip on
   /// a ~170 px thumbnail and ellipsizes past roughly 22 characters.
-  String? get _hint {
+  String? _hint(AppLocalizations l10n) {
     if (previewActive && previewError == null) {
       // Both inputs, on both postures: the panel's activation goes fullscreen
       // whether it arrives as OK/Select or as a pointer. "again" belongs only to
@@ -1075,16 +1079,21 @@ class _LivePreviewPanel extends StatelessWidget {
       // start the preview; on desktop a preview auto-starts on hover, so a click
       // is the first and only pointer gesture and "again" read as a step the
       // user had never taken.
+      final pointer = _pointerVerb(l10n);
       return deliberate
-          ? 'OK or $_pointerVerb again for fullscreen'
-          : 'OK/Select or $_pointerVerb for fullscreen';
+          ? l10n.livePreviewHintFullscreenAgain(pointer)
+          : l10n.livePreviewHintFullscreen(pointer);
     }
-    if (deliberate) return 'OK or $_pointerVerb to preview';
+    if (deliberate) {
+      return l10n.livePreviewHintPreview(_pointerVerb(l10n));
+    }
     return null;
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final hint = _hint(l10n);
     final current = now;
     final upcoming = next;
     final compact = metrics.compact;
@@ -1212,10 +1221,10 @@ class _LivePreviewPanel extends StatelessWidget {
                         color: Colors.black.withValues(alpha: 0.62),
                         alignment: Alignment.center,
                         padding: const EdgeInsets.all(10),
-                        child: const Text(
-                          'Preview unavailable',
+                        child: Text(
+                          l10n.livePreviewUnavailable,
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             color: AppColors.textLo,
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
@@ -1235,9 +1244,9 @@ class _LivePreviewPanel extends StatelessWidget {
                             color: Colors.black.withValues(alpha: 0.55),
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: const Text(
-                            'Preview',
-                            style: TextStyle(
+                          child: Text(
+                            l10n.livePreviewBadge,
+                            style: const TextStyle(
                               color: Colors.white,
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
@@ -1257,7 +1266,7 @@ class _LivePreviewPanel extends StatelessWidget {
                         !previewActive &&
                         !previewLoading &&
                         previewError == null &&
-                        _hint != null)
+                        hint != null)
                       Align(
                         alignment: Alignment.bottomRight,
                         child: Container(
@@ -1271,7 +1280,7 @@ class _LivePreviewPanel extends StatelessWidget {
                             borderRadius: BorderRadius.circular(6),
                           ),
                           child: Text(
-                            _hint!,
+                            hint,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
@@ -1326,7 +1335,7 @@ class _LivePreviewPanel extends StatelessWidget {
                   SizedBox(height: compact ? 2 : 8),
                   if (current != null)
                     Text(
-                      '${nowProgrammeLabel(current)} · ${programmeTimeRange(current)}',
+                      '${nowProgrammeLabel(l10n, current)} · ${programmeTimeRange(current)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
@@ -1336,9 +1345,12 @@ class _LivePreviewPanel extends StatelessWidget {
                       ),
                     )
                   else
-                    const Text(
-                      'No programme information',
-                      style: TextStyle(color: AppColors.textLo, fontSize: 14),
+                    Text(
+                      l10n.liveNoProgrammeInfo,
+                      style: const TextStyle(
+                        color: AppColors.textLo,
+                        fontSize: 14,
+                      ),
                     ),
                   if (progress != null) ...[
                     const SizedBox(height: 6),
@@ -1369,9 +1381,9 @@ class _LivePreviewPanel extends StatelessWidget {
                     ),
                   ],
                   const Spacer(),
-                  if (!compact && !previewLoading && _hint != null) ...[
+                  if (!compact && !previewLoading && hint != null) ...[
                     Text(
-                      _hint!,
+                      hint,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1383,7 +1395,7 @@ class _LivePreviewPanel extends StatelessWidget {
                   ],
                   if (upcoming != null)
                     Text(
-                      '${nextProgrammeLabel(upcoming)} · ${programmeTimeRange(upcoming)}',
+                      '${nextProgrammeLabel(l10n, upcoming)} · ${programmeTimeRange(upcoming)}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1419,7 +1431,7 @@ class _CatchupButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final button = IconButton(
-      tooltip: 'Catch-up',
+      tooltip: AppLocalizations.of(context).liveCatchupTooltip,
       focusNode: focusNode,
       icon: const Icon(Icons.history_rounded, color: AppColors.textLo),
       onPressed: onPressed,
@@ -1455,20 +1467,21 @@ class CatchupSheet extends StatelessWidget {
   static String _pad2(int n) => n.toString().padLeft(2, '0');
   static String _time(DateTime t) => '${_pad2(t.hour)}:${_pad2(t.minute)}';
 
-  static String _dayLabel(DateTime d) {
+  static String _dayLabel(AppLocalizations l10n, DateTime d) {
     final now = DateTime.now();
     final diff = DateTime(
       now.year,
       now.month,
       now.day,
     ).difference(DateTime(d.year, d.month, d.day)).inDays;
-    if (diff == 0) return 'Today';
-    if (diff == 1) return 'Yesterday';
+    if (diff == 0) return l10n.liveToday;
+    if (diff == 1) return l10n.liveYesterday;
     return '${d.year}-${_pad2(d.month)}-${_pad2(d.day)}';
   }
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: ConstrainedBox(
         constraints: BoxConstraints(
@@ -1498,7 +1511,11 @@ class CatchupSheet extends StatelessWidget {
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Catch-up · ${channel.number == null ? channel.name : '${channel.number} - ${channel.name}'}',
+                      l10n.liveCatchupTitle(
+                        channel.number == null
+                            ? channel.name
+                            : '${channel.number} - ${channel.name}',
+                      ),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
@@ -1530,7 +1547,7 @@ class CatchupSheet extends StatelessWidget {
                             left: 4,
                           ),
                           child: Text(
-                            _dayLabel(p.start),
+                            _dayLabel(l10n, p.start),
                             style: const TextStyle(
                               color: AppColors.textLo,
                               fontSize: 13,
@@ -1660,6 +1677,7 @@ class _PhonePreviewSheetState extends State<PhonePreviewSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final current = widget.now;
     final upcoming = widget.next;
     return SafeArea(
@@ -1764,7 +1782,7 @@ class _PhonePreviewSheetState extends State<PhonePreviewSheet> {
                       const SizedBox(height: 6),
                       if (current != null)
                         Text(
-                          '${nowProgrammeLabel(current)} · ${programmeTimeRange(current)}',
+                          '${nowProgrammeLabel(l10n, current)} · ${programmeTimeRange(current)}',
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1773,9 +1791,9 @@ class _PhonePreviewSheetState extends State<PhonePreviewSheet> {
                           ),
                         )
                       else
-                        const Text(
-                          'No programme information',
-                          style: TextStyle(
+                        Text(
+                          l10n.liveNoProgrammeInfo,
+                          style: const TextStyle(
                             color: AppColors.textLo,
                             fontSize: 14,
                           ),
@@ -1783,7 +1801,7 @@ class _PhonePreviewSheetState extends State<PhonePreviewSheet> {
                       if (upcoming != null) ...[
                         const SizedBox(height: 4),
                         Text(
-                          '${nextProgrammeLabel(upcoming)} · ${programmeTimeRange(upcoming)}',
+                          '${nextProgrammeLabel(l10n, upcoming)} · ${programmeTimeRange(upcoming)}',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
@@ -1802,7 +1820,7 @@ class _PhonePreviewSheetState extends State<PhonePreviewSheet> {
                 child: FilledButton.icon(
                   onPressed: widget.onPlay,
                   icon: const Icon(Icons.play_arrow_rounded),
-                  label: const Text('Play fullscreen'),
+                  label: Text(l10n.livePlayFullscreen),
                 ),
               ),
             ],
@@ -1878,16 +1896,6 @@ class _ChannelTile extends StatefulWidget {
     this.onLongPress,
   });
 
-  // The two possible favorite actions, hoisted to constants: the row rebuilds
-  // on every cursor move, and `CustomSemanticsAction` has value equality, so
-  // allocating a fresh one per row per rebuild bought nothing.
-  static const _addFavoriteAction = CustomSemanticsAction(
-    label: 'Add to favorites',
-  );
-  static const _removeFavoriteAction = CustomSemanticsAction(
-    label: 'Remove from favorites',
-  );
-
   @override
   State<_ChannelTile> createState() => _ChannelTileState();
 }
@@ -1897,6 +1905,7 @@ class _ChannelTileState extends State<_ChannelTile> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final channel = widget.channel;
     final metrics = widget.metrics;
     final cursor = widget.cursor;
@@ -1929,15 +1938,19 @@ class _ChannelTileState extends State<_ChannelTile> {
     // One buffer instead of two intermediate lists and two joins — same text:
     // `name, Now · X, Next · Y, 3 of 12, Favorite`.
     final label = StringBuffer(channel.name);
-    if (widget.sourceLabel case final source?) label.write(', from $source');
-    if (current != null) label.write(', ${nowProgrammeLabel(current)}');
-    if (upcoming != null) label.write(', ${nextProgrammeLabel(upcoming)}');
-    label.write(', ${widget.position} of ${widget.total}');
-    label.write(favorite ? ', Favorite' : ', Not favorite');
+    if (widget.sourceLabel case final source?) {
+      label.write(l10n.liveFromSource(source));
+    }
+    if (current != null) label.write(', ${nowProgrammeLabel(l10n, current)}');
+    if (upcoming != null) label.write(', ${nextProgrammeLabel(l10n, upcoming)}');
+    label.write(l10n.livePositionSuffix(widget.position, widget.total));
+    label.write(
+      favorite ? l10n.liveSemanticsFavorite : l10n.liveSemanticsNotFavorite,
+    );
     final semanticsLabel = label.toString();
     final favoriteAction = favorite
-        ? _ChannelTile._removeFavoriteAction
-        : _ChannelTile._addFavoriteAction;
+        ? CustomSemanticsAction(label: l10n.liveRemoveFavorite)
+        : CustomSemanticsAction(label: l10n.liveAddFavorite);
     return Semantics(
       label: semanticsLabel,
       button: true,
@@ -2084,7 +2097,7 @@ class _ChannelTileState extends State<_ChannelTile> {
                                 // leads with the title so a long channel name
                                 // never hides it.
                                 Text(
-                                  nowProgrammeLabel(current),
+                                  nowProgrammeLabel(l10n, current),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
@@ -2140,7 +2153,7 @@ class _ChannelTileState extends State<_ChannelTile> {
                                       top: _kRowLineGap,
                                     ),
                                     child: Text(
-                                      nextProgrammeLabel(upcoming),
+                                      nextProgrammeLabel(l10n, upcoming),
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(

@@ -3014,6 +3014,420 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'As provided'**
   String get sortAsProvided;
+
+  /// Live TV: label for the currently airing programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Now · {title}'**
+  String liveNowProgramme(String title);
+
+  /// Live TV: label for the upcoming programme.
+  ///
+  /// In en, this message translates to:
+  /// **'Next · {title}'**
+  String liveNextProgramme(String title);
+
+  /// Live TV error view: loading the source failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load this source.\n{error}'**
+  String liveErrorLoadSource(String error);
+
+  /// Live TV empty state when a search/category filter matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels match'**
+  String get liveNoChannelsMatch;
+
+  /// Live TV empty state when the source has no channels at all.
+  ///
+  /// In en, this message translates to:
+  /// **'This source has no channels — try Reload from the toolbar or check the source.'**
+  String get liveSourceNoChannels;
+
+  /// Live TV category sidebar header.
+  ///
+  /// In en, this message translates to:
+  /// **'Playlists'**
+  String get livePlaylistsHeading;
+
+  /// Accessibility label of a live category row.
+  ///
+  /// In en, this message translates to:
+  /// **'{label}, {position} of {total}'**
+  String liveCategorySemantics(String label, int position, int total);
+
+  /// Pointer verb used in preview hints on touch platforms.
+  ///
+  /// In en, this message translates to:
+  /// **'tap'**
+  String get livePointerTap;
+
+  /// Pointer verb used in preview hints on desktop platforms.
+  ///
+  /// In en, this message translates to:
+  /// **'click'**
+  String get livePointerClick;
+
+  /// Preview panel hint: a preview is running, activate again for fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'OK or {pointer} again for fullscreen'**
+  String livePreviewHintFullscreenAgain(String pointer);
+
+  /// Preview panel hint: a preview is running, activate for fullscreen (desktop).
+  ///
+  /// In en, this message translates to:
+  /// **'OK/Select or {pointer} for fullscreen'**
+  String livePreviewHintFullscreen(String pointer);
+
+  /// Preview panel hint: activate to start a preview.
+  ///
+  /// In en, this message translates to:
+  /// **'OK or {pointer} to preview'**
+  String livePreviewHintPreview(String pointer);
+
+  /// Preview panel: preview stream failed.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview unavailable'**
+  String get livePreviewUnavailable;
+
+  /// Preview panel: badge shown while a preview is active.
+  ///
+  /// In en, this message translates to:
+  /// **'Preview'**
+  String get livePreviewBadge;
+
+  /// Live TV: shown when the channel has no current programme data.
+  ///
+  /// In en, this message translates to:
+  /// **'No programme information'**
+  String get liveNoProgrammeInfo;
+
+  /// Tooltip of the catch-up/archive button.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up'**
+  String get liveCatchupTooltip;
+
+  /// Title of the catch-up archive sheet.
+  ///
+  /// In en, this message translates to:
+  /// **'Catch-up · {channel}'**
+  String liveCatchupTitle(String channel);
+
+  /// Catch-up sheet day header: today.
+  ///
+  /// In en, this message translates to:
+  /// **'Today'**
+  String get liveToday;
+
+  /// Catch-up sheet day header: yesterday.
+  ///
+  /// In en, this message translates to:
+  /// **'Yesterday'**
+  String get liveYesterday;
+
+  /// Preview sheet button: play the channel fullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Play fullscreen'**
+  String get livePlayFullscreen;
+
+  /// Accessibility action: add channel to favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Add to favorites'**
+  String get liveAddFavorite;
+
+  /// Accessibility action: remove channel from favorites.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from favorites'**
+  String get liveRemoveFavorite;
+
+  /// Channel row accessibility label suffix: owning source name.
+  ///
+  /// In en, this message translates to:
+  /// **', from {source}'**
+  String liveFromSource(String source);
+
+  /// Channel row accessibility label suffix: position in the list.
+  ///
+  /// In en, this message translates to:
+  /// **', {position} of {total}'**
+  String livePositionSuffix(int position, int total);
+
+  /// Channel row accessibility label suffix: channel is a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **', Favorite'**
+  String get liveSemanticsFavorite;
+
+  /// Channel row accessibility label suffix: channel is not a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **', Not favorite'**
+  String get liveSemanticsNotFavorite;
+
+  /// Snackbar after removing an item from Continue watching.
+  ///
+  /// In en, this message translates to:
+  /// **'Removed “{title}” from Continue watching'**
+  String mediaRemovedFromContinue(String title);
+
+  /// Snackbar action: undo the removal.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get mediaUndo;
+
+  /// Movies tab error view.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load movies.\n{error}'**
+  String mediaLoadMoviesFailed(String error);
+
+  /// Series tab error view.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn\'t load series.\n{error}'**
+  String mediaLoadSeriesFailed(String error);
+
+  /// Movies empty state with hide-watched and a filter active.
+  ///
+  /// In en, this message translates to:
+  /// **'No unwatched movies match'**
+  String get mediaNoUnwatchedMoviesMatch;
+
+  /// Movies empty state with hide-watched on.
+  ///
+  /// In en, this message translates to:
+  /// **'No unwatched movies'**
+  String get mediaNoUnwatchedMovies;
+
+  /// Series empty state with hide-watched and a filter active.
+  ///
+  /// In en, this message translates to:
+  /// **'No unwatched series match'**
+  String get mediaNoUnwatchedSeriesMatch;
+
+  /// Series empty state with hide-watched on.
+  ///
+  /// In en, this message translates to:
+  /// **'No unwatched series'**
+  String get mediaNoUnwatchedSeries;
+
+  /// Button: reveal watched titles in the hide-watched empty state.
+  ///
+  /// In en, this message translates to:
+  /// **'Show watched'**
+  String get mediaShowWatched;
+
+  /// Movies empty state when a search/category filter matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No movies match'**
+  String get mediaNoMoviesMatch;
+
+  /// Series empty state when a search/category filter matches nothing.
+  ///
+  /// In en, this message translates to:
+  /// **'No series match'**
+  String get mediaNoSeriesMatch;
+
+  /// Movies empty state when the source has no movies at all.
+  ///
+  /// In en, this message translates to:
+  /// **'This source has no movies — try Reload from the toolbar or check the source.'**
+  String get mediaSourceNoMovies;
+
+  /// Series empty state when the source has no series at all.
+  ///
+  /// In en, this message translates to:
+  /// **'This source has no series — try Reload from the toolbar or check the source.'**
+  String get mediaSourceNoSeries;
+
+  /// Continue-watching remaining time: under a minute.
+  ///
+  /// In en, this message translates to:
+  /// **'Less than a min left'**
+  String get mediaLessThanMinLeft;
+
+  /// Continue-watching remaining time in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes} min left'**
+  String mediaMinutesLeft(int minutes);
+
+  /// Continue-watching remaining time in whole hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} hr left'**
+  String mediaHoursLeft(int hours);
+
+  /// Continue-watching remaining time in hours and minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours} hr {minutes} min left'**
+  String mediaHoursMinutesLeft(int hours, int minutes);
+
+  /// Season/episode abbreviation, e.g. S2 · E5.
+  ///
+  /// In en, this message translates to:
+  /// **'S{season} · E{episode}'**
+  String mediaSeasonEpisodeShort(int season, int episode);
+
+  /// Accessibility label for a season/episode pair.
+  ///
+  /// In en, this message translates to:
+  /// **'season {season} episode {episode}'**
+  String mediaSeasonEpisodeSemantics(int season, int episode);
+
+  /// Header of the Continue watching rail.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue watching'**
+  String get mediaContinueWatching;
+
+  /// Accessibility label of the Remove button under a Continue watching tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {title} from Continue watching'**
+  String mediaRemoveFromContinue(String title);
+
+  /// Remove button label under a Continue watching tile.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove'**
+  String get mediaRemove;
+
+  /// Position indicator, e.g. 3 of 12.
+  ///
+  /// In en, this message translates to:
+  /// **'{position} of {total}'**
+  String commonPositionOf(int position, int total);
+
+  /// Accessibility label suffix: item is a favorite.
+  ///
+  /// In en, this message translates to:
+  /// **'Favorite'**
+  String get mediaFavorite;
+
+  /// Accessibility label: item was watched to the end.
+  ///
+  /// In en, this message translates to:
+  /// **'Watched'**
+  String get mediaWatched;
+
+  /// Accessibility label: watch progress percentage.
+  ///
+  /// In en, this message translates to:
+  /// **'{percent}% watched'**
+  String mediaPercentWatched(int percent);
+
+  /// Snackbar when refreshing external metadata fails.
+  ///
+  /// In en, this message translates to:
+  /// **'Metadata refresh failed: {error}'**
+  String mediaMetadataRefreshFailed(String error);
+
+  /// Details sheet: the provider's own title for an item.
+  ///
+  /// In en, this message translates to:
+  /// **'Source title: {title}'**
+  String mediaSourceTitle(String title);
+
+  /// Details sheet play button: resume from a saved position.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume from {position}'**
+  String mediaResumeFrom(String position);
+
+  /// Details sheet play button.
+  ///
+  /// In en, this message translates to:
+  /// **'Play'**
+  String get mediaPlay;
+
+  /// Details sheet button: play from the beginning.
+  ///
+  /// In en, this message translates to:
+  /// **'From start'**
+  String get mediaFromStart;
+
+  /// Details sheet metadata status: no cached metadata yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Provider metadata'**
+  String get mediaProviderMetadata;
+
+  /// Tooltip: refresh external metadata.
+  ///
+  /// In en, this message translates to:
+  /// **'Refresh metadata'**
+  String get mediaRefreshMetadata;
+
+  /// Relative time: under a minute ago.
+  ///
+  /// In en, this message translates to:
+  /// **'just now'**
+  String get mediaJustNow;
+
+  /// Relative time in minutes.
+  ///
+  /// In en, this message translates to:
+  /// **'{minutes}m ago'**
+  String mediaMinutesAgo(int minutes);
+
+  /// Relative time in hours.
+  ///
+  /// In en, this message translates to:
+  /// **'{hours}h ago'**
+  String mediaHoursAgo(int hours);
+
+  /// Relative time in days.
+  ///
+  /// In en, this message translates to:
+  /// **'{days}d ago'**
+  String mediaDaysAgo(int days);
+
+  /// Series browser error loading seasons.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load seasons: {error}'**
+  String mediaLoadSeasonsFailed(String error);
+
+  /// Series browser empty state for seasons.
+  ///
+  /// In en, this message translates to:
+  /// **'No seasons found'**
+  String get mediaNoSeasons;
+
+  /// Lower-case season name used to compare the provider's title.
+  ///
+  /// In en, this message translates to:
+  /// **'season {season}'**
+  String mediaSeasonLower(int season);
+
+  /// Season subtitle when the provider title is only the season number.
+  ///
+  /// In en, this message translates to:
+  /// **'Season {season}'**
+  String mediaSeasonTitle(int season);
+
+  /// Series browser error loading episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load episodes: {error}'**
+  String mediaLoadEpisodesFailed(String error);
+
+  /// Series browser empty state for episodes.
+  ///
+  /// In en, this message translates to:
+  /// **'No episodes found'**
+  String get mediaNoEpisodes;
 }
 
 class _AppLocalizationsDelegate

@@ -1723,4 +1723,278 @@ class AppLocalizationsRu extends AppLocalizations {
 
   @override
   String get sortAsProvided => 'Как у провайдера';
+
+  @override
+  String liveNowProgramme(String title) {
+    return 'Сейчас · $title';
+  }
+
+  @override
+  String liveNextProgramme(String title) {
+    return 'Далее · $title';
+  }
+
+  @override
+  String liveErrorLoadSource(String error) {
+    return 'Не удалось загрузить источник.\n$error';
+  }
+
+  @override
+  String get liveNoChannelsMatch => 'Нет подходящих каналов';
+
+  @override
+  String get liveSourceNoChannels =>
+      'В этом источнике нет каналов — нажмите «Обновить» на панели или проверьте источник.';
+
+  @override
+  String get livePlaylistsHeading => 'Плейлисты';
+
+  @override
+  String liveCategorySemantics(String label, int position, int total) {
+    return '$label, $position из $total';
+  }
+
+  @override
+  String get livePointerTap => 'касание';
+
+  @override
+  String get livePointerClick => 'клик';
+
+  @override
+  String livePreviewHintFullscreenAgain(String pointer) {
+    return 'OK или $pointer ещё раз — на весь экран';
+  }
+
+  @override
+  String livePreviewHintFullscreen(String pointer) {
+    return 'OK/Select или $pointer — на весь экран';
+  }
+
+  @override
+  String livePreviewHintPreview(String pointer) {
+    return 'OK или $pointer — предпросмотр';
+  }
+
+  @override
+  String get livePreviewUnavailable => 'Предпросмотр недоступен';
+
+  @override
+  String get livePreviewBadge => 'Предпросмотр';
+
+  @override
+  String get liveNoProgrammeInfo => 'Нет информации о передаче';
+
+  @override
+  String get liveCatchupTooltip => 'Архив';
+
+  @override
+  String liveCatchupTitle(String channel) {
+    return 'Архив · $channel';
+  }
+
+  @override
+  String get liveToday => 'Сегодня';
+
+  @override
+  String get liveYesterday => 'Вчера';
+
+  @override
+  String get livePlayFullscreen => 'На весь экран';
+
+  @override
+  String get liveAddFavorite => 'В избранное';
+
+  @override
+  String get liveRemoveFavorite => 'Убрать из избранного';
+
+  @override
+  String liveFromSource(String source) {
+    return ', из $source';
+  }
+
+  @override
+  String livePositionSuffix(int position, int total) {
+    return ', $position из $total';
+  }
+
+  @override
+  String get liveSemanticsFavorite => ', в избранном';
+
+  @override
+  String get liveSemanticsNotFavorite => ', не в избранном';
+
+  @override
+  String mediaRemovedFromContinue(String title) {
+    return 'Удалено из «Продолжить просмотр»: «$title»';
+  }
+
+  @override
+  String get mediaUndo => 'Отменить';
+
+  @override
+  String mediaLoadMoviesFailed(String error) {
+    return 'Не удалось загрузить фильмы.\n$error';
+  }
+
+  @override
+  String mediaLoadSeriesFailed(String error) {
+    return 'Не удалось загрузить сериалы.\n$error';
+  }
+
+  @override
+  String get mediaNoUnwatchedMoviesMatch =>
+      'Нет непросмотренных фильмов по запросу';
+
+  @override
+  String get mediaNoUnwatchedMovies => 'Нет непросмотренных фильмов';
+
+  @override
+  String get mediaNoUnwatchedSeriesMatch =>
+      'Нет непросмотренных сериалов по запросу';
+
+  @override
+  String get mediaNoUnwatchedSeries => 'Нет непросмотренных сериалов';
+
+  @override
+  String get mediaShowWatched => 'Показать просмотренные';
+
+  @override
+  String get mediaNoMoviesMatch => 'Нет подходящих фильмов';
+
+  @override
+  String get mediaNoSeriesMatch => 'Нет подходящих сериалов';
+
+  @override
+  String get mediaSourceNoMovies =>
+      'В этом источнике нет фильмов — нажмите «Обновить» на панели или проверьте источник.';
+
+  @override
+  String get mediaSourceNoSeries =>
+      'В этом источнике нет сериалов — нажмите «Обновить» на панели или проверьте источник.';
+
+  @override
+  String get mediaLessThanMinLeft => 'Осталось меньше минуты';
+
+  @override
+  String mediaMinutesLeft(int minutes) {
+    return 'Осталось $minutes мин';
+  }
+
+  @override
+  String mediaHoursLeft(int hours) {
+    return 'Осталось $hours ч';
+  }
+
+  @override
+  String mediaHoursMinutesLeft(int hours, int minutes) {
+    return 'Осталось $hours ч $minutes мин';
+  }
+
+  @override
+  String mediaSeasonEpisodeShort(int season, int episode) {
+    return 'S$season · E$episode';
+  }
+
+  @override
+  String mediaSeasonEpisodeSemantics(int season, int episode) {
+    return 'сезон $season серия $episode';
+  }
+
+  @override
+  String get mediaContinueWatching => 'Продолжить просмотр';
+
+  @override
+  String mediaRemoveFromContinue(String title) {
+    return 'Убрать «$title» из «Продолжить просмотр»';
+  }
+
+  @override
+  String get mediaRemove => 'Убрать';
+
+  @override
+  String commonPositionOf(int position, int total) {
+    return '$position из $total';
+  }
+
+  @override
+  String get mediaFavorite => 'В избранном';
+
+  @override
+  String get mediaWatched => 'Просмотрено';
+
+  @override
+  String mediaPercentWatched(int percent) {
+    return 'Просмотрено $percent%';
+  }
+
+  @override
+  String mediaMetadataRefreshFailed(String error) {
+    return 'Не удалось обновить метаданные: $error';
+  }
+
+  @override
+  String mediaSourceTitle(String title) {
+    return 'Название у источника: $title';
+  }
+
+  @override
+  String mediaResumeFrom(String position) {
+    return 'Продолжить с $position';
+  }
+
+  @override
+  String get mediaPlay => 'Смотреть';
+
+  @override
+  String get mediaFromStart => 'С начала';
+
+  @override
+  String get mediaProviderMetadata => 'Метаданные провайдера';
+
+  @override
+  String get mediaRefreshMetadata => 'Обновить метаданные';
+
+  @override
+  String get mediaJustNow => 'только что';
+
+  @override
+  String mediaMinutesAgo(int minutes) {
+    return '$minutes мин назад';
+  }
+
+  @override
+  String mediaHoursAgo(int hours) {
+    return '$hours ч назад';
+  }
+
+  @override
+  String mediaDaysAgo(int days) {
+    return '$days дн. назад';
+  }
+
+  @override
+  String mediaLoadSeasonsFailed(String error) {
+    return 'Не удалось загрузить сезоны: $error';
+  }
+
+  @override
+  String get mediaNoSeasons => 'Сезоны не найдены';
+
+  @override
+  String mediaSeasonLower(int season) {
+    return 'сезон $season';
+  }
+
+  @override
+  String mediaSeasonTitle(int season) {
+    return 'Сезон $season';
+  }
+
+  @override
+  String mediaLoadEpisodesFailed(String error) {
+    return 'Не удалось загрузить серии: $error';
+  }
+
+  @override
+  String get mediaNoEpisodes => 'Серии не найдены';
 }

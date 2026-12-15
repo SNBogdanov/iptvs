@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/data/app_settings_store.dart';
 import 'package:iptvs/data/vod_card_orientation.dart';
 import 'package:iptvs/screens/media_tab_view.dart';
@@ -140,6 +141,8 @@ void main() {
       addTearDown(focus.dispose);
       await tester.pumpWidget(
         MaterialApp(
+localizationsDelegates: AppLocalizations.localizationsDelegates,
+supportedLocales: AppLocalizations.supportedLocales,
           theme: AppTheme.dark,
           home: Scaffold(
             body: MediaTabView(

@@ -2154,5 +2154,383 @@
   "sortAsProvided": "As provided",
   "@sortAsProvided": {
     "description": "Media sort mode: provider order."
+  },
+
+  "liveNowProgramme": "Now · {title}",
+  "@liveNowProgramme": {
+    "description": "Live TV: label for the currently airing programme.",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveNextProgramme": "Next · {title}",
+  "@liveNextProgramme": {
+    "description": "Live TV: label for the upcoming programme.",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "liveErrorLoadSource": "Couldn't load this source.\n{error}",
+  "@liveErrorLoadSource": {
+    "description": "Live TV error view: loading the source failed.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "liveNoChannelsMatch": "No channels match",
+  "@liveNoChannelsMatch": {
+    "description": "Live TV empty state when a search/category filter matches nothing."
+  },
+  "liveSourceNoChannels": "This source has no channels — try Reload from the toolbar or check the source.",
+  "@liveSourceNoChannels": {
+    "description": "Live TV empty state when the source has no channels at all."
+  },
+  "livePlaylistsHeading": "Playlists",
+  "@livePlaylistsHeading": {
+    "description": "Live TV category sidebar header."
+  },
+  "liveCategorySemantics": "{label}, {position} of {total}",
+  "@liveCategorySemantics": {
+    "description": "Accessibility label of a live category row.",
+    "placeholders": {
+      "label": { "type": "String" },
+      "position": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "livePointerTap": "tap",
+  "@livePointerTap": {
+    "description": "Pointer verb used in preview hints on touch platforms."
+  },
+  "livePointerClick": "click",
+  "@livePointerClick": {
+    "description": "Pointer verb used in preview hints on desktop platforms."
+  },
+  "livePreviewHintFullscreenAgain": "OK or {pointer} again for fullscreen",
+  "@livePreviewHintFullscreenAgain": {
+    "description": "Preview panel hint: a preview is running, activate again for fullscreen.",
+    "placeholders": {
+      "pointer": { "type": "String" }
+    }
+  },
+  "livePreviewHintFullscreen": "OK/Select or {pointer} for fullscreen",
+  "@livePreviewHintFullscreen": {
+    "description": "Preview panel hint: a preview is running, activate for fullscreen (desktop).",
+    "placeholders": {
+      "pointer": { "type": "String" }
+    }
+  },
+  "livePreviewHintPreview": "OK or {pointer} to preview",
+  "@livePreviewHintPreview": {
+    "description": "Preview panel hint: activate to start a preview.",
+    "placeholders": {
+      "pointer": { "type": "String" }
+    }
+  },
+  "livePreviewUnavailable": "Preview unavailable",
+  "@livePreviewUnavailable": {
+    "description": "Preview panel: preview stream failed."
+  },
+  "livePreviewBadge": "Preview",
+  "@livePreviewBadge": {
+    "description": "Preview panel: badge shown while a preview is active."
+  },
+  "liveNoProgrammeInfo": "No programme information",
+  "@liveNoProgrammeInfo": {
+    "description": "Live TV: shown when the channel has no current programme data."
+  },
+  "liveCatchupTooltip": "Catch-up",
+  "@liveCatchupTooltip": {
+    "description": "Tooltip of the catch-up/archive button."
+  },
+  "liveCatchupTitle": "Catch-up · {channel}",
+  "@liveCatchupTitle": {
+    "description": "Title of the catch-up archive sheet.",
+    "placeholders": {
+      "channel": { "type": "String" }
+    }
+  },
+  "liveToday": "Today",
+  "@liveToday": {
+    "description": "Catch-up sheet day header: today."
+  },
+  "liveYesterday": "Yesterday",
+  "@liveYesterday": {
+    "description": "Catch-up sheet day header: yesterday."
+  },
+  "livePlayFullscreen": "Play fullscreen",
+  "@livePlayFullscreen": {
+    "description": "Preview sheet button: play the channel fullscreen."
+  },
+  "liveAddFavorite": "Add to favorites",
+  "@liveAddFavorite": {
+    "description": "Accessibility action: add channel to favorites."
+  },
+  "liveRemoveFavorite": "Remove from favorites",
+  "@liveRemoveFavorite": {
+    "description": "Accessibility action: remove channel from favorites."
+  },
+  "liveFromSource": ", from {source}",
+  "@liveFromSource": {
+    "description": "Channel row accessibility label suffix: owning source name.",
+    "placeholders": {
+      "source": { "type": "String" }
+    }
+  },
+  "livePositionSuffix": ", {position} of {total}",
+  "@livePositionSuffix": {
+    "description": "Channel row accessibility label suffix: position in the list.",
+    "placeholders": {
+      "position": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "liveSemanticsFavorite": ", Favorite",
+  "@liveSemanticsFavorite": {
+    "description": "Channel row accessibility label suffix: channel is a favorite."
+  },
+  "liveSemanticsNotFavorite": ", Not favorite",
+  "@liveSemanticsNotFavorite": {
+    "description": "Channel row accessibility label suffix: channel is not a favorite."
+  },
+
+  "mediaRemovedFromContinue": "Removed “{title}” from Continue watching",
+  "@mediaRemovedFromContinue": {
+    "description": "Snackbar after removing an item from Continue watching.",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "mediaUndo": "Undo",
+  "@mediaUndo": {
+    "description": "Snackbar action: undo the removal."
+  },
+  "mediaLoadMoviesFailed": "Couldn't load movies.\n{error}",
+  "@mediaLoadMoviesFailed": {
+    "description": "Movies tab error view.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mediaLoadSeriesFailed": "Couldn't load series.\n{error}",
+  "@mediaLoadSeriesFailed": {
+    "description": "Series tab error view.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mediaNoUnwatchedMoviesMatch": "No unwatched movies match",
+  "@mediaNoUnwatchedMoviesMatch": {
+    "description": "Movies empty state with hide-watched and a filter active."
+  },
+  "mediaNoUnwatchedMovies": "No unwatched movies",
+  "@mediaNoUnwatchedMovies": {
+    "description": "Movies empty state with hide-watched on."
+  },
+  "mediaNoUnwatchedSeriesMatch": "No unwatched series match",
+  "@mediaNoUnwatchedSeriesMatch": {
+    "description": "Series empty state with hide-watched and a filter active."
+  },
+  "mediaNoUnwatchedSeries": "No unwatched series",
+  "@mediaNoUnwatchedSeries": {
+    "description": "Series empty state with hide-watched on."
+  },
+  "mediaShowWatched": "Show watched",
+  "@mediaShowWatched": {
+    "description": "Button: reveal watched titles in the hide-watched empty state."
+  },
+  "mediaNoMoviesMatch": "No movies match",
+  "@mediaNoMoviesMatch": {
+    "description": "Movies empty state when a search/category filter matches nothing."
+  },
+  "mediaNoSeriesMatch": "No series match",
+  "@mediaNoSeriesMatch": {
+    "description": "Series empty state when a search/category filter matches nothing."
+  },
+  "mediaSourceNoMovies": "This source has no movies — try Reload from the toolbar or check the source.",
+  "@mediaSourceNoMovies": {
+    "description": "Movies empty state when the source has no movies at all."
+  },
+  "mediaSourceNoSeries": "This source has no series — try Reload from the toolbar or check the source.",
+  "@mediaSourceNoSeries": {
+    "description": "Series empty state when the source has no series at all."
+  },
+  "mediaLessThanMinLeft": "Less than a min left",
+  "@mediaLessThanMinLeft": {
+    "description": "Continue-watching remaining time: under a minute."
+  },
+  "mediaMinutesLeft": "{minutes} min left",
+  "@mediaMinutesLeft": {
+    "description": "Continue-watching remaining time in minutes.",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "mediaHoursLeft": "{hours} hr left",
+  "@mediaHoursLeft": {
+    "description": "Continue-watching remaining time in whole hours.",
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "mediaHoursMinutesLeft": "{hours} hr {minutes} min left",
+  "@mediaHoursMinutesLeft": {
+    "description": "Continue-watching remaining time in hours and minutes.",
+    "placeholders": {
+      "hours": { "type": "int" },
+      "minutes": { "type": "int" }
+    }
+  },
+  "mediaSeasonEpisodeShort": "S{season} · E{episode}",
+  "@mediaSeasonEpisodeShort": {
+    "description": "Season/episode abbreviation, e.g. S2 · E5.",
+    "placeholders": {
+      "season": { "type": "int" },
+      "episode": { "type": "int" }
+    }
+  },
+  "mediaSeasonEpisodeSemantics": "season {season} episode {episode}",
+  "@mediaSeasonEpisodeSemantics": {
+    "description": "Accessibility label for a season/episode pair.",
+    "placeholders": {
+      "season": { "type": "int" },
+      "episode": { "type": "int" }
+    }
+  },
+  "mediaContinueWatching": "Continue watching",
+  "@mediaContinueWatching": {
+    "description": "Header of the Continue watching rail."
+  },
+  "mediaRemoveFromContinue": "Remove {title} from Continue watching",
+  "@mediaRemoveFromContinue": {
+    "description": "Accessibility label of the Remove button under a Continue watching tile.",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "mediaRemove": "Remove",
+  "@mediaRemove": {
+    "description": "Remove button label under a Continue watching tile."
+  },
+  "commonPositionOf": "{position} of {total}",
+  "@commonPositionOf": {
+    "description": "Position indicator, e.g. 3 of 12.",
+    "placeholders": {
+      "position": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "mediaFavorite": "Favorite",
+  "@mediaFavorite": {
+    "description": "Accessibility label suffix: item is a favorite."
+  },
+  "mediaWatched": "Watched",
+  "@mediaWatched": {
+    "description": "Accessibility label: item was watched to the end."
+  },
+  "mediaPercentWatched": "{percent}% watched",
+  "@mediaPercentWatched": {
+    "description": "Accessibility label: watch progress percentage.",
+    "placeholders": {
+      "percent": { "type": "int" }
+    }
+  },
+  "mediaMetadataRefreshFailed": "Metadata refresh failed: {error}",
+  "@mediaMetadataRefreshFailed": {
+    "description": "Snackbar when refreshing external metadata fails.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mediaSourceTitle": "Source title: {title}",
+  "@mediaSourceTitle": {
+    "description": "Details sheet: the provider's own title for an item.",
+    "placeholders": {
+      "title": { "type": "String" }
+    }
+  },
+  "mediaResumeFrom": "Resume from {position}",
+  "@mediaResumeFrom": {
+    "description": "Details sheet play button: resume from a saved position.",
+    "placeholders": {
+      "position": { "type": "String" }
+    }
+  },
+  "mediaPlay": "Play",
+  "@mediaPlay": {
+    "description": "Details sheet play button."
+  },
+  "mediaFromStart": "From start",
+  "@mediaFromStart": {
+    "description": "Details sheet button: play from the beginning."
+  },
+  "mediaProviderMetadata": "Provider metadata",
+  "@mediaProviderMetadata": {
+    "description": "Details sheet metadata status: no cached metadata yet."
+  },
+  "mediaRefreshMetadata": "Refresh metadata",
+  "@mediaRefreshMetadata": {
+    "description": "Tooltip: refresh external metadata."
+  },
+  "mediaJustNow": "just now",
+  "@mediaJustNow": {
+    "description": "Relative time: under a minute ago."
+  },
+  "mediaMinutesAgo": "{minutes}m ago",
+  "@mediaMinutesAgo": {
+    "description": "Relative time in minutes.",
+    "placeholders": {
+      "minutes": { "type": "int" }
+    }
+  },
+  "mediaHoursAgo": "{hours}h ago",
+  "@mediaHoursAgo": {
+    "description": "Relative time in hours.",
+    "placeholders": {
+      "hours": { "type": "int" }
+    }
+  },
+  "mediaDaysAgo": "{days}d ago",
+  "@mediaDaysAgo": {
+    "description": "Relative time in days.",
+    "placeholders": {
+      "days": { "type": "int" }
+    }
+  },
+  "mediaLoadSeasonsFailed": "Could not load seasons: {error}",
+  "@mediaLoadSeasonsFailed": {
+    "description": "Series browser error loading seasons.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mediaNoSeasons": "No seasons found",
+  "@mediaNoSeasons": {
+    "description": "Series browser empty state for seasons."
+  },
+  "mediaSeasonLower": "season {season}",
+  "@mediaSeasonLower": {
+    "description": "Lower-case season name used to compare the provider's title.",
+    "placeholders": {
+      "season": { "type": "int" }
+    }
+  },
+  "mediaSeasonTitle": "Season {season}",
+  "@mediaSeasonTitle": {
+    "description": "Season subtitle when the provider title is only the season number.",
+    "placeholders": {
+      "season": { "type": "int" }
+    }
+  },
+  "mediaLoadEpisodesFailed": "Could not load episodes: {error}",
+  "@mediaLoadEpisodesFailed": {
+    "description": "Series browser error loading episodes.",
+    "placeholders": {
+      "error": { "type": "String" }
+    }
+  },
+  "mediaNoEpisodes": "No episodes found",
+  "@mediaNoEpisodes": {
+    "description": "Series browser empty state for episodes."
   }
 }

@@ -13,6 +13,7 @@ import '../data/media_duration.dart';
 import '../data/net.dart' show cleanImageUrl;
 import '../data/source_hint_parser.dart';
 import '../data/vod_card_orientation.dart';
+import '../l10n/app_localizations.dart';
 import '../sources/release_date.dart' show formatReleaseDate;
 import '../sources/source.dart';
 import '../theme.dart';
@@ -333,15 +334,19 @@ class MediaTabView extends StatelessWidget {
   ) {
     onRemoveContinueWatching(entry);
     final restore = onRestoreContinueWatching;
+    final l10n = AppLocalizations.of(context);
     const visible = Duration(seconds: 6);
     final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
     final shown = messenger.showSnackBar(
       SnackBar(
-        content: Text('Removed “${entry.item.title}” from Continue watching'),
+        content: Text(l10n.mediaRemovedFromContinue(entry.item.title)),
         duration: visible,
         action: restore == null
             ? null
-            : SnackBarAction(label: 'Undo', onPressed: () => restore(entry)),
+            : SnackBarAction(
+                label: l10n.mediaUndo,
+                onPressed: () => restore(entry),
+              ),
       ),
     );
     // **Close it ourselves rather than trusting `duration`.**
@@ -785,16 +790,23 @@ class MediaTabView extends StatelessWidget {
 
   Widget _statusBody(BuildContext context) {
     if (loading) return const Center(child: CircularProgressIndicator());
+    final l10n = AppLocalizations.of(context);
+    final movies = kind == ContentKind.movie;
     if (error != null) {
-      final what = kind == ContentKind.movie ? 'movies' : 'series';
       return SourceErrorView(
-        message: 'Couldn\'t load $what.\n$error',
+        message: movies
+            ? l10n.mediaLoadMoviesFailed('$error')
+            : l10n.mediaLoadSeriesFailed('$error'),
         onRetry: onRetry,
       );
     }
-    final label = kind == ContentKind.movie ? 'movies' : 'series';
     final filtered = showingSearch || categoryFilterActive;
     if (hideWatched) {
+      final message = filtered
+          ? (movies
+                ? l10n.mediaNoUnwatchedMoviesMatch
+                : l10n.mediaNoUnwatchedSeriesMatch)
+          : (movies ? l10n.mediaNoUnwatchedMovies : l10n.mediaNoUnwatchedSeries);
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
@@ -802,7 +814,7 @@ class MediaTabView extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Text(
-                filtered ? 'No unwatched $label match' : 'No unwatched $label',
+                message,
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.textLo),
               ),
@@ -811,7 +823,7 @@ class MediaTabView extends StatelessWidget {
                 FilledButton(
                   autofocus: true,
                   onPressed: onShowWatched,
-                  child: const Text('Show watched'),
+                  child: Text(l10n.mediaShowWatched),
                 ),
               ],
             ],
@@ -819,14 +831,14 @@ class MediaTabView extends StatelessWidget {
         ),
       );
     }
+    final empty = filtered
+        ? (movies ? l10n.mediaNoMoviesMatch : l10n.mediaNoSeriesMatch)
+        : (movies ? l10n.mediaSourceNoMovies : l10n.mediaSourceNoSeries);
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(24),
         child: Text(
-          filtered
-              ? 'No $label match'
-              : 'This source has no $label — try Reload from the toolbar '
-                    'or check the source.',
+          empty,
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.textLo),
         ),
@@ -837,26 +849,31 @@ class MediaTabView extends StatelessWidget {
 
 /// Remaining watch time as `23 min left` / `1 hr 12 min left`, or null when
 /// the duration is unknown or the item is effectively finished.
-String? _remainingLabel(PlaybackPosition position) {
+String? _remainingLabel(AppLocalizations l10n, PlaybackPosition position) {
   if (position.duration <= Duration.zero) return null;
   final remaining = position.duration - position.position;
   if (remaining.inSeconds < 30) return null;
   final minutes = remaining.inMinutes;
-  if (minutes < 1) return 'Less than a min left';
-  if (minutes < 60) return '$minutes min left';
+  if (minutes < 1) return l10n.mediaLessThanMinLeft;
+  if (minutes < 60) return l10n.mediaMinutesLeft(minutes);
   final hours = minutes ~/ 60;
   final mins = minutes % 60;
-  return mins == 0 ? '$hours hr left' : '$hours hr $mins min left';
+  return mins == 0
+      ? l10n.mediaHoursLeft(hours)
+      : l10n.mediaHoursMinutesLeft(hours, mins);
 }
 
 /// `S2 · E5 · 23 min left` style second line — season/episode (episodes
 /// only) and remaining time, whichever of the two apply.
-String? _continueWatchingSubtitle(ContinueWatchingEntry entry) {
+String? _continueWatchingSubtitle(
+  AppLocalizations l10n,
+  ContinueWatchingEntry entry,
+) {
   final item = entry.item;
   final parts = <String>[
     if (item.seasonNumber != null && item.episodeNumber != null)
-      'S${item.seasonNumber} · E${item.episodeNumber}',
-    ?_remainingLabel(entry.position),
+      l10n.mediaSeasonEpisodeShort(item.seasonNumber!, item.episodeNumber!),
+    ?_remainingLabel(l10n, entry.position),
   ];
   return parts.isEmpty ? null : parts.join(' · ');
 }
@@ -864,15 +881,21 @@ String? _continueWatchingSubtitle(ContinueWatchingEntry entry) {
 /// Everything the tile knows, for a screen reader: the series, the episode by
 /// name, where it sits, and how much is left. The visible tile has room for a
 /// series line and one meta line, so the episode title only survives here.
-String _continueWatchingSemantics(ContinueWatchingEntry entry) {
+String _continueWatchingSemantics(
+  AppLocalizations l10n,
+  ContinueWatchingEntry entry,
+) {
   final item = entry.item;
   final parts = <String>[
     entry.displayTitle,
     // Only when it isn't already the line above — a movie would repeat itself.
     if (entry.seriesTitle != null) item.title,
     if (item.seasonNumber != null && item.episodeNumber != null)
-      'season ${item.seasonNumber} episode ${item.episodeNumber}',
-    ?_remainingLabel(entry.position),
+      l10n.mediaSeasonEpisodeSemantics(
+        item.seasonNumber!,
+        item.episodeNumber!,
+      ),
+    ?_remainingLabel(l10n, entry.position),
   ];
   return parts.join(', ');
 }
@@ -1009,11 +1032,11 @@ class _ContinueWatchingRail extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(18, 8, 18, 8),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 8),
             child: Text(
-              'Continue watching',
-              style: TextStyle(
+              AppLocalizations.of(context).mediaContinueWatching,
+              style: const TextStyle(
                 color: AppColors.textHi,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
@@ -1115,8 +1138,9 @@ class _ContinueWatchingTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     final item = entry.item;
-    final subtitle = _continueWatchingSubtitle(entry);
+    final subtitle = _continueWatchingSubtitle(l10n, entry);
     // The series name for an episode, the item's own title otherwise. The
     // episode name is not lost — it moves into the semantics label below,
     // because the tile has exactly two single-line text runs and its rail
@@ -1151,7 +1175,7 @@ class _ContinueWatchingTile extends StatelessWidget {
                 // then the episode by name, then position and time left. This
                 // is where the episode title stays readable once the visible
                 // title leads with the series.
-                semanticsLabel: _continueWatchingSemantics(entry),
+                semanticsLabel: _continueWatchingSemantics(l10n, entry),
                 child: SizedBox(
                   width: _width,
                   child: Column(
@@ -1318,9 +1342,10 @@ class _RemoveButtonState extends State<_RemoveButton> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Semantics(
       button: true,
-      label: 'Remove ${widget.itemTitle} from Continue watching',
+      label: l10n.mediaRemoveFromContinue(widget.itemTitle),
       child: FocusableActionDetector(
         focusNode: _focusNode,
         mouseCursor: SystemMouseCursors.click,
@@ -1366,7 +1391,7 @@ class _RemoveButtonState extends State<_RemoveButton> {
                     ),
                     const SizedBox(width: 4),
                     Text(
-                      'Remove',
+                      l10n.mediaRemove,
                       style: TextStyle(
                         fontSize: _RemoveButton._labelFontSize,
                         fontWeight: FontWeight.w600,
@@ -1486,6 +1511,7 @@ class _MediaListTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // Parsed once per tile build — see [_MediaGridTile.build].
     final duration = formatMediaDuration(item.durationSeconds);
     // The provider's own date string is reprinted in the OS's short-date
@@ -1500,10 +1526,12 @@ class _MediaListTile extends StatelessWidget {
         item.title,
         if (date.isNotEmpty) date,
         ?duration,
-        '$position of $total',
-        if (favorite) 'Favorite',
+        l10n.commonPositionOf(position, total),
+        if (favorite) l10n.mediaFavorite,
         if (progress != null)
-          progress == 1.0 ? 'Watched' : '${(progress! * 100).ceil()}% watched',
+          progress == 1.0
+              ? l10n.mediaWatched
+              : l10n.mediaPercentWatched((progress! * 100).ceil()),
       ].join(', '),
       onTap: onTap,
       child: Padding(
@@ -1686,11 +1714,13 @@ class _MediaGridTile extends StatelessWidget {
   /// otherwise have to guess. Rounded *up*, so 0.4% still reads "1%" rather than
   /// claiming nothing is watched. A full bar means the title was played to the
   /// end, which reads as "Watched", not "100%" — the two states are different.
-  String get _progressSemantics =>
-      progress == 1.0 ? 'Watched' : '${(progress! * 100).ceil()}% watched';
+  String _progressSemantics(AppLocalizations l10n) => progress == 1.0
+      ? l10n.mediaWatched
+      : l10n.mediaPercentWatched((progress! * 100).ceil());
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     // Parsed once per tile build: the pattern binds the list so the emptiness
     // test and the widget share one parse, and this formats for every visible
     // tile rather than only for the ones that print it.
@@ -1707,9 +1737,9 @@ class _MediaGridTile extends StatelessWidget {
         item.title,
         if (date.isNotEmpty) date,
         ?duration,
-        '$position of $total',
-        if (favorite) 'Favorite',
-        if (progress != null) _progressSemantics,
+        l10n.commonPositionOf(position, total),
+        if (favorite) l10n.mediaFavorite,
+        if (progress != null) _progressSemantics(l10n),
       ].join(', '),
       onTap: onTap,
       child: Padding(
@@ -2164,7 +2194,11 @@ class _MediaDetailsSheetState extends State<MediaDetailsSheet> {
       if (!mounted) return;
       setState(() => _refreshingMetadata = false);
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Metadata refresh failed: $error')),
+        SnackBar(
+          content: Text(
+            AppLocalizations.of(context).mediaMetadataRefreshFailed('$error'),
+          ),
+        ),
       );
     }
   }
@@ -2180,6 +2214,7 @@ class _MediaDetailsSheetState extends State<MediaDetailsSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
@@ -2257,7 +2292,7 @@ class _MediaDetailsSheetState extends State<MediaDetailsSheet> {
                 if (providerSourceTitle(_item) case final sourceTitle?) ...[
                   const SizedBox(height: 10),
                   Text(
-                    'Source title: $sourceTitle',
+                    l10n.mediaSourceTitle(sourceTitle),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
@@ -2288,8 +2323,10 @@ class _MediaDetailsSheetState extends State<MediaDetailsSheet> {
                         icon: const Icon(Icons.play_arrow_rounded),
                         label: Text(
                           widget.resume != null
-                              ? 'Resume from ${_positionLabel(widget.resume!.position)}'
-                              : 'Play',
+                              ? l10n.mediaResumeFrom(
+                                  _positionLabel(widget.resume!.position),
+                                )
+                              : l10n.mediaPlay,
                         ),
                       ),
                       if (widget.resume != null &&
@@ -2297,7 +2334,7 @@ class _MediaDetailsSheetState extends State<MediaDetailsSheet> {
                         OutlinedButton.icon(
                           onPressed: widget.onPlayFromStart,
                           icon: const Icon(Icons.replay_rounded),
-                          label: const Text('From start'),
+                          label: Text(l10n.mediaFromStart),
                         ),
                     ],
                   ),
@@ -2361,13 +2398,14 @@ class _MetadataStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FutureBuilder<ExternalMetadata?>(
       future: metadata,
       builder: (context, snapshot) {
         final value = snapshot.data;
         final label = value == null
-            ? 'Provider metadata'
-            : '${value.provider.toUpperCase()} · ${_ago(value.refreshedAt)}';
+            ? l10n.mediaProviderMetadata
+            : '${value.provider.toUpperCase()} · ${_ago(l10n, value.refreshedAt)}';
         return Container(
           padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
           decoration: BoxDecoration(
@@ -2394,7 +2432,7 @@ class _MetadataStatus extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Refresh metadata',
+                tooltip: l10n.mediaRefreshMetadata,
                 visualDensity: VisualDensity.compact,
                 onPressed: refreshing ? null : onRefresh,
                 icon: refreshing
@@ -2411,12 +2449,12 @@ class _MetadataStatus extends StatelessWidget {
     );
   }
 
-  String _ago(DateTime time) {
+  String _ago(AppLocalizations l10n, DateTime time) {
     final diff = DateTime.now().difference(time);
-    if (diff.inMinutes < 1) return 'just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return l10n.mediaJustNow;
+    if (diff.inMinutes < 60) return l10n.mediaMinutesAgo(diff.inMinutes);
+    if (diff.inHours < 24) return l10n.mediaHoursAgo(diff.inHours);
+    return l10n.mediaDaysAgo(diff.inDays);
   }
 }
 
@@ -2452,6 +2490,7 @@ class _SeriesBrowser extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return FutureBuilder<List<MediaItem>>(
       future: seasons,
       builder: (context, snapshot) {
@@ -2465,15 +2504,15 @@ class _SeriesBrowser extends StatelessWidget {
         }
         if (snapshot.hasError) {
           return Text(
-            'Could not load seasons: ${snapshot.error}',
+            l10n.mediaLoadSeasonsFailed('${snapshot.error}'),
             style: const TextStyle(color: AppColors.textLo),
           );
         }
         final seasons = snapshot.data ?? const <MediaItem>[];
         if (seasons.isEmpty) {
-          return const Text(
-            'No seasons found',
-            style: TextStyle(color: AppColors.textLo),
+          return Text(
+            l10n.mediaNoSeasons,
+            style: const TextStyle(color: AppColors.textLo),
           );
         }
         return Column(
@@ -2501,10 +2540,12 @@ class _SeriesBrowser extends StatelessWidget {
                 subtitle:
                     seasons[i].seasonNumber == null ||
                         seasons[i].title.trim().toLowerCase() ==
-                            'season ${seasons[i].seasonNumber}'.toLowerCase()
+                            l10n
+                                .mediaSeasonLower(seasons[i].seasonNumber!)
+                                .toLowerCase()
                     ? null
                     : Text(
-                        'Season ${seasons[i].seasonNumber}',
+                        l10n.mediaSeasonTitle(seasons[i].seasonNumber!),
                         style: const TextStyle(color: AppColors.textLo),
                       ),
                 children: [
@@ -2532,7 +2573,9 @@ class _SeriesBrowser extends StatelessWidget {
                           return Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'Could not load episodes: ${episodeSnapshot.error}',
+                              l10n.mediaLoadEpisodesFailed(
+                                '${episodeSnapshot.error}',
+                              ),
                               style: const TextStyle(color: AppColors.textLo),
                             ),
                           );
@@ -2540,11 +2583,11 @@ class _SeriesBrowser extends StatelessWidget {
                         final episodes =
                             episodeSnapshot.data ?? const <MediaItem>[];
                         if (episodes.isEmpty) {
-                          return const Align(
+                          return Align(
                             alignment: Alignment.centerLeft,
                             child: Text(
-                              'No episodes found',
-                              style: TextStyle(color: AppColors.textLo),
+                              l10n.mediaNoEpisodes,
+                              style: const TextStyle(color: AppColors.textLo),
                             ),
                           );
                         }

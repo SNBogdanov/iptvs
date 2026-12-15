@@ -164,8 +164,15 @@ awaited boot group (`main.dart`), so the first frame is already in the right lan
   empty state in `home_shell.dart` (reuses `appTitle`/`helpTitle`). Channel-list chrome
   (`channel_list_chrome.dart`): content tabs (`Live`/`Movies`/`Series`), category dropdowns and
   the multi-category sheet (`categories*`), and the media sort dropdown (the `MediaSort` labels
-  are mapped in `_sortLabel` — enum `.label` stays English for logic/tests). The widget tests
-  that pump these screens/dialogs
+  are mapped in `_sortLabel` — enum `.label` stays English for logic/tests). Live tab
+  (`live_tab_view.dart`): shared programme labels (`nowProgrammeLabel`/`nextProgrammeLabel` now
+  take the `AppLocalizations`), error/empty states, sidebar header and category semantics, the
+  preview panel hints/badges, catch-up sheet (day headers, title, tooltip), the phone preview
+  sheet, and channel-row semantics/favorite actions. Media tab (`media_tab_view.dart`): the
+  Continue-watching rail (remove snackbar/Undo, header, remove button, subtitle/semantics),
+  movies/series error and empty states (incl. hide-watched), details sheet (source title,
+  Play/Resume/From start, metadata status/relative time, seasons/episodes browser states) and
+  the grid/list semantics suffixes. The widget tests that pump these screens/dialogs
   (`settings_screen_test`, `legal_screen_test`, `profile_pick_screen_test`, `pin_entry_test`,
   `sources_screen_test`, `source_settings_test`, `cloud_server_setup_test`, `connect_device_test`,
   `epg_grid_test`, `update_dialog_test`, `route_autofocus_test`) install the localization

@@ -20,6 +20,7 @@
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 
 import 'package:iptvs/data/app_database.dart' show PlaybackPosition;
 import 'package:iptvs/screens/media_tab_controller.dart'
@@ -39,7 +40,12 @@ List<MediaItem> _items(int count) => [
 ];
 
 Widget _app(Widget child) =>
-    MaterialApp(theme: AppTheme.dark, home: Scaffold(body: child));
+    MaterialApp(
+      theme: AppTheme.dark,
+      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      supportedLocales: AppLocalizations.supportedLocales,
+      home: Scaffold(body: child),
+    );
 
 void main() {
   group('the watched-progress bar on a poster card', () {
