@@ -3,6 +3,7 @@ import 'dart:io' show Platform;
 
 import 'package:flutter/material.dart';
 
+import '../data/app_language.dart';
 import '../data/app_settings_store.dart';
 import '../data/android_background.dart';
 import '../data/device_class.dart';
@@ -10,6 +11,7 @@ import '../data/local_profile_store.dart';
 import '../data/proxy_config.dart';
 import '../data/stream_kind.dart';
 import '../data/vod_card_orientation.dart';
+import '../l10n/app_localizations.dart';
 import '../player/double_tap_action.dart';
 import '../player/next_video_policy.dart';
 import '../player/player_chrome_prefs.dart';
@@ -55,6 +57,7 @@ class _SettingsScreenState extends State<SettingsScreen>
   int? _seekStep;
   ProxyConfig? _proxy;
   DoubleTapAction? _doubleTap;
+  AppLanguage? _language;
   ProfilePickerStartup? _pickerStartup;
 
   /// Per content kind, whether its **stream** is opened through the proxy.
@@ -132,6 +135,7 @@ class _SettingsScreenState extends State<SettingsScreen>
     final doubleTap = DoubleTapAction.parse(
       await widget.store.rawDoubleTapAction(),
     );
+    final language = AppLanguage.parse(await widget.store.rawAppLanguage());
     final pickerStartup = await const LocalProfileStore().pickerStartup();
     if (mounted) {
       setState(() {
@@ -148,6 +152,7 @@ class _SettingsScreenState extends State<SettingsScreen>
         _nextBehavior = nextBehavior;
         _seekStep = seekStep;
         _doubleTap = doubleTap;
+        _language = language;
         _pickerStartup = pickerStartup;
         _streamProxy
           ..clear()
@@ -310,8 +315,19 @@ class _SettingsScreenState extends State<SettingsScreen>
     await widget.store.setSeekStepSeconds(next);
   }
 
+  /// System → English → Русский, cycled on one tile. Publishes through the
+  /// [appLanguage] notifier `MaterialApp` listens to, so the whole UI (this
+  /// screen included) switches language the moment the tile is activated — the
+  /// trailing label and every localized tile re-render in the new locale.
+  Future<void> _cycleLanguage() async {
+    final next = nextAppLanguage(_language ?? AppLanguage.system);
+    setState(() => _language = next);
+    await setAppLanguage(next, store: widget.store);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: SafeArea(
@@ -319,6 +335,17 @@ class _SettingsScreenState extends State<SettingsScreen>
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           children: [
+            _SettingTile(
+              icon: Icons.language,
+              title: l10n.settingsLanguage,
+              subtitle: l10n.settingsLanguageSubtitle,
+              trailing: switch (_language ?? AppLanguage.system) {
+                AppLanguage.system => l10n.languageSystem,
+                AppLanguage.english => l10n.languageEnglish,
+                AppLanguage.russian => l10n.languageRussian,
+              },
+              onTap: _cycleLanguage,
+            ),
             _SettingTile(
               icon: Icons.switch_account_outlined,
               title: 'Ask for a profile at startup',

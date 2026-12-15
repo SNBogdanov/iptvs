@@ -1,0 +1,29 @@
+{
+  "@@locale": "en",
+
+  "appTitle": "IPTV Player",
+  "@appTitle": {
+    "description": "Application title (task switcher / window title). Brand name — normally left untranslated."
+  },
+
+  "settingsLanguage": "Language",
+  "@settingsLanguage": {
+    "description": "Settings tile title: the app's UI language."
+  },
+  "settingsLanguageSubtitle": "Follow the device language, or force English or Russian. Applies to the whole app immediately.",
+  "@settingsLanguageSubtitle": {
+    "description": "Settings tile description under the Language title."
+  },
+  "languageSystem": "System",
+  "@languageSystem": {
+    "description": "Language choice meaning 'follow the device language'."
+  },
+  "languageEnglish": "English",
+  "@languageEnglish": {
+    "description": "Language choice: English. Shown in its own language."
+  },
+  "languageRussian": "Русский",
+  "@languageRussian": {
+    "description": "Language choice: Russian. Shown in its own language."
+  }
+}

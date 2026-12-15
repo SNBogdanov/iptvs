@@ -11,6 +11,17 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Added
+
+- **Localization scaffold and a Language setting (System / English / Русский).** The UI now has a
+  real translation layer — `flutter_localizations` + generated `AppLocalizations` from
+  `lib/l10n/app_en.arb` (template) and `lib/l10n/app_ru.arb`, configured in `l10n.yaml`. The language
+  is a device preference (`app_language`, default *System* = follow the device locale, English
+  fallback): Settings has a **Language** tile that cycles System → English → Русский and switches the
+  whole UI at once through the `appLanguage` notifier the root `MaterialApp` listens to; boot reads
+  it before the first frame. The first localized screen is the Settings tile itself; the remaining
+  screens, the Android Compose player and the Windows overlay follow in the same branch.
+
 ### Changed
 
 - **Linux is out of the build entirely.** No CI job builds, tests or packages it any more: the

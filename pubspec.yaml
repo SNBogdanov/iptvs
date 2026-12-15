@@ -30,6 +30,12 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  # Localization: the UI strings live in lib/l10n/*.arb and are generated into
+  # `AppLocalizations` (see l10n.yaml). `intl` was already a transitive
+  # dependency; it is named here because the generated code imports it.
+  flutter_localizations:
+    sdk: flutter
+  intl: any
 
   # The following adds the Cupertino Icons font to your application.
   # Use with the CupertinoIcons class for iOS style icons.
@@ -152,6 +158,10 @@ flutter_launcher_icons:
 
 # The following section is specific to Flutter packages.
 flutter:
+
+  # Generates `lib/l10n/app_localizations*.dart` from `lib/l10n/*.arb` on every
+  # `flutter pub get` / build (settings in l10n.yaml).
+  generate: true
 
   # The following line ensures that the Material Icons font is
   # included with your application, so that you can use the icons in

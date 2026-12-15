@@ -14,6 +14,7 @@ import 'package:flutter/services.dart'
 import 'package:media_kit/media_kit.dart';
 
 import 'data/app_database.dart';
+import 'data/app_language.dart';
 import 'data/app_settings_store.dart';
 import 'data/cloud_runtime.dart';
 import 'data/device_class.dart';
@@ -24,6 +25,7 @@ import 'data/proxy_config.dart';
 import 'data/source_store.dart';
 import 'data/settings_auto_sync.dart';
 import 'data/vod_card_orientation.dart';
+import 'l10n/app_localizations.dart';
 import 'player/clock_format.dart';
 import 'player/playback_audio_session.dart';
 import 'player/player_chrome_prefs.dart';
@@ -125,11 +127,16 @@ Future<void> main() async {
   // is the wide two-pane UI regardless of the logical width its density
   // reports — `isWideLayout`). Awaiting it ahead of this group added its
   // latency to time-to-first-frame for nothing.
-  final (db, sources, _, _) = await (
+  // The UI language follows the device unless the user forced one. Read in the
+  // boot group (not fired-and-forgotten like the card shape): the first frame
+  // has to be in the right language, or a Russian UI starts in English and then
+  // flips. One keychain read among four others, so it costs nothing.
+  final (db, sources, _, _, _) = await (
     AppDatabase.open(),
     store.list(),
     detectDeviceClass(),
     _initialiseCloud(),
+    loadAppLanguage(),
   ).wait;
   // Drop the retired device-wide section key (1.0.6 moved the choice onto each
   // source, and deliberately does not copy it over). Fire-and-forget: nothing
@@ -306,16 +313,26 @@ class _IptvAppState extends State<IptvApp> {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'IPTV Player',
-      debugShowCheckedModeBanner: false,
-      theme: AppTheme.dark,
-      // The picker itself decides whether to appear (startup-mode setting +
-      // profile count) and silently short-circuits to HomeShell otherwise.
-      home: ProfilePickScreen(
-        db: widget.db,
-        store: widget.store,
-        bootMode: true,
+    // Rebuilds the whole MaterialApp when the language changes in Settings, so
+    // the switch is immediate (no restart) and every localized string below
+    // picks up the new locale.
+    return ValueListenableBuilder<AppLanguage>(
+      valueListenable: appLanguage,
+      builder: (context, language, _) => MaterialApp(
+        title: 'IPTV Player',
+        onGenerateTitle: (context) => AppLocalizations.of(context).appTitle,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.dark,
+        locale: language.locale,
+        supportedLocales: AppLocalizations.supportedLocales,
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        // The picker itself decides whether to appear (startup-mode setting +
+        // profile count) and silently short-circuits to HomeShell otherwise.
+        home: ProfilePickScreen(
+          db: widget.db,
+          store: widget.store,
+          bootMode: true,
+        ),
       ),
     );
   }

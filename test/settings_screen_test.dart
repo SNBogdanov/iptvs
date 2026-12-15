@@ -8,6 +8,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iptvs/data/app_settings_store.dart';
+import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/player/next_video_policy.dart';
 import 'package:iptvs/screens/settings_screen.dart';
 import 'package:iptvs/widgets/focusable_card.dart';
@@ -26,7 +27,11 @@ void main() {
     await tester.binding.setSurfaceSize(const Size(800, 2400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
     await tester.pumpWidget(
-      const MaterialApp(home: SettingsScreen(store: store)),
+      MaterialApp(
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: const SettingsScreen(store: store),
+      ),
     );
     await tester.pumpAndSettle();
   }

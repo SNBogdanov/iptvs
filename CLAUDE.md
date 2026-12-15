@@ -102,6 +102,31 @@ before changing release assets.
 Linux is **not a build target and not published**: no CI job builds or tests it, `update.json`
 carries no `linux` key, and the AppImage packaging script exists only for a local build.
 
+## Localization (l10n)
+
+The UI ships in **English** (template) and **Russian**. Strings live in `lib/l10n/app_en.arb`
+(template, every key carries an `@key.description`) and `lib/l10n/app_ru.arb` (the Russian
+translation of exactly the same keys); `l10n.yaml` points `gen-l10n` at them and
+`flutter pub get` / any build regenerates `lib/l10n/app_localizations*.dart` (committed, so a plain
+`flutter analyze` works after `pub get` without a separate step). Use a string via
+`AppLocalizations.of(context).key` (non-null getter; the delegates are installed on the root
+`MaterialApp` in `lib/main.dart`). Add a key to **both** ARB files — a key missing from `app_ru.arb`
+falls back to the English template at runtime, which hides a forgotten translation.
+
+**The language is a device preference**: `AppLanguage` (`lib/data/app_language.dart`, `system` /
+`english` / `russian`, default `system` = follow the device locale, falling back to English),
+persisted in `AppSettingsStore.rawAppLanguage()` (`app_language`), mirrored in the `appLanguage`
+`ValueNotifier` that `IptvApp` wraps `MaterialApp` in — so the Settings → **Language** tile
+(`System → English → Русский`) switches the whole UI immediately, no restart. Boot reads it in the
+awaited boot group (`main.dart`), so the first frame is already in the right language.
+
+- Tests run in English (`Localizations` resolves to the template locale) — `find.text('...')`
+  assertions keep working; a widget test that pumps a screen using `AppLocalizations` must include
+  `localizationsDelegates: AppLocalizations.localizationsDelegates, supportedLocales:
+  AppLocalizations.supportedLocales` in its `MaterialApp` (see `test/settings_screen_test.dart`).
+- **Native surfaces are not localized by this**: the Android Compose player/mini-player strings and
+  the Windows GDI overlay labels are hard-coded English in Kotlin/C++ and are a separate pass.
+
 ## Release cycle
 
 The user's standing rule, triggered by **«сборка release»**.

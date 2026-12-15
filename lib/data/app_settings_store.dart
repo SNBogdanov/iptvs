@@ -51,6 +51,9 @@ class AppSettingsStore {
   // What a double tap on the picture does (`DoubleTapAction.storageValue`).
   // Absent = previous/next, the default.
   static const _kDoubleTapAction = 'app_double_tap_action';
+  // The app's UI language (`AppLanguage.languageCode`). Absent = follow the
+  // device language.
+  static const _kAppLanguage = 'app_language';
 
   final FlutterSecureStorage _storage;
 
@@ -347,6 +350,18 @@ class AppSettingsStore {
       await _delete(key: _kDoubleTapAction);
     } else {
       await _write(key: _kDoubleTapAction, value: value);
+    }
+  }
+
+  /// The stored UI language (`AppLanguage.languageCode`), or null for "follow
+  /// the device language".
+  Future<String?> rawAppLanguage() => _storage.read(key: _kAppLanguage);
+
+  Future<void> setRawAppLanguage(String? value) async {
+    if (value == null || value.isEmpty) {
+      await _delete(key: _kAppLanguage);
+    } else {
+      await _write(key: _kAppLanguage, value: value);
     }
   }
 

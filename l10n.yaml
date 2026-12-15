@@ -1,0 +1,14 @@
+# Flutter gen-l10n configuration.
+#
+# English is the template (`app_en.arb`): every key is written there first, with
+# its `@key` description, and `app_ru.arb` carries the Russian translation of
+# the same keys. `flutter pub get` / any build regenerates
+# `lib/l10n/app_localizations*.dart` from these two files.
+arb-dir: lib/l10n
+template-arb-file: app_en.arb
+output-localization-file: app_localizations.dart
+output-class: AppLocalizations
+# `AppLocalizations.of(context)` returns the instance, not a nullable: the
+# delegates are installed on the root MaterialApp, so every screen below it has
+# a translation.
+nullable-getter: false

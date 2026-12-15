@@ -1,0 +1,10 @@
+{
+  "@@locale": "ru",
+
+  "appTitle": "IPTV Player",
+  "settingsLanguage": "Язык",
+  "settingsLanguageSubtitle": "Как в системе — или принудительно English / Русский. Применяется ко всему приложению сразу.",
+  "languageSystem": "Система",
+  "languageEnglish": "English",
+  "languageRussian": "Русский"
+}
