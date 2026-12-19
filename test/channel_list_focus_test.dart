@@ -144,6 +144,7 @@ void main() {
     VoidCallback? onSettings,
     VoidCallback? onChangeProfile,
     SourceConfig? sourceConfig,
+    Finder? waitFor,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 1.0;
@@ -166,7 +167,7 @@ supportedLocales: AppLocalizations.supportedLocales,
       ),
     );
     // "Playlists" is the live category pane header — present once loaded.
-    await pumpUntil(tester, find.text('Playlists'));
+    await pumpUntil(tester, waitFor ?? find.text('Playlists'));
   }
 
   Future<void> pumpWideScreen(WidgetTester tester) =>
@@ -932,7 +933,7 @@ supportedLocales: AppLocalizations.supportedLocales,
   });
 
   focusTestWidgets(
-    'Down from an AppBar action lands on the media body in Series',
+    'Down from an AppBar action lands on the tab row, then the media search',
     (tester) async {
       await pumpWideScreen(tester);
       await tester.tap(find.text('Series'));
@@ -954,6 +955,11 @@ supportedLocales: AppLocalizations.supportedLocales,
       await tester.pump();
       expect(focusLabel(), 'content.appbar.action');
 
+      // Content-kind tabs are the next row below the AppBar.
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(focusLabel(), 'content.tab.series');
+
       await press(tester, LogicalKeyboardKey.arrowDown);
       await settle(tester);
       expect(focusLabel(), 'content.media.search');
@@ -962,6 +968,42 @@ supportedLocales: AppLocalizations.supportedLocales,
       await press(tester, LogicalKeyboardKey.arrowUp);
       await settle(tester);
       expect(focusLabel(), 'content.tab.series');
+
+      await unmount(tester);
+    },
+  );
+
+  focusTestWidgets(
+    'with only Series visible, AppBar Down falls through to the media search',
+    (tester) async {
+      await pumpWideScreenWith(
+        tester,
+        DemoSource(),
+        sourceConfig: config.copyWith(
+          settings: const {
+            'hiddenSections': ['live', 'movie'],
+          },
+        ),
+        waitFor: find.byType(MediaCategoryDropdown),
+      );
+      await pumpUntilMediaCategories(tester);
+
+      final action = tester
+          .widgetList<AppBarAction>(find.byType(AppBarAction))
+          .firstWhere((a) => a.focusNode != null);
+      action.focusNode!.requestFocus();
+      await tester.pump();
+      expect(focusLabel(), 'content.appbar.action');
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(focusLabel(), 'content.media.search');
+
+      // The tab row is hidden, so Up from the search cell returns to the
+      // AppBar ceiling instead of a tab that is not drawn.
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await settle(tester);
+      expect(focusLabel(), 'content.appbar.action');
 
       await unmount(tester);
     },

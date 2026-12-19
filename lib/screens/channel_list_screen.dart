@@ -4951,7 +4951,13 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                       return KeyEventResult.ignored;
                     }
                     if (event is KeyUpEvent) return KeyEventResult.handled;
-                    if (_tab == ContentKind.live) {
+                    // Down from the action row lands on the content-kind tabs
+                    // (Live / Movies / Series) when they are drawn. Only a
+                    // hidden tab row (one section enabled) falls through to
+                    // the search row beneath it.
+                    if (_visibleTabs.length > 1) {
+                      _tabFocusNodes[_tab]?.requestFocus();
+                    } else if (_tab == ContentKind.live) {
                       _focus.focusSearch();
                     } else if (_mediaSearchFocusNode.context != null) {
                       _mediaSearchFocusNode.requestFocus();

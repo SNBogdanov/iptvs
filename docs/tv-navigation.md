@@ -288,11 +288,13 @@ tile-width band.
   the Sources action, or Diagnostics when no Sources action is wired) — it used to go nowhere, which
   read as a dead Up on a box whose other sections are hidden. Down from there returns to the search
   box, so the AppBar is not a trap; the profile avatar sits in a `PopupMenuButton` (no external
-  focus node) and is reached with MENU/F10 as before. **Movies/Series use the same
-  ceiling**: their toolbar search cell owns `_mediaSearchFocusNode`, so Down from any AppBar action
-  lands on it (the old live-only `focusSearch()` was a silent no-op there), and Up climbs to the
-  current tab — or the AppBar itself when the tab row is hidden. Down from the media search cell
-  stays ordinary body traversal into the media controls/rail/grid.
+  focus node) and is reached with MENU/F10 as before. **The AppBar action row goes back down to
+  the Live/Movies/Series tab row first** when that row is drawn; only when it is hidden (one section
+  enabled) does Down fall through to the search row beneath it. Movies/Series own
+  `_mediaSearchFocusNode` on their toolbar search cell for that fallback (the old live-only
+  `focusSearch()` was a silent no-op there), and Up from it climbs to the current tab — or the
+  AppBar itself when the tab row is hidden. Down from the media search cell stays ordinary body
+  traversal into the media controls/rail/grid.
 - **Category activation: a tap switches, a hold adds.** Up/Down moves only the sidebar cursor; a
   **quick OK** applies that category **alone** and enters the first/resumed channel in the filtered
   list — where "resumed" means the channel the cursor was already on when the new category also lists

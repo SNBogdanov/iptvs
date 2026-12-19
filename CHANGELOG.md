@@ -45,11 +45,12 @@ each release's notes also appear on GitHub Releases. New work lands under
   a late resume lookup is applied once it lands on the shared player, and the stream-proxy lookup
   has its own 3 s cap.
 
-- **Android TV: Down from the top-row actions (Help/Refresh/Sources) now enters Movies/Series.**
-  The AppBar's Down handler focused the live tab's search cell unconditionally; in VOD/Series that
-  node is not mounted, so Down was swallowed until focus was moved to the profile avatar. Movies
-  and Series now give their toolbar search cell a real focus node: Down from the AppBar lands on
-  it, and Up climbs back to the current tab (or the AppBar when the tab row is hidden).
+- **Android TV: Down from the top-row actions (Help/Refresh/Sources) follows the normal content
+  order again.** The AppBar's Down handler focused the live tab's search cell unconditionally; in
+  VOD/Series that node is not mounted, so Down was swallowed until focus was moved to the profile
+  avatar. Now Down lands on the Live/Movies/Series tab row when it is drawn, and only falls through
+  to the search row when that row is hidden; the Movies/Series search cell gained its own focus
+  node for that fallback and returns Up to the tab (or AppBar when hidden).
 
 ## [1.0.11] - 2026-12-15
 
