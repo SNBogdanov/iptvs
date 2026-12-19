@@ -1592,8 +1592,8 @@ fun IconControlButton(
     contentDescription: String,
     modifier: Modifier = Modifier,
     focusRequester: FocusRequester? = null,
-    // Toggle state: an accent-tinted glyph (white while focused, so it stays
-    // legible on the accent-filled focus background).
+    // Toggle state: an accent-filled button with a white glyph, distinct from
+    // focus (which is always the white ring below).
     active: Boolean = false,
     // A second, deeper action, on a hold. Two input paths reach it: a touch or
     // air-mouse press-and-hold (`combinedClickable`), and — because a remote has
@@ -1615,10 +1615,26 @@ fun IconControlButton(
     // scratch can restore the viewer's place (see [PlayerFocusMemory]).
     SideEffect { PlayerFocusMemory.register(contentDescription, requester) }
     val controlSize = LocalControlSize.current
+    val shape = RoundedCornerShape(PlayerDimens.ButtonCorner)
+    // Focus is always the white ring on every control; an enabled toggle uses
+    // the filled accentFill background with a white glyph so on/off reads even
+    // when the remote is not resting on the button.
+    val background = when {
+        active -> PlayerColors.AccentFill
+        focused -> PlayerColors.ButtonBgFocused
+        else -> PlayerColors.ButtonBg
+    }
     val base = modifier
         .size(controlSize)
-        .clip(RoundedCornerShape(PlayerDimens.ButtonCorner))
-        .background(if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg)
+        .then(
+            if (focused) {
+                Modifier.border(2.dp, Color.White, shape)
+            } else {
+                Modifier
+            },
+        )
+        .clip(shape)
+        .background(background)
     val withFocus = base.focusRequester(requester)
     val press = if (onLongClick == null) {
         Modifier.clickable(onClick = onClick)
@@ -1675,11 +1691,7 @@ fun IconControlButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = when {
-                focused -> Color.White
-                active -> PlayerColors.Accent
-                else -> PlayerColors.TextHi
-            },
+            tint = if (active) Color.White else PlayerColors.TextHi,
             modifier = Modifier.size(controlSize * 0.5f),
         )
     }
@@ -1769,27 +1781,24 @@ fun TextControlButton(
                 },
             )
     }
+    val shape = RoundedCornerShape(PlayerDimens.ButtonCorner)
     Box(
         contentAlignment = Alignment.Center,
         modifier = modifier
             .height(controlSize)
-            .clip(RoundedCornerShape(PlayerDimens.ButtonCorner))
-            .background(if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg)
-            .focusRequester(ownRequester)
-            // A pinned aspect is the one control carrying a non-default,
-            // per-item choice: the accent border is how the viewer sees that
-            // *this* channel is framed differently from the global mode.
+            // Focus is the white ring on every chip; a pinned aspect keeps its
+            // accent border only while unfocused (its accent label still marks
+            // the pinned state under the ring).
             .then(
-                if (active) {
-                    Modifier.border(
-                        1.dp,
-                        PlayerColors.Accent,
-                        RoundedCornerShape(PlayerDimens.ButtonCorner),
-                    )
-                } else {
-                    Modifier
+                when {
+                    focused -> Modifier.border(2.dp, Color.White, shape)
+                    active -> Modifier.border(1.dp, PlayerColors.Accent, shape)
+                    else -> Modifier
                 },
             )
+            .clip(shape)
+            .background(if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg)
+            .focusRequester(ownRequester)
             .onFocusChanged {
                 focused = it.isFocused
                 if (it.isFocused) PlayerFocusMemory.noteFocus(contentDescription)
@@ -1940,25 +1949,16 @@ fun SlimSlider(
     SideEffect { PlayerFocusMemory.register(memoryKey, ownRequester) }
     var widthPx by remember { mutableFloatStateOf(0f) }
     val f = value.coerceIn(0f, 1f)
-    // A focused chip is filled with `ButtonBgFocused`, which *is* `Accent` — the
-    // same colour as the slider's own fill, so on accent the value has to be
-    // drawn in white or it vanishes into its own background.
-    val onAccent = chip && (focused || editing)
-    val trackColor = if (onAccent) {
-        androidx.compose.ui.graphics.Color.White.copy(alpha = 0.35f)
-    } else {
-        PlayerColors.TrackInactive
-    }
-    val fillColor = if (onAccent) {
-        androidx.compose.ui.graphics.Color.White
-    } else {
-        PlayerColors.Accent
-    }
+    // Focus is the white ring and the lifted neutral chip background; Accent
+    // stays the slider fill so it never clashes with an enabled toggle.
+    val trackColor = PlayerColors.TrackInactive
+    val fillColor = PlayerColors.Accent
+    val chipShape = RoundedCornerShape(PlayerDimens.ButtonCorner)
 
     Box(
         modifier
-            // [chip] gives the volume slider the same rounded fill its neighbours
-            // in the transport row have, lit the same way on focus. Without it
+            // [chip] gives the volume slider the same rounded fill and white
+            // focus ring its neighbours in the transport row have. Without it
             // the slider was the one focus stop in the overlay whose focused
             // state was a 2dp ring on a 14dp thumb — walking onto it with a
             // D-pad read as "the focus disappeared", which is exactly how the
@@ -1968,13 +1968,16 @@ fun SlimSlider(
                 if (chip) {
                     Modifier
                         .height(PlayerDimens.ButtonSize)
-                        .clip(RoundedCornerShape(PlayerDimens.ButtonCorner))
-                        .background(
-                            if (focused || editing) {
-                                PlayerColors.ButtonBgFocused
+                        .then(
+                            if (focused) {
+                                Modifier.border(2.dp, Color.White, chipShape)
                             } else {
-                                PlayerColors.ButtonBg
+                                Modifier
                             },
+                        )
+                        .clip(chipShape)
+                        .background(
+                            if (focused) PlayerColors.ButtonBgFocused else PlayerColors.ButtonBg,
                         )
                         .padding(horizontal = 12.dp)
                 } else {
@@ -2069,9 +2072,9 @@ fun SlimSlider(
                     .clip(CircleShape)
                     .background(fillColor)
                     .then(
-                        // On an accent chip the thumb is already white; a white
-                        // ring around it would only blur its edge.
-                        if (focused && !onAccent) {
+                        // The volume chip carries the focus ring around the whole
+                        // control; the bare VOD scrubber marks focus on its thumb.
+                        if (focused && !chip) {
                             Modifier.border(
                                 2.dp,
                                 androidx.compose.ui.graphics.Color.White.copy(alpha = 0.92f),

@@ -8,6 +8,7 @@ import 'package:flutter/services.dart'
     show KeyUpEvent, LogicalKeyboardKey, SystemNavigator;
 import 'package:media_kit/media_kit.dart';
 
+import '../data/app_database.dart';
 import '../data/app_settings_store.dart';
 import '../data/category_visibility.dart';
 import '../data/device_class.dart';
@@ -35,6 +36,7 @@ import '../player/aspect_mode.dart' show aspectModeIndexOf;
 import '../player/buffer_preset.dart';
 import '../player/player_chrome_prefs.dart';
 import '../player/player_guide_request.dart';
+import '../player/play_open_timeout.dart';
 import '../player/channel_dwell.dart';
 import '../player/live_zap_controller.dart';
 import '../player/zap_quick_list.dart';
@@ -572,6 +574,12 @@ class _ChannelListScreenState extends State<ChannelListScreen>
   /// names this node instead (see [_focusTabs]).
   late final FocusNode _appBarFocusNode = RoutedFocusNode(
     'content.appbar.action',
+  );
+  /// The Movies/Series search cell (top of the media body). It gives the
+  /// AppBar action row a concrete way down in those tabs just as the live
+  /// search cell does, and carries Up back to the tabs/AppBar ceiling.
+  late final FocusNode _mediaSearchFocusNode = RoutedFocusNode(
+    'content.media.search',
   );
   String? _lastPlayedLiveChannelId;
   // The channel played before the current one — the zap ("last channel")
@@ -1543,7 +1551,12 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       }
       for (final kind in const [ContentKind.movie, ContentKind.series]) {
         if (_hiddenCategories(kind).contains(_media(kind).categoryId)) {
-          _loadMediaTab(kind, category: null, switchCategory: true);
+          _loadMediaTab(
+            kind,
+            category: null,
+            switchCategory: true,
+            explicitAll: false,
+          );
         }
       }
       // The catalogue reloads around a filter change; the preview does not, so
@@ -1566,6 +1579,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     ContentKind kind, {
     String? category,
     bool switchCategory = false,
+    bool explicitAll = true,
     bool forceRefresh = false,
   }) {
     final controller = _media(kind);
@@ -1575,7 +1589,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     _mediaDisplayPages.remove(kind);
     _clearMediaJumpTarget(kind);
     if (switchCategory) {
-      unawaited(controller.setCategory(category));
+      unawaited(controller.setCategory(category, explicitAll: explicitAll));
     } else {
       unawaited(controller.load(forceRefresh: forceRefresh));
     }
@@ -1756,6 +1770,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     _previewTimer?.cancel();
     _focus.dispose();
     _appBarFocusNode.dispose();
+    _mediaSearchFocusNode.dispose();
     for (final node in _tabFocusNodes.values) {
       node.dispose();
     }
@@ -4013,22 +4028,54 @@ class _ChannelListScreenState extends State<ChannelListScreen>
         'library',
         'resolve ${item.kind.name} source=${widget.repo.source.name} title=${item.title} id=${item.id}',
       );
-      final resume = fromStart
+      // Read the resume point and the two auto-advance preferences in parallel
+      // and cap how long they can hold up the route. Background guide/catalog
+      // writes share the one SQLite connection (and a long EPG write can hold
+      // it for many seconds), while a stuck keychain read can do the same;
+      // awaiting them unbounded left the list's resolving bar running forever
+      // and the player window never opened. If the resume lookup misses the
+      // cap, the player still receives the future and seeks when it lands.
+      final settings = const AppSettingsStore();
+      final resumeFuture = fromStart
           ? null
-          : await widget.repo.db.readPlaybackPosition(
+          : widget.repo.db.readPlaybackPosition(
               widget.repo.source.id,
               item.kind,
               item.id,
             );
-      // Auto-advance is a device preference read here, at the single playback
-      // launch point, and carried on the context: the player has no settings
-      // store and must not grow one. The behaviour is only read when the
-      // feature is on, so an off toggle costs one keychain read, not two.
-      final settings = const AppSettingsStore();
-      final autoPlayNext = await settings.autoPlayNextVideo();
-      final nextBehavior = autoPlayNext
-          ? await settings.nextVideoPlayedBehavior()
-          : NextVideoPlayedBehavior.resumeOrSkip;
+      final autoPlayFuture = settings.autoPlayNextVideo();
+      final nextBehaviorFuture = settings.nextVideoPlayedBehavior();
+      final resumeLookupFuture = resumeFuture == null
+          ? Future.value((value: null as PlaybackPosition?, timedOut: false))
+          : awaitPlayOpenSideData<PlaybackPosition?>(
+              future: resumeFuture,
+              fallback: null,
+              label: 'resume lookup',
+              onTimeout: (message) =>
+                  DiagnosticsLog.instance.add('library', message),
+            );
+      final autoPlayLookupFuture = awaitPlayOpenSideData<bool>(
+        future: autoPlayFuture,
+        fallback: false,
+        label: 'auto-play preference',
+        onTimeout: (message) => DiagnosticsLog.instance.add('library', message),
+      );
+      final nextBehaviorLookupFuture =
+          awaitPlayOpenSideData<NextVideoPlayedBehavior>(
+            future: nextBehaviorFuture,
+            fallback: NextVideoPlayedBehavior.resumeOrSkip,
+            label: 'next-video preference',
+            onTimeout: (message) =>
+                DiagnosticsLog.instance.add('library', message),
+          );
+      final (resumeLookup, autoPlayLookup, nextBehaviorLookup) = await (
+        resumeLookupFuture,
+        autoPlayLookupFuture,
+        nextBehaviorLookupFuture,
+      ).wait;
+      final resume = resumeLookup.value;
+      final autoPlayNext = autoPlayLookup.value;
+      final nextBehavior = nextBehaviorLookup.value;
       final stream = await widget.repo.resolveMedia(item);
       if (!mounted) return;
       if (_tab == ContentKind.movie || _tab == ContentKind.series) {
@@ -4059,6 +4106,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
               itemId: item.id,
               resumeFrom: resume?.position,
               resumeDuration: resume?.duration,
+              pendingResume: resumeLookup.timedOut ? resumeFuture : null,
               autoPlayNext: autoPlayNext,
               nextBehavior: nextBehavior,
             ),
@@ -4565,6 +4613,20 @@ class _ChannelListScreenState extends State<ChannelListScreen>
     _tabFocusNodes[_tab]?.requestFocus();
   }
 
+  /// Movies/Series search cell: Up climbs to the content tabs (or the AppBar
+  /// when the tab row is hidden), mirroring the live search cell's ceiling.
+  /// Down is left to normal body traversal so it lands on the nearest media
+  /// control/card/rail row below.
+  KeyEventResult _handleMediaSearchKey(FocusNode node, KeyEvent event) {
+    if (!_mediaSearchFocusNode.hasFocus) return KeyEventResult.ignored;
+    if (event.logicalKey != LogicalKeyboardKey.arrowUp) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyUpEvent) return KeyEventResult.handled;
+    _focusTabs();
+    return KeyEventResult.handled;
+  }
+
   /// Apply a live category filter: OK on a sidebar row, a tap, or the phone
   /// dropdown. The focus coordinator moves OK activation into a non-empty
   /// channel list; pointer/dropdown callers retain their natural focus behavior.
@@ -4889,7 +4951,15 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                       return KeyEventResult.ignored;
                     }
                     if (event is KeyUpEvent) return KeyEventResult.handled;
-                    _focus.focusSearch();
+                    if (_tab == ContentKind.live) {
+                      _focus.focusSearch();
+                    } else if (_mediaSearchFocusNode.context != null) {
+                      _mediaSearchFocusNode.requestFocus();
+                    } else {
+                      FocusScope.of(
+                        context,
+                      ).focusInDirection(TraversalDirection.down);
+                    }
                     return KeyEventResult.handled;
                   },
                   child: FocusTraversalGroup(
@@ -5093,8 +5163,10 @@ class _ChannelListScreenState extends State<ChannelListScreen>
           },
           searchCellFocusNode: _tab == ContentKind.live
               ? _focus.searchCellFocusNode
-              : null,
-          onSearchCellKeyEvent: _focus.handleSearchCellKey,
+              : _mediaSearchFocusNode,
+          onSearchCellKeyEvent: _tab == ContentKind.live
+              ? _focus.handleSearchCellKey
+              : _handleMediaSearchKey,
           categoryControl:
               (_tab == ContentKind.live &&
                   isWideLayout(MediaQuery.sizeOf(context)))
@@ -5177,6 +5249,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
             loading: _media(_tab).loading,
             loadingMore: _media(_tab).loadingMore,
             error: _media(_tab).error,
+            awaitingCategory: _media(_tab).awaitingCategory,
             showingSearch: _query.trim().length >= 2,
             categoryFilterActive: _media(_tab).categoryId != null,
             hideWatched: _media(_tab).hideWatched,
@@ -5354,6 +5427,7 @@ class _ChannelListScreenState extends State<ChannelListScreen>
       }
       return l10n.mediaRefreshing;
     }
+    if (_media(_tab).awaitingCategory) return '';
     return _mediaStatusLine(l10n, _tab, _visibleMedia(_tab).length);
   }
 

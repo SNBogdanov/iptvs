@@ -2359,6 +2359,14 @@
   "@mediaSourceNoSeries": {
     "description": "Series empty state when the source has no series at all."
   },
+  "mediaChooseCategoryMovies": "Choose a category to load movies.",
+  "@mediaChooseCategoryMovies": {
+    "description": "Movies empty state while only the category list is loaded and no category has been chosen yet."
+  },
+  "mediaChooseCategorySeries": "Choose a category to load series.",
+  "@mediaChooseCategorySeries": {
+    "description": "Series empty state while only the category list is loaded and no category has been chosen yet."
+  },
   "mediaLessThanMinLeft": "Less than a min left",
   "@mediaLessThanMinLeft": {
     "description": "Continue-watching remaining time: under a minute."

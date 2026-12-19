@@ -524,7 +524,7 @@ screens/  ──▶  LibraryRepository  ──▶  Source (Stalker | Xtream | M3
    paths still record the page differently, and must not be "tidied" into agreement: `loadMedia` stores
    the **requested** page (`loadedPages = page`) while `loadMoreMedia` stores the page the provider
    **echoed** (`fetched.page`), because a portal that renumbers is authoritative only mid-stream.
-   Pinned by `test/media_paging_test.dart` and `test/media_display_paging_test.dart`. **Card shape is a global device preference, portrait (2:3) or
+   Pinned by `test/media_paging_test.dart` and `test/media_display_paging_test.dart`. **A cold VOD tab loads categories before any items:** `LibraryRepository.loadMedia(categoriesOnly: true)` stores the provider's category list and returns an empty-items snapshot (`MediaTabController.awaitingCategory` drives the "Choose a category" prompt); choosing a category fetches only that category, while a cached catalogue returns immediately and an explicit "All categories" choice still fetches the full catalogue. Pinned by `test/media_tab_controller_test.dart` and `test/media_paging_test.dart`. **Card shape is a global device preference, portrait (2:3) or
    landscape (16:9)** (`VodCardOrientation`, `AppSettingsStore`, cycled in Settings), and the whole
    setting is one number: `MediaGridMetrics.posterAspectRatio` is an instance field set by
    `forSize`'s `orientation` argument, which **defaults to portrait** because the column ladder and
@@ -1322,7 +1322,15 @@ skipped for those users — therefore **any table `_createMediaTables` doesn't c
 have an `oldV < N` repair branch**, or fresh installs miss it (the v7 `external_metadata` bug:
 created only in an `oldV >= 3 && oldV < 7` branch, fresh installs crashed on every metadata
 query; v8 fixed it both ways). `AppDatabase.openAt(path)` is the `@visibleForTesting` seam used
-by `test/persistence_test.dart`. Connection tuning lives in `onConfigure` (WAL, `synchronous =
+by `test/persistence_test.dart`. **Opening must pass `rollbackActiveTransactionOnOpen: true`**
+(not sqflite's release default `false`): Android keeps its native sqflite connections in a
+process-wide static map, so when a cached process gets a new `MainActivity`/`FlutterEngine` after
+the previous isolate was destroyed, `openDatabase` hands back the *same* connection. If the old
+isolate died mid-transaction (a paged read, watch-outbox write, or background backfill), the
+connection is still inside `BEGIN`; without the rollback, every statement of the new isolate is
+queued forever behind it, `main()` never reaches `runApp`, and the TV sits on a black, ANR-prone
+window until the process is killed. Pinned by `persistence_test.dart` ("opens with a stale
+transaction rollback enabled"). Connection tuning lives in `onConfigure` (WAL, `synchronous =
 NORMAL`, an 8 MB `cache_size`, `journal_size_limit = 64 MiB`); `sqflite` runs it outside the
 migration transaction, which is
 what makes `journal_mode` legal there. `temp_store` is deliberately left at the default —

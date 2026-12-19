@@ -183,6 +183,42 @@ void main() {
     await db.close();
   });
 
+  test('categories-first load fetches no items; picking a category fetches only it', () async {
+    final db = await AppDatabase.openAt(dbPath());
+    final source = _GrowingSource();
+    final repo = LibraryRepository(source: source, db: db);
+
+    final categoriesOnly = await repo.loadMedia(
+      ContentKind.movie,
+      loadAll: true,
+      categoriesOnly: true,
+      order: MediaOrder.titleAsc,
+    );
+    expect(categoriesOnly.categories.map((c) => c.id), ['c1']);
+    expect(categoriesOnly.items, isEmpty);
+    expect(
+      source.categoryCalls,
+      0,
+      reason: 'categories-only must not download any category items',
+    );
+    expect(
+      (await db.readMediaCategories(source.id, ContentKind.movie))
+          .map((c) => c.id),
+      ['c1'],
+      reason: 'the category list is cached for the next cold start',
+    );
+
+    final category = await repo.loadMedia(
+      ContentKind.movie,
+      categoryId: 'c1',
+      order: MediaOrder.titleAsc,
+    );
+    expect(source.categoryCalls, 1);
+    expect(category.items.map((i) => i.title), ['Old film']);
+    expect(category.categories.map((c) => c.id), ['c1']);
+    await db.close();
+  });
+
   test('a full refresh invalidates every per-category cache', () async {
     // The reported bug: after a catalogue refresh that brought new films, a
     // category kept showing the list from *before* it, and only that category's

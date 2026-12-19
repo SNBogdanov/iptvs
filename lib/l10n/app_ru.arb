@@ -566,6 +566,8 @@
   "mediaNoSeriesMatch": "Нет подходящих сериалов",
   "mediaSourceNoMovies": "В этом источнике нет фильмов — нажмите «Обновить» на панели или проверьте источник.",
   "mediaSourceNoSeries": "В этом источнике нет сериалов — нажмите «Обновить» на панели или проверьте источник.",
+  "mediaChooseCategoryMovies": "Выберите категорию, чтобы загрузить фильмы.",
+  "mediaChooseCategorySeries": "Выберите категорию, чтобы загрузить сериалы.",
   "mediaLessThanMinLeft": "Осталось меньше минуты",
   "mediaMinutesLeft": "Осталось {minutes} мин",
   "mediaHoursLeft": "Осталось {hours} ч",

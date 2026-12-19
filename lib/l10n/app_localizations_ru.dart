@@ -1876,6 +1876,14 @@ class AppLocalizationsRu extends AppLocalizations {
       'В этом источнике нет сериалов — нажмите «Обновить» на панели или проверьте источник.';
 
   @override
+  String get mediaChooseCategoryMovies =>
+      'Выберите категорию, чтобы загрузить фильмы.';
+
+  @override
+  String get mediaChooseCategorySeries =>
+      'Выберите категорию, чтобы загрузить сериалы.';
+
+  @override
   String get mediaLessThanMinLeft => 'Осталось меньше минуты';
 
   @override

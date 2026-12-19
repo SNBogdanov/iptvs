@@ -420,6 +420,12 @@ class PlaybackContext {
   /// isn't taken into account, the progress is drawn as 2 minutes out of 0".
   final Duration? resumeDuration;
 
+  /// Resume lookup that was still pending when the player route opened (the
+  /// launch path caps its wait while a background DB write holds the single
+  /// connection). Applied on the shared `_player` when it lands; null in the
+  /// normal path where [resumeFrom] is already known.
+  final Future<PlaybackPosition?>? pendingResume;
+
   /// Whether to automatically advance to the next sibling (VOD/series only).
   final bool autoPlayNext;
 
@@ -433,6 +439,7 @@ class PlaybackContext {
     required this.itemId,
     this.resumeFrom,
     this.resumeDuration,
+    this.pendingResume,
     this.autoPlayNext = false,
     this.nextBehavior = NextVideoPlayedBehavior.resumeOrSkip,
   });
@@ -815,7 +822,13 @@ class _PlayerScreenState extends State<PlayerScreen>
   /// this same future.
   Future<ProxyEndpoint?>? _streamProxyFuture;
   Future<ProxyEndpoint?> _resolveStreamProxy() =>
-      _streamProxyFuture ??= streamProxyEndpointFor(_streamKind);
+      _streamProxyFuture ??= streamProxyEndpointFor(_streamKind).timeout(
+        const Duration(seconds: 3),
+        onTimeout: () {
+          _logPlayback('stream proxy lookup timed out; opening direct');
+          return null;
+        },
+      );
 
   // ── Per-channel state, which zapping makes mutable ──────────────────────────
   //
@@ -1309,6 +1322,11 @@ class _PlayerScreenState extends State<PlayerScreen>
       final resume = widget.playback!.resumeFrom;
       if (resume != null && resume > Duration.zero) {
         _pendingEmbeddedResume = resume;
+      } else {
+        final pendingResume = widget.playback!.pendingResume;
+        if (pendingResume != null) {
+          unawaited(_applyPendingResume(pendingResume));
+        }
       }
     }
     // Embedded resume: seek once the duration is known (a cold seek right
@@ -1442,6 +1460,30 @@ class _PlayerScreenState extends State<PlayerScreen>
     _wireZapController();
 
     _open();
+  }
+
+  /// Applies a resume position whose lookup missed the launch-path timeout.
+  /// Only the shared `_player` (embedded and the Windows native HWND) can be
+  /// seeked after `open`; a separate native engine (Android/iOS) already
+  /// launched with `resumeMs = 0` and cannot be retargeted from here.
+  Future<void> _applyPendingResume(Future<PlaybackPosition?> lookup) async {
+    PlaybackPosition? saved;
+    try {
+      saved = await lookup;
+    } catch (error) {
+      _logPlayback('late resume lookup failed: ${error.runtimeType}');
+      return;
+    }
+    if (!mounted || _isLive || saved == null) return;
+    final position = saved.position;
+    if (position <= Duration.zero) return;
+    if (_separateEngineOwnsPlayback) return;
+    if (_player.state.duration > Duration.zero) {
+      _logPlayback('late resume seek to ${position.inSeconds}s');
+      await _player.seek(position);
+    } else {
+      _pendingEmbeddedResume = position;
+    }
   }
 
   // ── Live zapping ───────────────────────────────────────────────────────────

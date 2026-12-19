@@ -76,6 +76,7 @@ class _GatedRepo extends LibraryRepository {
     MediaItem? parent,
     bool forceRefresh = false,
     bool loadAll = false,
+    bool categoriesOnly = false,
     MediaOrder? order,
   }) async {
     final key = '$kind:$categoryId:${parent?.id}:$forceRefresh:$loadAll';
@@ -127,13 +128,14 @@ MediaItem _item(String id, {String? categoryId, String? description}) =>
 MediaLibrarySnapshot _snapshot(
   List<MediaItem> items, {
   String? categoryId,
+  List<MediaCategory> categories = const [],
   bool fromCache = false,
   DateTime? syncedAt,
 }) =>
     MediaLibrarySnapshot(
       kind: ContentKind.movie,
       categoryId: categoryId,
-      categories: const [],
+      categories: categories,
       items: items,
       fromCache: fromCache,
       syncedAt: syncedAt ?? DateTime.now(),
@@ -181,6 +183,42 @@ void main() {
     controller.dispose();
     await db.close();
     if (tempDir.existsSync()) await _deleteTempDir(tempDir);
+  });
+
+  test('categories-first load waits for a category before fetching items', () async {
+    unawaited(controller.load());
+    await _flush();
+
+    const categories = [
+      MediaCategory(id: 'A', title: 'Action', kind: ContentKind.movie),
+      MediaCategory(id: 'B', title: 'Drama', kind: ContentKind.movie),
+    ];
+    repo
+        .loadGate('ContentKind.movie:null:null:false:true')
+        .complete(_snapshot(const [], categories: categories));
+    await _flush();
+
+    expect(controller.awaitingCategory, isTrue);
+    expect(controller.snapshot!.categories.map((c) => c.id), ['A', 'B']);
+    expect(controller.snapshot!.items, isEmpty);
+    expect(controller.loading, isFalse);
+
+    unawaited(controller.setCategory('A'));
+    await _flush();
+    repo
+        .loadGate('ContentKind.movie:A:null:false:true')
+        .complete(
+          _snapshot(
+            [_item('a1', categoryId: 'A')],
+            categoryId: 'A',
+            categories: categories,
+          ),
+        );
+    await _flush();
+
+    expect(controller.awaitingCategory, isFalse);
+    expect(controller.categoryId, 'A');
+    expect(controller.snapshot!.items.single.id, 'a1');
   });
 
   test(

@@ -1123,6 +1123,17 @@ that really do own playback receive the resume point up front instead — Androi
 open payload, Linux native mpv as `--start=` — and must not be seeked here. Pinned by
 `test/reconnect_policy_test.dart`.
 
+**Opening the VOD route must not wait forever on side reads.** Before pushing `PlayerScreen`,
+`_playMedia` starts the saved-position query and the two auto-advance keychain reads in parallel and
+caps them with `awaitPlayOpenSideData` (`lib/player/play_open_timeout.dart`, 1.5 s). The guide/catalog
+writers share the one SQLite connection (a guide ingest can hold its transaction for many seconds);
+an unbounded `readPlaybackPosition` left the list's 2 px resolving bar spinning and the player window
+never appearing. On timeout the route opens with defaults, and a late resume lookup continues as
+`PlaybackContext.pendingResume` — applied on the shared `_player` (embedded and Windows native HWND)
+once it lands; separate native engines already launched at `resumeMs = 0`. The stream-proxy lookup
+in `_configureNativePlayer` has the same 3 s guard so a stalled keychain read opens direct instead
+of holding `_open`.
+
 **The known duration rides along with the resume point.** A resumed title applies its saved position
 immediately, so the native scrubber had a position and no total — `2:00 / 0:00` until the incoming
 stream reported a length of its own, and a provider stream that never reports one left the whole
@@ -2557,6 +2568,20 @@ season/episode states are other `ContentKind`s) whenever it replaces the whole c
 next visit re-reads the category from the already-refreshed provider. `media_sync` is likewise
 written **only** by an unfiltered replace: it describes the whole kind, and a category load used to
 stamp it with its own page counts (a 2104-page catalogue reported `424/424` after one category).
+
+**Categories load before the catalogue on a cold tab.** A provider's category
+endpoint (`get_vod_categories` / `get_series_categories`, Stalker
+`get_categories`) is cheap, while the "All" view historically downloaded the
+whole catalogue before the picker was populated. `LibraryRepository.loadMedia`
+now accepts `categoriesOnly: true`: on a cache miss it fetches and stores just
+the category list (`replaceMediaCategories`, also persisted by category-scoped
+loads) and returns a snapshot with categories and no items.
+`MediaTabController.load` asks for that on a cold unfiltered tab, publishes
+`awaitingCategory` (the view shows "Choose a category to load movies/series"),
+and then `setCategory(id)` fetches only that category's items (Xtream's
+`get_vod_streams?category_id=…`). A cached catalogue still returns its items
+immediately; an explicit "All categories" choice (`_explicitAll`) or a source
+with no categories falls through to the normal full/item fetch.
 
 **The cached catalogue ages, and a VOD tab now acts on it.** `loadMedia` serves any existing
 `media_sync` row regardless of its age, and the screen's scheduled refresh (`_maybeAutoRefresh`) only
@@ -4383,7 +4408,11 @@ button that opens the list.
 
 **All four surfaces now carry the two mode toggles**, Android first: a shuffle (random zapping,
 `zap:random`) and a bolt (auto-switch, `zap:auto`), each **filled with the accent colour while its
-mode is on** (white glyph on the accent — the "pressed" look, not the dim open-panel tint). The
+mode is on** (white glyph on the accent — the "pressed" look, not the dim open-panel tint). On
+Android's Compose overlay focus is a white 2 dp ring on **every** button/chip (the focused chip lifts
+to neutral `PanelHi`), while an enabled random/auto-switch toggle is filled with `accentFill` and a
+white glyph regardless of focus — focus and on/off therefore stay independent and readable while the
+remote rests on the button. The
 shared Flutter overlay draws them from `onZapRandom`/`onZapAuto` and reads the state back from
 `ZapBannerState` (it used to only *report* the modes — a shuffle marker and the countdown chip — so
 on Windows SDR and on Linux neither could be turned on with a pointer); the Windows GDI overlay

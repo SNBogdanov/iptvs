@@ -27,11 +27,15 @@ object PlayerColors {
     val TextHi = Color(0xFFF2F4F8)
     val TextLo = Color(0xFF9AA3B2)
     val Accent = Color(0xFF7B6CF6) // brand / progress
+    val AccentFill = Color(0xFF6F5FEC) // active toggle fills (AppColors.accentFill)
     val Live = Color(0xFFFF4D6D) // "on air" signal
 
     // Overlay-only tints derived from the tokens above.
     val ButtonBg = Color(0x33FFFFFF) // translucent chip behind controls
-    val ButtonBgFocused = Accent
+    // A focused control is marked by a white ring; its chip lifts to PanelHi so
+    // the ring reads clearly while Accent/AccentFill stay reserved for state
+    // (on/off toggles, progress, pinned aspect label).
+    val ButtonBgFocused = PanelHi
     val ScrimTop = Color(0xCC000000)
     val ScrimBottom = Color(0xE6000000)
     val TrackInactive = Color(0x4DFFFFFF)

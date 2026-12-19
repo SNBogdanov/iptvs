@@ -37,7 +37,9 @@ import 'package:media_kit/media_kit.dart';
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/data/source_store.dart';
+import 'package:iptvs/screens/channel_list_chrome.dart';
 import 'package:iptvs/screens/channel_list_screen.dart';
+import 'package:iptvs/widgets/app_bar_action.dart';
 import 'package:iptvs/screens/live_tab_view.dart';
 import 'package:iptvs/sources/demo_source.dart';
 import 'package:iptvs/sources/source.dart';
@@ -116,6 +118,21 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 20));
       if (until.evaluate().isNotEmpty) break;
+    }
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+
+  Future<void> pumpUntilMediaCategories(WidgetTester tester) async {
+    for (var i = 0; i < 60; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 20));
+      final finder = find.byType(MediaCategoryDropdown);
+      if (finder.evaluate().isNotEmpty &&
+          tester.widget<MediaCategoryDropdown>(finder.first).categories.isNotEmpty) {
+        break;
+      }
     }
     await tester.pump(const Duration(milliseconds: 50));
   }
@@ -902,11 +919,53 @@ supportedLocales: AppLocalizations.supportedLocales,
       reason: 'live category pane should be gone on a media tab',
     );
 
+    // Categories load first; choosing a category downloads only that category.
+    await pumpUntilMediaCategories(tester);
+    await tester.tap(find.text('All categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playback test series').last);
+    await tester.pump();
     await pumpUntil(tester, find.text('Codec Test Series'));
     expect(find.text('Codec Test Series'), findsOneWidget);
 
     await unmount(tester);
   });
+
+  focusTestWidgets(
+    'Down from an AppBar action lands on the media body in Series',
+    (tester) async {
+      await pumpWideScreen(tester);
+      await tester.tap(find.text('Series'));
+      await tester.pump();
+      await pumpUntilMediaCategories(tester);
+      await tester.tap(find.text('All categories'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Playback test series').last);
+      await tester.pump();
+      await pumpUntil(tester, find.text('Codec Test Series'));
+
+      // Diagnostics carries the screen's AppBar focus node when Sources is not
+      // wired in this harness. Every action shares the same traversal-group
+      // wrapper, so Down from any of them takes the same path.
+      final action = tester
+          .widgetList<AppBarAction>(find.byType(AppBarAction))
+          .firstWhere((a) => a.focusNode != null);
+      action.focusNode!.requestFocus();
+      await tester.pump();
+      expect(focusLabel(), 'content.appbar.action');
+
+      await press(tester, LogicalKeyboardKey.arrowDown);
+      await settle(tester);
+      expect(focusLabel(), 'content.media.search');
+
+      // Up from the media search cell returns to the current tab.
+      await press(tester, LogicalKeyboardKey.arrowUp);
+      await settle(tester);
+      expect(focusLabel(), 'content.tab.series');
+
+      await unmount(tester);
+    },
+  );
 
   focusTestWidgets('media tab content survives switching tabs and back', (
     tester,
@@ -914,6 +973,11 @@ supportedLocales: AppLocalizations.supportedLocales,
     await pumpWideScreen(tester);
 
     await tester.tap(find.text('Series'));
+    await tester.pump();
+    await pumpUntilMediaCategories(tester);
+    await tester.tap(find.text('All categories'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Playback test series').last);
     await tester.pump();
     await pumpUntil(tester, find.text('Codec Test Series'));
     expect(find.text('Codec Test Series'), findsOneWidget);

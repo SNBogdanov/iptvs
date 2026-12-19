@@ -1870,6 +1870,12 @@ class AppLocalizationsEn extends AppLocalizations {
       'This source has no series — try Reload from the toolbar or check the source.';
 
   @override
+  String get mediaChooseCategoryMovies => 'Choose a category to load movies.';
+
+  @override
+  String get mediaChooseCategorySeries => 'Choose a category to load series.';
+
+  @override
   String get mediaLessThanMinLeft => 'Less than a min left';
 
   @override

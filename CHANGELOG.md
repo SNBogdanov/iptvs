@@ -11,6 +11,46 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+### Added
+
+- **Movies and Series load their category list first.** Switching to a VOD tab no longer downloads
+  the whole catalogue before the category picker is usable: a cold tab fetches and caches the
+  provider's categories, shows a "Choose a category to load movies/series" prompt, and downloads only
+  the category the viewer selects. A cached catalogue still opens immediately and an explicit "All
+  categories" choice keeps the old full-catalogue behaviour.
+
+### Fixed
+
+- **Android TV no longer hangs on a black screen when the app is reopened from a cached process.**
+  Android's `sqflite` keeps native database connections in a process-wide map, so the next
+  `FlutterActivity`/`FlutterEngine` in the same process reuses the old connection. When the
+  previous isolate was killed mid-transaction (page read, watch-outbox write, background
+  backfill), release builds left that connection inside `BEGIN`, and every statement of the new
+  isolate queued behind it forever — `main()` never reached `runApp`. `AppDatabase.open` now
+  opens with `rollbackActiveTransactionOnOpen: true`, rolling a stale transaction back before
+  the first query, so the launch spinner appears immediately and the library loads normally.
+
+- **Android TV player focus and toggle states are independent.** Every focused control (icon
+  buttons, text chips, volume chip) now carries the white 2 dp focus ring over a lifted neutral
+  chip; the horizontal volume slider/scrubber keeps its own focus marker. Random-zapping and
+  auto-switch (bolt) show the enabled state separately with the filled `accentFill` background and
+  a white glyph, so their on/off state stays readable whether or not the remote is resting on the
+  button.
+
+- **Windows VOD no longer hangs on the list's resolving bar when the first clip is opened.** The
+  player launch awaited the saved-position query and two keychain preferences without a bound, so a
+  background guide/catalog write holding the single SQLite connection (or a stalled keychain read)
+  kept the resolving line running and the player never opened until the app was restarted. Those
+  side reads now run in parallel and are capped at 1.5 s, the route opens immediately with defaults,
+  a late resume lookup is applied once it lands on the shared player, and the stream-proxy lookup
+  has its own 3 s cap.
+
+- **Android TV: Down from the top-row actions (Help/Refresh/Sources) now enters Movies/Series.**
+  The AppBar's Down handler focused the live tab's search cell unconditionally; in VOD/Series that
+  node is not mounted, so Down was swallowed until focus was moved to the profile avatar. Movies
+  and Series now give their toolbar search cell a real focus node: Down from the AppBar lands on
+  it, and Up climbs back to the current tab (or the AppBar when the tab row is hidden).
+
 ## [1.0.11] - 2026-12-15
 
 ### Added

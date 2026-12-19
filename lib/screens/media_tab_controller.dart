@@ -118,6 +118,18 @@ class MediaTabController extends ChangeNotifier {
   bool searching = false;
   bool enriching = false;
 
+  /// True after a categories-first cold load: the picker has the provider's
+  /// category list but no item catalogue for any category has been fetched
+  /// yet. The view shows a "choose a category" prompt instead of claiming the
+  /// source has no movies/series.
+  bool awaitingCategory = false;
+
+  /// Whether the current `null` category was chosen explicitly ("All
+  /// categories"). An explicit All loads the whole catalogue even on a cold
+  /// cache; the initial default (null with no remembered choice) only fetches
+  /// the category list and waits for the viewer to pick one.
+  bool _explicitAll = false;
+
   /// One silent stale-cache refresh per controller (i.e. per tab per screen):
   /// a failed or superseded refresh must not retry in a loop.
   bool _cacheRefreshAttempted = false;
@@ -446,7 +458,11 @@ class MediaTabController extends ChangeNotifier {
     await loadContinueWatching();
   }
 
-  Future<void> load({bool forceRefresh = false, bool silent = false}) async {
+  Future<void> load({
+    bool forceRefresh = false,
+    bool silent = false,
+    bool allowCategoriesOnly = true,
+  }) async {
     final gen = ++_loadGeneration;
     // A newer load supersedes any still-running one — cancel its token so it
     // stops writing to the cache once this one has started.
@@ -454,6 +470,15 @@ class MediaTabController extends ChangeNotifier {
     final token = LoadToken();
     _loadToken = token;
     final categoryToLoad = _loadCategory;
+    // Categories-first cold load: fetch the provider's category list and let
+    // the viewer pick a category instead of downloading the whole catalogue
+    // first. Cache hits still return their items immediately, and sources with
+    // no categories fall through to the normal item fetch.
+    final categoriesOnlyRequest =
+        allowCategoriesOnly &&
+        categoryId == null &&
+        !_explicitAll &&
+        (snapshot == null || snapshot!.items.isEmpty);
     if (!silent) {
       _set(() {
         _cancelEnrich();
@@ -461,6 +486,7 @@ class MediaTabController extends ChangeNotifier {
         loadingMore = false;
         searching = false;
         error = null;
+        awaitingCategory = false;
         shownCountFloor = 0;
       });
     }
@@ -473,6 +499,7 @@ class MediaTabController extends ChangeNotifier {
           categoryId: categoryToLoad,
           forceRefresh: forceRefresh,
           loadAll: sort != MediaSort.providerOrder,
+          categoriesOnly: categoriesOnlyRequest,
           order: _orderForSort,
         ),
         onRetry: (error, nextAttempt) {
@@ -484,14 +511,20 @@ class MediaTabController extends ChangeNotifier {
         },
       );
       if (_disposed || gen != _loadGeneration) return;
+      final needsCategory =
+          categoriesOnlyRequest &&
+          snap.items.isEmpty &&
+          snap.categories.isNotEmpty;
       DiagnosticsLog.instance.add(
         'library',
-        'loaded ${kind.name} source=${repo.source.name} items=${snap.items.length} category=${categoryToLoad ?? '<all>'} force=$forceRefresh cache=${snap.fromCache} pages=${snap.loadedPages}/${snap.totalPages}',
+        'loaded ${kind.name} source=${repo.source.name} items=${snap.items.length} categories=${snap.categories.length} category=${categoryToLoad ?? '<all>'} force=$forceRefresh cache=${snap.fromCache} pages=${snap.loadedPages}/${snap.totalPages} awaitingCategory=$needsCategory',
       );
       _set(() {
         snapshot = snap;
         loading = false;
+        awaitingCategory = needsCategory;
       });
+      if (needsCategory) return;
       _maybeAutoRefreshCache(snap, forceRefresh: forceRefresh);
       if (repo.autoEnrichMetadata) {
         unawaited(_enrich(snap.items, maxItems: _autoEnrichLimit));
@@ -510,6 +543,7 @@ class MediaTabController extends ChangeNotifier {
       _set(() {
         error = message;
         loading = false;
+        awaitingCategory = false;
       });
     }
   }
@@ -656,7 +690,12 @@ class MediaTabController extends ChangeNotifier {
   }
 
   /// Switch category: reset any search and reload from the provider.
-  Future<void> setCategory(String? value) async {
+  ///
+  /// [explicitAll] distinguishes the user picking "All categories" in the
+  /// picker (which must download the full catalogue) from an internal reset
+  /// back to the default state (which only refreshes the category list).
+  Future<void> setCategory(String? value, {bool explicitAll = true}) async {
+    _explicitAll = explicitAll && value == null;
     _set(() {
       categoryId = value;
       _pendingSearch = null;
@@ -708,7 +747,7 @@ class MediaTabController extends ChangeNotifier {
     // this is a cached window, not a fetch, so the cost is one query; the
     // provider's own order still comes back through the same path when the tab
     // is in `providerOrder`.
-    if (snapshot != null) unawaited(load());
+    if (snapshot != null && !awaitingCategory) unawaited(load());
   }
 
   /// Explicit "refresh displayed metadata" action over the given visible items.

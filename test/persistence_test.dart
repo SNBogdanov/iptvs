@@ -115,6 +115,27 @@ void main() {
       await second.close();
     });
 
+    test('opens with a stale transaction rollback enabled', () async {
+      // Android sqflite reuses the process-wide native connection when a
+      // new FlutterEngine opens the database after the previous Activity was
+      // destroyed. If the old isolate died mid-transaction, release builds
+      // (where sqflite's default is false) would keep every statement of the
+      // new isolate queued behind the stale BEGIN and never reach runApp.
+      // Keep the explicit true pinning that release behavior.
+      OpenDatabaseOptions? captured;
+      final factory = _RecordingDatabaseFactory((path, options) {
+        captured = options;
+        return databaseFactoryFfi.openDatabase(path, options: options);
+      });
+      final db = await AppDatabase.openAt(dbPath(), factory: factory);
+      expect(captured, isNotNull);
+      // The getter only exists on sqflite_common's concrete options class.
+      final rollback =
+          (captured as dynamic).rollbackActiveTransactionOnOpen as bool;
+      expect(rollback, isTrue);
+      await db.close();
+    });
+
     test('fresh create has a usable external_metadata table', () async {
       // Regression: onCreate must build external_metadata, not just the
       // v3->7 upgrade branch — a fresh install was landing at the current
@@ -3203,4 +3224,22 @@ class _FakeSource implements Source {
 
   @override
   Future<void> dispose() async {}
+}
+
+/// Wraps the FFI factory just enough to capture the options `AppDatabase`
+/// passes when it opens the database.
+class _RecordingDatabaseFactory implements DatabaseFactory {
+  _RecordingDatabaseFactory(this._open);
+
+  final Future<Database> Function(String path, OpenDatabaseOptions? options)
+  _open;
+
+  @override
+  Future<Database> openDatabase(String path, {OpenDatabaseOptions? options}) =>
+      _open(path, options);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => throw UnsupportedError(
+    'unexpected DatabaseFactory call: ${invocation.memberName}',
+  );
 }

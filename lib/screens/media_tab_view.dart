@@ -214,6 +214,11 @@ class MediaTabView extends StatelessWidget {
   final bool loadingMore;
   final String? error;
 
+  /// True when only the provider's category list has been fetched and the
+  /// viewer has not chosen a category yet: show the "choose a category"
+  /// prompt instead of the source-has-no-movies/series empty state.
+  final bool awaitingCategory;
+
   /// True when a live search query (>= 2 chars) is active — hides "load more"
   /// since search returns a flat, non-paged result set.
   final bool showingSearch;
@@ -298,6 +303,7 @@ class MediaTabView extends StatelessWidget {
     required this.loading,
     required this.loadingMore,
     required this.error,
+    this.awaitingCategory = false,
     required this.showingSearch,
     this.categoryFilterActive = false,
     this.hideWatched = false,
@@ -798,6 +804,20 @@ class MediaTabView extends StatelessWidget {
             ? l10n.mediaLoadMoviesFailed('$error')
             : l10n.mediaLoadSeriesFailed('$error'),
         onRetry: onRetry,
+      );
+    }
+    if (awaitingCategory) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Text(
+            movies
+                ? l10n.mediaChooseCategoryMovies
+                : l10n.mediaChooseCategorySeries,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: AppColors.textLo),
+          ),
+        ),
       );
     }
     final filtered = showingSearch || categoryFilterActive;

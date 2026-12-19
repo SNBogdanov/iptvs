@@ -145,11 +145,18 @@ class AppDatabase {
   /// factory. Lets tests exercise schema creation, migrations, and the
   /// read/write methods without depending on `path_provider`.
   @visibleForTesting
-  static Future<AppDatabase> openAt(String path) async {
+  static Future<AppDatabase> openAt(
+    String path, {
+    DatabaseFactory? factory,
+  }) async {
     sqfliteFfiInit();
     final vault = SecretLocatorVault();
     await vault.ensureKey();
-    final app = await _openWithFactory(path, databaseFactoryFfi, vault);
+    final app = await _openWithFactory(
+      path,
+      factory ?? databaseFactoryFfi,
+      vault,
+    );
     if (vault.generatedNewKey) await app._migrateLegacyCacheSecrets();
     return app;
   }
@@ -163,6 +170,18 @@ class AppDatabase {
       path,
       options: OpenDatabaseOptions(
         version: schemaVersion,
+        // On Android `sqflite` keeps its native databases in a process-wide
+        // static map, so when the Activity/FlutterEngine is recreated in a
+        // cached process (user leaves the app and reopens it) `openDatabase`
+        // returns the *same* native connection with `recoveredInTransaction`.
+        // If the old Dart isolate was killed in the middle of a transaction
+        // (a page read, a watch-outbox write, a background backfill), that
+        // connection stays inside `BEGIN` forever and the plugin queues every
+        // statement of the new isolate behind it. `main()` then never reaches
+        // `runApp`, leaving a black, ANR-prone window until the process is
+        // killed. `sqflite` rolls the stale transaction back on open only in
+        // debug mode by default; enable it in release too.
+        rollbackActiveTransactionOnOpen: true,
         onConfigure: _configure,
         onCreate: (db, _) async {
           await db.execute('''
@@ -2683,6 +2702,35 @@ class AppDatabase {
     return double.tryParse(value.toString());
   }
 
+  /// Stores just the category list for a media kind without touching its
+  /// items or sync state. Used by the categories-first Movies/Series load: the
+  /// provider's category endpoint is cheap, so the picker can be populated
+  /// before any category's catalogue is downloaded. Keeping the list in the
+  /// cache also means the next cold start has the picker immediately.
+  Future<void> replaceMediaCategories(
+    String sourceId,
+    ContentKind kind,
+    List<MediaCategory> categories,
+  ) async {
+    await _db.transaction((txn) async {
+      await txn.delete(
+        'media_categories',
+        where: 'source_id = ? AND kind = ?',
+        whereArgs: [sourceId, kind.name],
+      );
+      final batch = txn.batch();
+      for (final c in categories) {
+        batch.insert('media_categories', {
+          'source_id': sourceId,
+          'kind': kind.name,
+          'id': c.id,
+          'title': c.title,
+        }, conflictAlgorithm: ConflictAlgorithm.replace);
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
   /// [onlyIfAbsent] behaves exactly as it does on [replaceLibrary]: seed an
   /// empty cache, never overwrite a populated one, decided inside the
   /// transaction. The predicate mirrors [mediaSyncState] + a non-empty
@@ -2763,7 +2811,11 @@ class AppDatabase {
       }
 
       final batch = txn.batch();
-      if (categoryId == null) {
+      // A category-scoped load also carries the provider's complete category
+      // list; persist it too, otherwise a browser that only ever opened one
+      // category would come back to an empty picker on the next cold start.
+      if (categoryId == null ||
+          (parentId == null && categories.isNotEmpty)) {
         for (final c in categories) {
           batch.insert('media_categories', {
             'source_id': sourceId,

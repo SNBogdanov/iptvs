@@ -542,6 +542,12 @@ class LibraryRepository {
     bool forceRefresh = false,
     bool loadAll = false,
 
+    /// Stop after fetching the provider's category list when there is no
+    /// cached catalogue yet. The Movies/Series tabs use this so the category
+    /// picker appears before any (potentially huge) item download; choosing a
+    /// category then loads only that category.
+    bool categoriesOnly = false,
+
     /// Serve this read in SQL order and only the first window of it. The
     /// controller passes one for every sort it can page (MediaOrder), and
     /// null for the provider-paged mode, where paging belongs to the source.
@@ -633,6 +639,28 @@ class LibraryRepository {
           'category=${categoryId ?? '<all>'} order=${order?.name ?? '-'} '
           'force=$forceRefresh',
     );
+    if (categoriesOnly &&
+        parent == null &&
+        categoryId == null &&
+        categories.isNotEmpty) {
+      if (!(token?.isCancelled ?? false)) {
+        await db.replaceMediaCategories(source.id, kind, categories);
+      }
+      DiagnosticsLog.instance.addAndPrint(
+        'library',
+        'media categories loaded kind=${kind.name} '
+            'categories=${categories.length} items=deferred',
+      );
+      return MediaLibrarySnapshot(
+        kind: kind,
+        categoryId: categoryId,
+        parentId: parentId,
+        categories: categories,
+        items: const [],
+        fromCache: false,
+        syncedAt: null,
+      );
+    }
     final fetched = await _fetchMediaItems(
       kind,
       categories,

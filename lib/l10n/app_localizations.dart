@@ -3255,6 +3255,18 @@ abstract class AppLocalizations {
   /// **'This source has no series — try Reload from the toolbar or check the source.'**
   String get mediaSourceNoSeries;
 
+  /// Movies empty state while only the category list is loaded and no category has been chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category to load movies.'**
+  String get mediaChooseCategoryMovies;
+
+  /// Series empty state while only the category list is loaded and no category has been chosen yet.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a category to load series.'**
+  String get mediaChooseCategorySeries;
+
   /// Continue-watching remaining time: under a minute.
   ///
   /// In en, this message translates to:
