@@ -28,6 +28,16 @@ each release's notes also appear on GitHub Releases. New work lands under
   cached guide is now requested before the load starts, so it appears with the channel list and
   is replaced when the new guide lands.
 
+- **VOD tabs no longer freeze the TV into an ANR while saving a catalogue, and categories stay
+  usable during a guide refresh.** Saving a whole VOD catalogue (tens of thousands of rows) used
+  to be sent as one sqflite batch — one giant platform-channel message encoded on the UI thread
+  and decoded on Android's main thread, which froze input for over five seconds and got the
+  process killed — and the background EPG replace held the single database connection for the
+  whole ingest, so opening Movies/Series during a guide refresh waited on it too. Bulk media,
+  channel and outbox writes now flush in bounded 500-row batches, and guide refreshes stage rows
+  under a fresh generation in short transactions before flipping the active generation atomically
+  (schema v20), so reads keep serving the previous guide and never queue behind a long write.
+
 - **Android TV no longer hangs on a black screen when the app is reopened from a cached process.**
   Android's `sqflite` keeps native database connections in a process-wide map, so the next
   `FlutterActivity`/`FlutterEngine` in the same process reuses the old connection. When the

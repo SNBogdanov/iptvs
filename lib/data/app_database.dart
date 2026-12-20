@@ -108,7 +108,18 @@ class AppDatabase {
   /// branch in between over a schema that may already have the change, so each
   /// branch must be idempotent (`CREATE TABLE/INDEX IF NOT EXISTS`, the
   /// `_isDuplicateColumn` guard).
-  static const schemaVersion = 19;
+  static const schemaVersion = 20;
+
+  /// Largest number of write operations sent in one sqflite batch message.
+  ///
+  /// One batch is one platform-channel call: Dart encodes every operation into
+  /// a UTF-8 buffer on the UI thread and Android decodes it on the main thread
+  /// before the SQLite worker sees it. A full VOD catalogue (~30k items, 17
+  /// columns each) sent as one batch froze the TV box for the whole encode and
+  /// tripped the input-dispatch ANR, so every bulk write flushes in bounded
+  /// pieces. Inside a transaction the flushes still belong to that transaction;
+  /// outside one each is its own atomic batch.
+  static const int _writeBatchChunk = 500;
 
   /// Largest the write-ahead log is allowed to stay after a checkpoint.
   ///
@@ -214,6 +225,7 @@ class AppDatabase {
           )
         ''');
           await _createProgrammes(db);
+          await _createEpgActive(db);
           await _createMediaTables(db);
           await _createFavorites(db);
           await _createPlaybackPositions(db);
@@ -452,6 +464,31 @@ class AppDatabase {
             // this one branch covers every upgrade path.
             await _createIgnoredMedia(db);
           }
+          if (oldV < 20) {
+            // Staged guide replacement: rows carry a generation and reads see
+            // only the active one (see `replaceEpg`/`replaceEpgStream`).
+            // Existing rows default to generation 0, and a missing `epg_active`
+            // row reads as generation 0, so a migrated cache stays visible
+            // unchanged until its next refresh lands.
+            if (await _hasTable(db, 'programmes')) {
+              try {
+                await db.execute(
+                  'ALTER TABLE programmes ADD COLUMN generation INTEGER NOT NULL DEFAULT 0',
+                );
+              } on DatabaseException catch (e) {
+                if (!_isDuplicateColumn(e)) rethrow;
+              }
+              // The old index has no `generation`, so a query filtered by it
+              // would fall back to another index and lose the sorted/covering
+              // plan; drop and rebuild with the new leading columns.
+              await db.execute('DROP INDEX IF EXISTS idx_prog_now');
+              await db.execute(
+                'CREATE INDEX idx_prog_now '
+                'ON programmes(source_id, generation, start, stop, channel_id)',
+              );
+            }
+            await _createEpgActive(db);
+          }
         },
       ),
     );
@@ -548,6 +585,7 @@ class AppDatabase {
         'categories',
         'channels',
         'programmes',
+        'epg_active',
         'media_categories',
         'media_items',
         'media_sync',
@@ -568,7 +606,8 @@ class AppDatabase {
         start       INTEGER NOT NULL,
         stop        INTEGER NOT NULL,
         title       TEXT NOT NULL,
-        description TEXT
+        description TEXT,
+        generation  INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute(
@@ -577,11 +616,29 @@ class AppDatabase {
     await db.execute(
       'CREATE INDEX idx_prog_source_start ON programmes(source_id, start)',
     );
-    // Covering index for the `nowNext` "now" query — see `_nowQuery`.
+    // Covering index for the `nowNext` "now" query — see `_nowQuery`. The
+    // generation sits before `start` so the active guide's slice streams without
+    // touching another generation's rows (and prune/cleanup filter the same way).
     await db.execute(
       'CREATE INDEX idx_prog_now '
-      'ON programmes(source_id, start, stop, channel_id)',
+      'ON programmes(source_id, generation, start, stop, channel_id)',
     );
+  }
+
+  /// Which staged guide generation a source's reads see.
+  ///
+  /// A refresh writes its rows under a fresh generation in separate short
+  /// transactions — reads keep serving the previous generation throughout —
+  /// and then flips this one row, so the swap is atomic and never holds the
+  /// single sqflite connection for the whole ingest. No row (a migrated cache,
+  /// or a source seeded without a library) means generation 0.
+  static Future<void> _createEpgActive(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS epg_active (
+        source_id  TEXT PRIMARY KEY,
+        generation INTEGER NOT NULL
+      )
+    ''');
   }
 
   static Future<void> _createMediaTables(Database db) async {
@@ -1026,6 +1083,7 @@ class AppDatabase {
         'categories',
         'channels',
         'programmes',
+        'epg_active',
         'media_sync',
         'media_categories',
         'media_items',
@@ -1835,7 +1893,8 @@ class AppDatabase {
   }) async {
     if (delivered.isEmpty) return;
     final profile = _favoriteProfileOrBound(profileId);
-    final batch = _db.batch();
+    var batch = _db.batch();
+    var pending = 0;
     for (final entry in delivered) {
       batch.delete(
         'favorites_outbox',
@@ -1850,8 +1909,13 @@ class AppDatabase {
           entry.add ? 'add' : 'remove',
         ],
       );
+      if (++pending >= _writeBatchChunk) {
+        await batch.commit(noResult: true);
+        batch = _db.batch();
+        pending = 0;
+      }
     }
-    await batch.commit(noResult: true);
+    if (pending > 0) await batch.commit(noResult: true);
   }
 
   // ── watch state outbox (pending cloud delta) ──────────────────────────────
@@ -1940,7 +2004,8 @@ class AppDatabase {
   /// row with a newer stamp, and must survive to be sent next time.
   Future<void> clearWatchOutbox(List<WatchState> delivered) async {
     if (delivered.isEmpty) return;
-    final batch = _db.batch();
+    var batch = _db.batch();
+    var pending = 0;
     for (final entry in delivered) {
       final stamp = entry.updatedAtMs;
       if (stamp == null) continue;
@@ -1949,8 +2014,13 @@ class AppDatabase {
         where: 'source_id = ? AND kind = ? AND item_id = ? AND updated_at = ?',
         whereArgs: [entry.sourceId, entry.kind.name, entry.itemId, stamp],
       );
+      if (++pending >= _writeBatchChunk) {
+        await batch.commit(noResult: true);
+        batch = _db.batch();
+        pending = 0;
+      }
     }
-    await batch.commit(noResult: true);
+    if (pending > 0) await batch.commit(noResult: true);
   }
 
   /// The merged local view of watch state for [sourceIds]: a resume point where
@@ -2123,7 +2193,8 @@ class AppDatabase {
     if (ids.isEmpty) return;
     final createdAt = DateTime.now().millisecondsSinceEpoch;
     await _db.transaction((txn) async {
-      final batch = txn.batch();
+      var batch = txn.batch();
+      var pending = 0;
       for (final itemId in ids) {
         batch.insert('favorites', {
           'profile_id': profile,
@@ -2132,8 +2203,13 @@ class AppDatabase {
           'item_id': itemId,
           'created_at': createdAt,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
-      await batch.commit(noResult: true);
+      if (pending > 0) await batch.commit(noResult: true);
     });
   }
 
@@ -2204,6 +2280,7 @@ class AppDatabase {
     'media_sync',
     'playback_positions',
     'programmes',
+    'epg_active',
     'watch_outbox',
     'watched_media',
     'ignored_media',
@@ -2718,7 +2795,8 @@ class AppDatabase {
         where: 'source_id = ? AND kind = ?',
         whereArgs: [sourceId, kind.name],
       );
-      final batch = txn.batch();
+      var batch = txn.batch();
+      var pending = 0;
       for (final c in categories) {
         batch.insert('media_categories', {
           'source_id': sourceId,
@@ -2726,8 +2804,13 @@ class AppDatabase {
           'id': c.id,
           'title': c.title,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
-      await batch.commit(noResult: true);
+      if (pending > 0) await batch.commit(noResult: true);
     });
   }
 
@@ -2810,7 +2893,8 @@ class AppDatabase {
         );
       }
 
-      final batch = txn.batch();
+      var batch = txn.batch();
+      var pending = 0;
       // A category-scoped load also carries the provider's complete category
       // list; persist it too, otherwise a browser that only ever opened one
       // category would come back to an empty picker on the next cold start.
@@ -2823,6 +2907,11 @@ class AppDatabase {
             'id': c.id,
             'title': c.title,
           }, conflictAlgorithm: ConflictAlgorithm.replace);
+          if (++pending >= _writeBatchChunk) {
+            await batch.commit(noResult: true);
+            batch = txn.batch();
+            pending = 0;
+          }
         }
       }
       for (var i = 0; i < items.length; i++) {
@@ -2839,6 +2928,11 @@ class AppDatabase {
           ),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
       // `media_sync` answers for the **whole kind** ("how much of the catalogue
       // do we hold"), so only an unfiltered write stamps it. A category load
@@ -2853,6 +2947,11 @@ class AppDatabase {
           'loaded_pages': loadedPages,
           'total_pages': totalPages < loadedPages ? loadedPages : totalPages,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
       batch.insert('media_page_state', {
         'source_id': sourceId,
@@ -2863,7 +2962,8 @@ class AppDatabase {
         'loaded_pages': loadedPages,
         'total_pages': totalPages < loadedPages ? loadedPages : totalPages,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await batch.commit(noResult: true);
+      pending++;
+      if (pending > 0) await batch.commit(noResult: true);
     });
     return wrote;
   }
@@ -2937,7 +3037,8 @@ class AppDatabase {
         parentId,
       );
 
-      final batch = txn.batch();
+      var batch = txn.batch();
+      var pending = 0;
       for (var i = 0; i < items.length; i++) {
         final item = items[i];
         batch.insert(
@@ -2952,6 +3053,11 @@ class AppDatabase {
           ),
           conflictAlgorithm: ConflictAlgorithm.replace,
         );
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
       // `media_sync` answers for the **whole kind** ("how much of the catalogue
       // do we hold"), so only an unfiltered write stamps it. A category load
@@ -2966,6 +3072,11 @@ class AppDatabase {
           'loaded_pages': loadedPages,
           'total_pages': totalPages < loadedPages ? loadedPages : totalPages,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
       batch.insert('media_page_state', {
         'source_id': sourceId,
@@ -2976,7 +3087,8 @@ class AppDatabase {
         'loaded_pages': loadedPages,
         'total_pages': totalPages < loadedPages ? loadedPages : totalPages,
       }, conflictAlgorithm: ConflictAlgorithm.replace);
-      await batch.commit(noResult: true);
+      pending++;
+      if (pending > 0) await batch.commit(noResult: true);
     });
   }
 
@@ -3045,7 +3157,8 @@ class AppDatabase {
     List<MediaItem> items,
   ) async {
     if (items.isEmpty) return;
-    final batch = _db.batch();
+    var batch = _db.batch();
+    var pending = 0;
     for (final item in items) {
       final extra = await protectSecretLocators(item.extra, _vault);
       batch.update(
@@ -3064,8 +3177,13 @@ class AppDatabase {
         where: 'source_id = ? AND kind = ? AND id = ?',
         whereArgs: [sourceId, item.kind.name, item.id],
       );
+      if (++pending >= _writeBatchChunk) {
+        await batch.commit(noResult: true);
+        batch = _db.batch();
+        pending = 0;
+      }
     }
-    await batch.commit(noResult: true);
+    if (pending > 0) await batch.commit(noResult: true);
   }
 
   Future<void> clearExternalMetadata({String? sourceId}) async {
@@ -3087,7 +3205,8 @@ class AppDatabase {
       whereArgs: sourceId == null ? null : [sourceId],
     );
     if (rows.isEmpty) return;
-    final batch = _db.batch();
+    var batch = _db.batch();
+    var pending = 0;
     for (final row in rows) {
       // `raw` stays SEALED: none of the display fields below live in the
       // locator set, and re-running `protectSecretLocators` over a sealed map
@@ -3133,8 +3252,13 @@ class AppDatabase {
         where: 'source_id = ? AND kind = ? AND id = ?',
         whereArgs: [row['source_id'], row['kind'], row['id']],
       );
+      if (++pending >= _writeBatchChunk) {
+        await batch.commit(noResult: true);
+        batch = _db.batch();
+        pending = 0;
+      }
     }
-    await batch.commit(noResult: true);
+    if (pending > 0) await batch.commit(noResult: true);
   }
 
   String? _firstString(Map<dynamic, dynamic> map, List<String> keys) {
@@ -3285,13 +3409,19 @@ class AppDatabase {
         whereArgs: [sourceId],
       );
 
-      final batch = txn.batch();
+      var batch = txn.batch();
+      var pending = 0;
       for (final c in categories) {
         batch.insert('categories', {
           'source_id': sourceId,
           'id': c.id,
           'title': c.title,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
       for (final ch in channels) {
         final extra = await protectSecretLocators(ch.extra, _vault);
@@ -3305,8 +3435,13 @@ class AppDatabase {
           'extra': extra.isEmpty ? null : jsonEncode(extra),
           'archive_days': ch.archiveDays,
         }, conflictAlgorithm: ConflictAlgorithm.replace);
+        if (++pending >= _writeBatchChunk) {
+          await batch.commit(noResult: true);
+          batch = txn.batch();
+          pending = 0;
+        }
       }
-      await batch.commit(noResult: true);
+      if (pending > 0) await batch.commit(noResult: true);
       // Upsert the sources row WITHOUT touching epg_synced_at (or any future
       // column this method doesn't own). INSERT OR REPLACE deletes the row
       // first, which nulled EPG freshness on every channel refresh. Explicit
@@ -3353,11 +3488,20 @@ class AppDatabase {
 
   // ── EPG ───────────────────────────────────────────────────────────────────
 
-  /// Rows are flushed in bounded batches so a very large guide doesn't build
-  /// one giant in-memory batch, but the flushes stay inside the surrounding
-  /// transaction — `batch.commit` here does not COMMIT, it just executes the
-  /// pending statements against the open transaction.
-  static const _epgInsertChunk = 1000;
+  /// Rows written per committed staging transaction.
+  ///
+  /// Short enough that a reader queued behind one stays well inside sqflite's
+  /// warning window and the UI never loses more than a frame or two; the 3 ms
+  /// pause between chunks lets a waiting reader take its turn.
+  static const int _epgStageChunk = 500;
+
+  /// Rows per multi-row `INSERT` statement inside a staging transaction.
+  /// 7 columns × 100 rows = 700 bound variables, under SQLite's old 999 limit.
+  static const int _epgRowsPerStatement = 100;
+
+  /// Tail of background cleanup deletes; chained so two deletes cannot race
+  /// each other, awaited before the next refresh and on [close].
+  Future<void> _epgCleanup = Future<void>.value();
 
   /// How far **back** a cached programme is kept.
   ///
@@ -3398,15 +3542,22 @@ class AppDatabase {
     for (final row in rows) {
       final id = row['id'] as String?;
       if (id == null) continue;
+      // Only the active generation: a refresh staging its replacement in
+      // another generation must not have rows pruned out from under it.
+      final generation = await _activeEpgGeneration(id);
       removed += await _deleteInChunks(
         'programmes',
-        'source_id = ? AND start < ?',
-        [id, at.subtract(kEpgKeepPast).millisecondsSinceEpoch],
+        'source_id = ? AND generation = ? AND start < ?',
+        [
+          id,
+          generation,
+          at.subtract(kEpgKeepPast).millisecondsSinceEpoch,
+        ],
       );
       removed += await _deleteInChunks(
         'programmes',
-        'source_id = ? AND start > ?',
-        [id, at.add(kEpgKeepFuture).millisecondsSinceEpoch],
+        'source_id = ? AND generation = ? AND start > ?',
+        [id, generation, at.add(kEpgKeepFuture).millisecondsSinceEpoch],
       );
     }
     return removed;
@@ -3445,41 +3596,74 @@ class AppDatabase {
     }
   }
 
-  /// Replaces every cached programme for [sourceId] with [programmes] and
-  /// advances `epg_synced_at`, all in one transaction — including the
-  /// success-empty case (a source legitimately reporting no programmes),
-  /// which must still clear stale rows and record that the refresh ran. A
-  /// thrown [programmes] iterator or any other failure mid-transaction rolls
-  /// back the delete along with any partial insert, leaving the previous EPG
-  /// and timestamp untouched.
-  Future<void> replaceEpg(
+  /// Active staged-guide generation for [sourceId]; 0 when none was ever
+  /// activated (a migrated cache or a source seeded without a library).
+  Future<int> _activeEpgGeneration(String sourceId) async {
+    final rows = await _db.query(
+      'epg_active',
+      columns: ['generation'],
+      where: 'source_id = ?',
+      whereArgs: [sourceId],
+      limit: 1,
+    );
+    if (rows.isEmpty) return 0;
+    return (rows.first['generation'] as int?) ?? 0;
+  }
+
+  /// Writes one bounded chunk of [rows] under [generation] in its own short
+  /// transaction. Multi-row INSERTs keep the platform-channel payload small
+  /// and let SQLite insert each chunk with a handful of statements instead of
+  /// one operation per row.
+  Future<void> _writeEpgRows(
     String sourceId,
-    Iterable<Programme> programmes,
+    int generation,
+    List<Programme> rows,
   ) async {
     await _db.transaction((txn) async {
-      await txn.delete(
-        'programmes',
-        where: 'source_id = ?',
-        whereArgs: [sourceId],
-      );
-      var batch = txn.batch();
-      var n = 0;
-      for (final p in programmes) {
-        batch.insert('programmes', {
-          'source_id': sourceId,
-          'channel_id': p.channelId,
-          'start': p.start.millisecondsSinceEpoch,
-          'stop': p.stop.millisecondsSinceEpoch,
-          'title': p.title,
-          'description': p.description,
-        });
-        if (++n >= _epgInsertChunk) {
-          await batch.commit(noResult: true);
-          batch = txn.batch();
-          n = 0;
+      final batch = txn.batch();
+      for (
+        var offset = 0;
+        offset < rows.length;
+        offset += _epgRowsPerStatement
+      ) {
+        final next = offset + _epgRowsPerStatement;
+        final end = next < rows.length ? next : rows.length;
+        final placeholders = List.filled(
+          end - offset,
+          '(?, ?, ?, ?, ?, ?, ?)',
+        ).join(', ');
+        final args = <Object?>[];
+        for (var i = offset; i < end; i++) {
+          final p = rows[i];
+          args
+            ..add(sourceId)
+            ..add(p.channelId)
+            ..add(p.start.millisecondsSinceEpoch)
+            ..add(p.stop.millisecondsSinceEpoch)
+            ..add(p.title)
+            ..add(p.description)
+            ..add(generation);
         }
+        batch.rawInsert(
+          'INSERT INTO programmes '
+          '(source_id, channel_id, start, stop, title, description, generation) '
+          'VALUES $placeholders',
+          args,
+        );
       }
-      if (n > 0) await batch.commit(noResult: true);
+      await batch.commit(noResult: true);
+    });
+  }
+
+  /// Atomically makes [generation] the one all reads see, and advances
+  /// `epg_synced_at` in the same tiny transaction. The old generation stays in
+  /// the table until its background cleanup catches up.
+  Future<void> _activateEpgGeneration(String sourceId, int generation) async {
+    await _db.transaction((txn) async {
+      await txn.insert('epg_active', {
+        'source_id': sourceId,
+        'generation': generation,
+      }, conflictAlgorithm: ConflictAlgorithm.replace);
       await txn.update(
         'sources',
         {'epg_synced_at': DateTime.now().millisecondsSinceEpoch},
@@ -3489,73 +3673,152 @@ class AppDatabase {
     });
   }
 
+  /// Discards rows a failed/cancelled staging pass wrote; the active
+  /// generation and its rows are untouched.
+  Future<void> _discardEpgGeneration(String sourceId, int generation) async {
+    try {
+      await _deleteInChunks(
+        'programmes',
+        'source_id = ? AND generation = ?',
+        [sourceId, generation],
+      );
+    } catch (_) {
+      // The rows are invisible either way; the next replace sweeps any
+      // non-active generation at its start.
+    }
+  }
+
+  /// Queues deletion of generations older than [generation] after [sourceId]
+  /// is served from the new one. Runs behind [_epgCleanup] so two sweeps do
+  /// not race; never delays the refresh's own completion or notification.
+  void _scheduleEpgCleanup(String sourceId, int generation) {
+    _epgCleanup = _epgCleanup.then((_) async {
+      try {
+        await _deleteInChunks(
+          'programmes',
+          'source_id = ? AND generation < ?',
+          [sourceId, generation],
+        );
+      } catch (error) {
+        DiagnosticsLog.instance.add(
+          'db',
+          'EPG old generation cleanup failed: ${error.runtimeType}',
+        );
+      }
+    });
+  }
+
+  /// Starts a replacement: waits for the previous cleanup, then sweeps any
+  /// non-active generation (legacy leftovers, a pass killed mid-write) while
+  /// leaving the active guide untouched. Returns the fresh generation to stage.
+  Future<int> _beginEpgReplace(String sourceId) async {
+    await _epgCleanup;
+    final active = await _activeEpgGeneration(sourceId);
+    await _deleteInChunks(
+      'programmes',
+      'source_id = ? AND generation <> ?',
+      [sourceId, active],
+    );
+    return active + 1;
+  }
+
+  /// Replaces every cached programme for [sourceId] with [programmes] and
+  /// advances `epg_synced_at`. The replacement is staged under a fresh
+  /// generation in bounded transactions — reads keep seeing the previous guide
+  /// throughout — and swapped atomically, including the success-empty case (a
+  /// source legitimately reporting no programmes): it activates an empty
+  /// generation so stale rows disappear while the timestamp advances. A thrown
+  /// [programmes] iterator or any other failure discards the staged rows,
+  /// leaving the previous EPG and timestamp untouched.
+  Future<void> replaceEpg(
+    String sourceId,
+    Iterable<Programme> programmes,
+  ) async {
+    final generation = await _beginEpgReplace(sourceId);
+    final chunk = <Programme>[];
+    Future<void> flush() async {
+      if (chunk.isEmpty) return;
+      final rows = List<Programme>.of(chunk);
+      chunk.clear();
+      await _writeEpgRows(sourceId, generation, rows);
+      await Future<void>.delayed(const Duration(milliseconds: 3));
+    }
+
+    try {
+      for (final p in programmes) {
+        chunk.add(p);
+        if (chunk.length >= _epgStageChunk) await flush();
+      }
+      await flush();
+      await _activateEpgGeneration(sourceId, generation);
+    } catch (_) {
+      await _discardEpgGeneration(sourceId, generation);
+      rethrow;
+    }
+    _scheduleEpgCleanup(sourceId, generation);
+  }
+
   /// Streamed counterpart of [replaceEpg] for a large guide ingested in
-  /// bounded batches (see [BatchedEpgSource]/`parseXmltvBatched`): the delete,
-  /// every inserted batch, and the `epg_synced_at` bump all happen in ONE
-  /// transaction, exactly like [replaceEpg]. An empty [batches] stream that
-  /// completes normally is still success — rows cleared, timestamp advanced,
-  /// same success-empty contract as [replaceEpg].
+  /// bounded batches (see [BatchedEpgSource]/`parseXmltvBatched`): rows are
+  /// staged under a fresh generation in short transactions while the active
+  /// guide keeps serving every read, then the generation is flipped in one
+  /// tiny transaction. An empty [batches] stream that completes normally is
+  /// still success — the new generation has no rows, so the previous guide
+  /// disappears, and the timestamp advances.
   ///
   /// Cancellation contract: [batches] must signal a mid-feed cancellation by
   /// *throwing* (e.g. [LoadCancelledException]) rather than simply ending
-  /// early. Any error thrown by the stream propagates out of the transaction
-  /// body, which rolls it back — the delete and every batch inserted so far
-  /// are undone, leaving the previous guide and its old `epg_synced_at`
-  /// untouched. A stream that just stops yielding and completes normally
-  /// (no error) would otherwise commit whatever partial set of rows it fed in
-  /// as if it were the complete guide — exactly the half-fed state this
-  /// method must never produce.
+  /// early. Any error thrown by the stream discards the staged rows and leaves
+  /// the previous guide and its old `epg_synced_at` untouched. A stream that
+  /// just stops yielding and completes normally (no error) would otherwise
+  /// activate whatever partial set of rows it staged as if it were the
+  /// complete guide — exactly the half-fed state this method must never
+  /// produce.
   Future<EpgStreamWriteMetrics> replaceEpgStream(
     String sourceId,
     Stream<List<Programme>> batches,
   ) async {
     final providerWatch = Stopwatch();
     final databaseWatch = Stopwatch();
-    await _db.transaction((txn) async {
+    final generation = await _beginEpgReplace(sourceId);
+    final chunk = <Programme>[];
+    Future<void> flush() async {
+      if (chunk.isEmpty) return;
+      final rows = List<Programme>.of(chunk);
+      chunk.clear();
       databaseWatch.start();
-      await txn.delete(
-        'programmes',
-        where: 'source_id = ?',
-        whereArgs: [sourceId],
-      );
-      databaseWatch.stop();
-      var batch = txn.batch();
-      var n = 0;
-      final iterator = StreamIterator<List<Programme>>(batches);
+      try {
+        await _writeEpgRows(sourceId, generation, rows);
+      } finally {
+        databaseWatch.stop();
+      }
+      await Future<void>.delayed(const Duration(milliseconds: 3));
+    }
+
+    final iterator = StreamIterator<List<Programme>>(batches);
+    try {
       while (true) {
         providerWatch.start();
         final hasNext = await iterator.moveNext();
         providerWatch.stop();
         if (!hasNext) break;
-        final chunk = iterator.current;
-        databaseWatch.start();
-        for (final p in chunk) {
-          batch.insert('programmes', {
-            'source_id': sourceId,
-            'channel_id': p.channelId,
-            'start': p.start.millisecondsSinceEpoch,
-            'stop': p.stop.millisecondsSinceEpoch,
-            'title': p.title,
-            'description': p.description,
-          });
-          if (++n >= _epgInsertChunk) {
-            await batch.commit(noResult: true);
-            batch = txn.batch();
-            n = 0;
-          }
+        for (final p in iterator.current) {
+          chunk.add(p);
+          if (chunk.length >= _epgStageChunk) await flush();
         }
+      }
+      await flush();
+      databaseWatch.start();
+      try {
+        await _activateEpgGeneration(sourceId, generation);
+      } finally {
         databaseWatch.stop();
       }
-      databaseWatch.start();
-      if (n > 0) await batch.commit(noResult: true);
-      await txn.update(
-        'sources',
-        {'epg_synced_at': DateTime.now().millisecondsSinceEpoch},
-        where: 'id = ?',
-        whereArgs: [sourceId],
-      );
-      databaseWatch.stop();
-    });
+    } catch (_) {
+      await _discardEpgGeneration(sourceId, generation);
+      rethrow;
+    }
+    _scheduleEpgCleanup(sourceId, generation);
     return EpgStreamWriteMetrics(
       providerDuration: providerWatch.elapsed,
       databaseDuration: databaseWatch.elapsed,
@@ -3574,7 +3837,7 @@ class AppDatabase {
   /// half a guide) needed a table lookup just to be discarded.
   static const _nowQuery =
       'SELECT channel_id, title, start, stop, description FROM programmes '
-      'WHERE source_id = ? AND start <= ? AND stop > ?';
+      'WHERE source_id = ? AND generation = ? AND start <= ? AND stop > ?';
 
   /// The "next" half of [nowNext].
   ///
@@ -3596,7 +3859,8 @@ class AppDatabase {
   static const _nextQuery =
       'SELECT channel_id, title, MIN(start) AS start, stop, description '
       'FROM programmes INDEXED BY idx_prog_lookup '
-      'WHERE source_id = ? AND start > ? GROUP BY channel_id';
+      'WHERE source_id = ? AND generation = ? AND start > ? '
+      'GROUP BY channel_id';
 
   /// Current and next programme per channel at time [at].
   Future<({Map<String, Programme> now, Map<String, Programme> next})> nowNext(
@@ -3604,16 +3868,26 @@ class AppDatabase {
     DateTime at,
   ) async {
     final t = at.millisecondsSinceEpoch;
+    final generation = await _activeEpgGeneration(sourceId);
     final now = <String, Programme>{};
     final next = <String, Programme>{};
 
-    final currentRows = await _db.rawQuery(_nowQuery, [sourceId, t, t]);
+    final currentRows = await _db.rawQuery(_nowQuery, [
+      sourceId,
+      generation,
+      t,
+      t,
+    ]);
     for (final r in currentRows) {
       now[r['channel_id'] as String] = _rowToProgramme(r);
     }
 
     // SQLite returns the row matching MIN(start) for the bare columns.
-    final nextRows = await _db.rawQuery(_nextQuery, [sourceId, t]);
+    final nextRows = await _db.rawQuery(_nextQuery, [
+      sourceId,
+      generation,
+      t,
+    ]);
     for (final r in nextRows) {
       next[r['channel_id'] as String] = _rowToProgramme(r);
     }
@@ -3644,6 +3918,7 @@ class AppDatabase {
     final next = <String, Programme>{};
     if (channelIds.isEmpty) return (now: now, next: next);
     final t = at.millisecondsSinceEpoch;
+    final generation = await _activeEpgGeneration(sourceId);
 
     for (var offset = 0; offset < channelIds.length; offset += _idChunk) {
       final chunk = channelIds.sublist(
@@ -3653,18 +3928,20 @@ class AppDatabase {
       final placeholders = List.filled(chunk.length, '?').join(', ');
       final currentRows = await _db.rawQuery(
         'SELECT channel_id, title, start, stop, description FROM programmes '
-        'WHERE source_id = ? AND channel_id IN ($placeholders) '
+        'WHERE source_id = ? AND generation = ? '
+        'AND channel_id IN ($placeholders) '
         'AND start <= ? AND stop > ?',
-        [sourceId, ...chunk, t, t],
+        [sourceId, generation, ...chunk, t, t],
       );
       for (final r in currentRows) {
         now[r['channel_id'] as String] = _rowToProgramme(r);
       }
       final nextRows = await _db.rawQuery(
         'SELECT channel_id, title, MIN(start) AS start, stop, description '
-        'FROM programmes WHERE source_id = ? AND channel_id IN ($placeholders) '
+        'FROM programmes WHERE source_id = ? AND generation = ? '
+        'AND channel_id IN ($placeholders) '
         'AND start > ? GROUP BY channel_id',
-        [sourceId, ...chunk, t],
+        [sourceId, generation, ...chunk, t],
       );
       for (final r in nextRows) {
         next[r['channel_id'] as String] = _rowToProgramme(r);
@@ -3742,8 +4019,10 @@ class AppDatabase {
   @visibleForTesting
   Future<List<String>> explainNowQueryPlan(String sourceId, DateTime at) async {
     final t = at.millisecondsSinceEpoch;
+    final generation = await _activeEpgGeneration(sourceId);
     final rows = await _db.rawQuery('EXPLAIN QUERY PLAN $_nowQuery', [
       sourceId,
+      generation,
       t,
       t,
     ]);
@@ -3759,8 +4038,10 @@ class AppDatabase {
     String sourceId,
     DateTime at,
   ) async {
+    final generation = await _activeEpgGeneration(sourceId);
     final rows = await _db.rawQuery('EXPLAIN QUERY PLAN $_nextQuery', [
       sourceId,
+      generation,
       at.millisecondsSinceEpoch,
     ]);
     return rows.map((r) => r['detail'] as String).toList();
@@ -3776,12 +4057,15 @@ class AppDatabase {
     required DateTime from,
     required DateTime to,
   }) async {
+    final generation = await _activeEpgGeneration(sourceId);
     final rows = await _db.rawQuery(
       'SELECT channel_id, title, start, stop, description FROM programmes '
-      'WHERE source_id = ? AND channel_id = ? AND start < ? AND stop > ? '
+      'WHERE source_id = ? AND generation = ? '
+      'AND channel_id = ? AND start < ? AND stop > ? '
       'ORDER BY start',
       [
         sourceId,
+        generation,
         channelId,
         to.millisecondsSinceEpoch,
         from.millisecondsSinceEpoch,
@@ -3801,13 +4085,16 @@ class AppDatabase {
   }) async {
     if (channelIds.isEmpty) return const {};
     final placeholders = List.filled(channelIds.length, '?').join(', ');
+    final generation = await _activeEpgGeneration(sourceId);
     final rows = await _db.rawQuery(
       'SELECT channel_id, title, start, stop, description FROM programmes '
-      'WHERE source_id = ? AND channel_id IN ($placeholders) '
+      'WHERE source_id = ? AND generation = ? '
+      'AND channel_id IN ($placeholders) '
       'AND start < ? AND stop > ? '
       'ORDER BY channel_id, start',
       [
         sourceId,
+        generation,
         ...channelIds,
         to.millisecondsSinceEpoch,
         from.millisecondsSinceEpoch,
@@ -3835,6 +4122,7 @@ class AppDatabase {
     // instead, with no cancellation and nothing in the log. See
     // `EpgIngestCoordinator.shutdown`.
     await epgIngest.shutdown();
+    await _epgCleanup;
     await _favoritesChanged.close();
     await _favoritesReplaced.close();
     await _epgChanged.close();

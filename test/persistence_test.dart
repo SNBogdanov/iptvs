@@ -244,6 +244,44 @@ void main() {
     });
 
     test(
+      'a media replace larger than one write batch lands every row',
+      () async {
+        // Bulk writes flush in bounded batches (a single giant sqflite message
+        // froze the TV box's UI thread and tripped the ANR watchdog). Crossing
+        // the boundary must still commit the order, sync and page state.
+        final db = await AppDatabase.openAt(dbPath());
+        const kind = ContentKind.movie;
+        final items = List.generate(
+          1201,
+          (i) => MediaItem(id: 'm$i', title: 'Title $i', kind: kind),
+        );
+        await db.replaceMediaLibrary(
+          'src1',
+          kind,
+          const [MediaCategory(id: 'c1', title: 'Action', kind: kind)],
+          items,
+          loadedPages: 2,
+          totalPages: 4,
+        );
+
+        final page = await db.readMediaItemsPage(
+          'src1',
+          kind,
+          order: MediaOrder.providerOrder,
+          offset: 0,
+          limit: 2000,
+        );
+        expect(page.total, 1201);
+        expect(page.items.first.id, 'm0');
+        expect(page.items.last.id, 'm1200');
+        final sync = await db.mediaSyncState('src1', kind);
+        expect(sync?.loadedPages, 2);
+        expect(sync?.totalPages, 4);
+        await db.close();
+      },
+    );
+
+    test(
       'a paged read serves windows in SQL order, undated last both ways',
       () async {
         // The VOD tab reads windows, not the catalogue: ordering therefore lives
@@ -2192,6 +2230,82 @@ void main() {
         final result = await db.nowNext('src1', t(10, 30));
         expect(result.now['ch1']?.title, 'Good');
         expect(await db.lastEpgSynced('src1'), before);
+        await db.close();
+      },
+    );
+
+    test(
+      'the previous guide stays readable while its replacement stages',
+      () async {
+        // A large guide is written to a fresh generation in bounded
+        // transactions; until the tiny active-generation flip, every read
+        // keeps serving the old guide and never waits on a whole-ingest
+        // transaction.
+        final db = await AppDatabase.openAt(dbPath());
+        DateTime t(int h) => DateTime.utc(2024, 1, 1, h);
+        await db.replaceLibrary(
+          'src1',
+          'Src',
+          const [Category(id: 'c1', title: 'News')],
+          const [Channel(id: 'ch1', name: 'One', categoryId: 'c1')],
+        );
+        await db.replaceEpg('src1', [
+          Programme(
+            channelId: 'ch1',
+            start: t(10),
+            stop: t(11),
+            title: 'Old',
+          ),
+        ]);
+
+        final staged = Completer<void>();
+        final release = Completer<void>();
+        Stream<List<Programme>> replacement() async* {
+          yield [
+            for (var i = 0; i < 600; i++)
+              Programme(
+                channelId: 'ch1',
+                start: t(10),
+                stop: t(11),
+                title: 'New $i',
+              ),
+          ];
+          staged.complete();
+          await release.future;
+          yield [
+            Programme(
+              channelId: 'ch1',
+              start: t(11),
+              stop: t(12),
+              title: 'Tail',
+            ),
+          ];
+        }
+
+        final replacing = db.replaceEpgStream('src1', replacement());
+        await staged.future;
+        // One staging chunk has committed, yet the active guide is still old.
+        final during = await db.nowNext(
+          'src1',
+          t(10).add(const Duration(minutes: 30)),
+        );
+        expect(during.now['ch1']?.title, 'Old');
+
+        release.complete();
+        await replacing;
+        final after = await db.nowNext(
+          'src1',
+          t(10).add(const Duration(minutes: 30)),
+        );
+        expect(after.now['ch1']?.title, startsWith('New '));
+        final tail = await db.programmesForChannel(
+          'src1',
+          'ch1',
+          from: t(11),
+          to: t(12),
+        );
+        expect(tail.single.title, 'Tail');
+        expect(await db.lastEpgSynced('src1'), isNotNull);
         await db.close();
       },
     );

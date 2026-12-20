@@ -41,17 +41,18 @@ nothing, so it is logged and skipped and the merge goes on. That matters more th
 case that motivates the whole feature is a *provider* guide that is broken or thin, with the
 top-up added to replace it. A hard-failing primary would block exactly that.
 
-A guide that fails **mid-feed** rethrows. Completing normally would commit a *truncated* guide as
-a whole one: `replaceEpgStream` would drop the previous guide and advance `epg_synced_at`, so a
-network drop 80% of the way through a large guide would cost the user the complete one they had,
-with no retry for the whole refresh interval. Throwing abandons the whole refresh and keeps the
-last good guide.
+A guide that fails **mid-feed** rethrows. Completing normally would activate a *truncated* guide
+as a whole one: `replaceEpgStream` would flip to whatever rows it staged and advance
+`epg_synced_at`, so a network drop 80% of the way through a large guide would cost the user the
+complete one they had, with no retry for the whole refresh interval. Throwing abandons the staged
+generation and keeps the last good guide active.
 
 The *reason* changed once and the rule did not. Batches used to be fed straight into the caller's
 open transaction, so a mid-feed failure genuinely could not be taken back. They now go through a
-[spool](#the-refresh-runs-behind-the-channel-list) first, so nothing is committed either way — but
-a truncated guide is still a truncated guide, and there is no way from inside the merge to tell
-how much of one arrived. Rethrowing stays correct; it is now conservative rather than forced.
+[spool](#the-refresh-runs-behind-the-channel-list) first and are staged under a fresh generation,
+so nothing visible is committed either way — but a truncated guide is still a truncated guide, and
+there is no way from inside the merge to tell how much of one arrived. Rethrowing stays correct; it
+is now conservative rather than forced.
 
 If **every** guide fails without yielding, the last error is rethrown for the same reason: a
 normally-completed empty stream reads as a successful *empty* guide, and clearing the cache over
@@ -65,37 +66,46 @@ afterwards. Awaiting it put the whole download and parse — 5–10 seconds with
 
 Backgrounding it was tried once before and reverted within the day, because it deadlocked. The
 mechanism is worth stating precisely, because nothing about it is visible from the call site:
-`AppDatabase.replaceEpgStream` holds **one write transaction** for the whole ingest (that is its
-atomicity contract, and it is right), and the batches it consumed were produced lazily — the first
-thing each guide does when the transaction pulls on it is an HTTP download. So the transaction
-stayed open across the network, on the single sqflite connection the entire app shares, and
-sqflite serialises *everything* on it: not just other writes but channel reads, now/next queries
-and favorite toggles too. Awaited, that was hidden behind the spinner the user was already
-watching. Unawaited it became a multi-second freeze, and switching source mid-ingest hung outright
-— `channel_list_focus_test` sat for ten minutes on sqflite's own
-`database has been locked for 0:00:10` warning. The lock also had **no upper bound**: a guide
-server that accepts a connection and then stalls held the whole application's database until the
-read timeout fired.
+`AppDatabase.replaceEpgStream` used to hold **one write transaction** for the whole ingest, and
+the batches it consumed were produced lazily — the first thing each guide does when the
+transaction pulls on it is an HTTP download. So the transaction stayed open across the network, on
+the single sqflite connection the entire app shares, and sqflite serialises *everything* on it:
+not just other writes but channel reads, now/next queries and favorite toggles too. Awaited, that
+was hidden behind the spinner the user was already watching. Unawaited it became a multi-second
+freeze, and switching source mid-ingest hung outright — `channel_list_focus_test` sat for ten
+minutes on sqflite's own `database has been locked for 0:00:10` warning. The lock also had **no
+upper bound**: a guide server that accepts a connection and then stalls held the whole
+application's database until the read timeout fired.
 
-Two pieces make it safe, and neither is optional on its own:
+Three pieces make it safe, and none is optional on its own:
 
 * **`ProgrammeSpool` (`lib/data/programme_spool.dart`)** drains the merged guide to a temporary
-  file *before* any transaction opens. Fetch, decompress and parse happen with nothing blocked;
-  the transaction then spans local inserts only — bounded, deterministic, and with no network
-  inside it. Peak memory is one batch, the same bound the streaming parser already works to, so
-  this trades transient disk for a lock window rather than for RAM. Frames are length-prefixed
-  precisely so a truncated spool throws instead of replaying as a shorter guide, which
-  `replaceEpgStream` would commit as a complete one.
+  file *before* any database work starts. Fetch, decompress and parse happen with nothing blocked.
+  Peak memory is one batch, the same bound the streaming parser already works to, so this trades
+  transient disk for database work rather than for RAM. Frames are length-prefixed precisely so a
+  truncated spool throws instead of replaying as a shorter guide.
+* **Staged generations (`AppDatabase.replaceEpg`/`replaceEpgStream`)**. A single transaction over
+  a real guide still held the one connection for tens of seconds on a TV box (sqflite's lock
+  warnings, and every VOD/category read queued behind it). Rows now carry a `generation` and reads
+  filter to the source's active generation from `epg_active`. A refresh writes its rows under a
+  fresh generation in short committed transactions of 500 rows (multi-row `INSERT`s, 3 ms yields
+  between chunks), then flips `epg_active` and advances `epg_synced_at` in one tiny transaction.
+  Every read — `nowNext`, `nowNextForChannels`, `programmesForChannel(s)`, the EPG grid — keeps
+  serving the previous guide throughout, so a category load or channel switch never waits on the
+  download-to-disk replay. A failed or cancelled feed discards its staged generation; old
+  generations are deleted afterwards in chained background chunked deletes (`< newGeneration`),
+  awaited before the next refresh and on `close()`; `pruneExpiredProgrammes` only touches the
+  active generation so it cannot trim a staging pass out from under a refresh. Schema v20 adds the
+  column/table (existing rows default to generation 0, so a migrated cache stays visible).
 * **`EpgIngestCoordinator` (`lib/data/epg_ingest.dart`)**, held on `AppDatabase` because the
   contended resource is *that connection*, keeps one refresh at a time app-wide. Starting one
   cancels its predecessor and **waits for it to actually stop** — cancellation is cooperative, so
   "cancelled" and "no longer touching the database" are different moments and only the second is
   safe to build on. `AppDatabase.close` **awaits** `shutdown()`, and that is not optional: an
-  ingest mid-transaction does not stop because the connection closed, so skipping the wait merely
-  moves it into `_db.close()`, which has no cancellation and logs nothing. A widget test that ended
+  ingest mid-write does not stop because the connection closed, so skipping the wait merely moves
+  it into `_db.close()`, which has no cancellation and logs nothing. A widget test that ended
   while a guide was still being written hung there for its full ten-minute timeout, with only
-  sqflite's `database has been locked for 0:00:10` warning to go on. Waiting costs milliseconds —
-  the transaction is local, and the token has already stopped it feeding further batches.
+  sqflite's `database has been locked for 0:00:10` warning to go on.
 
 Because the list is now on screen before the guide, two things had to follow it. `AppDatabase`
 announces a replaced guide on `epgChanged` (carrying the source id — a background refresh for the
@@ -107,13 +117,11 @@ leaves `pendingEpgRefresh` null — the live status line reads that to append `�
 and an already-fresh guide would otherwise flash the message for a frame on every load.
 
 **The cached guide is read before the load starts the refresh.** `LiveController.load` issues its
-now/next query before calling `repo.load()`, not after the snapshot returns. The refresh's
-`replaceEpgStream` transaction owns the single sqflite connection for the whole ingest, and
-sqflite serialises every other query behind an open transaction; a read sent after the refresh
-starts therefore waits for the new guide instead of printing the one already in the cache, leaving
-every row blank until the refresh finishes. Queueing the read first publishes the cached guide as
-soon as the channel list arrives, `epgRefreshing` shows `· updating guide…` over it, and
-`_settleEpgRefresh` swaps in the new guide when the refresh ends.
+now/next query before calling `repo.load()`, not after the snapshot returns. Staging holds the
+connection only in short transactions now, but a read sent after the refresh starts can still
+queue behind a chunk and lose the first publish to an empty guide; queueing it first publishes the
+cached guide as soon as the channel list arrives, `epgRefreshing` shows `· updating guide…` over
+it, and `_settleEpgRefresh` swaps in the new guide when the refresh ends.
 
 ### Two things the user can now see that they could not before
 
@@ -179,7 +187,7 @@ Measured (dev box, 400 MB decompressed synthetic guide, 400 of 20,000 channels m
 path 26.3 s and 1.19 GB peak RSS, new path 13.4 s and 198 MB, identical output; 1.2 GB
 decompressed parses in ~38 s at the same ~200 MB. Parse time still scales with the guide — expect
 several minutes for an all-countries guide on a TV-box CPU — and it runs off the main isolate and
-outside the ingest transaction (`ProgrammeSpool`), so it costs a background core, not the UI.
+outside the database writes (`ProgrammeSpool`), so it costs a background core, not the UI.
 
 ### Stalker
 

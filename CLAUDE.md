@@ -392,29 +392,31 @@ screens/  ──▶  LibraryRepository  ──▶  Source (Stalker | Xtream | M3
   replaces the cache (clears stale rows, advances `epg_synced_at`); a thrown error retains the
   last good guide with the un-advanced timestamp as the failure record. `replaceEpgStream` is
   the streamed counterpart (large XMLTV guides via the optional `BatchedEpgSource` capability):
-  same one-transaction, success-empty semantics, and a cancelled feed must end in a thrown
-  `LoadCancelledException` — never a quiet stream close — so the transaction rolls back instead
-  of committing a half-fed guide.
-  **`load` returns as soon as the channels are ready and refreshes the guide behind them** — and
-  the two things that make that safe are load-bearing, not incidental. `ProgrammeSpool`
-  (`data/programme_spool.dart`) drains the merged guide to a temp file *before* the transaction
-  opens, because `replaceEpgStream` otherwise held its write transaction across each guide's
-  **download**, on the single sqflite connection the whole app shares — which serialises reads
-  too, and has no upper bound when a guide server stalls. `AppDatabase.epgIngest`
-  (`data/epg_ingest.dart`) keeps one refresh at a time app-wide and *waits for* a superseded one
-  to stop, not merely cancels it — and `close()` must `await epgIngest.shutdown()`, because an
-  ingest mid-transaction doesn't stop when the connection closes; skipping the wait just moves it
-  into `_db.close()`, which has no cancellation and logs nothing (a widget test hung there for its
-  full ten-minute timeout). A replaced
+  same success-empty semantics, and a cancelled feed must end in a thrown `LoadCancelledException`
+  — never a quiet stream close — so its staged rows are discarded instead of activating a
+  half-fed guide. **Both replace paths stage under a fresh `programmes.generation`** in short
+  transactions (500 rows, multi-row INSERTs, 3 ms yields) and only then flip `epg_active` and
+  `epg_synced_at` in one tiny transaction; every programme read filters to the active generation
+  (`nowNext`, `nowNextForChannels`, `programmesForChannel(s)`, the grid), old generations are
+  swept in chained background chunked deletes (`< newGeneration`, awaited before the next refresh
+  and on `close()`), and `pruneExpiredProgrammes` touches only the active generation. Never
+  reintroduce one long whole-ingest write transaction: on a TV box it held the single sqflite
+  connection for tens of seconds and blocked VOD category reads.
+  **`load` returns as soon as the channels are ready and refreshes the guide behind them** —
+  `ProgrammeSpool` (`data/programme_spool.dart`) drains the merged guide to a temp file *before*
+  database work, and `AppDatabase.epgIngest` (`data/epg_ingest.dart`) keeps one refresh at a time
+  app-wide and *waits for* a superseded one to stop, not merely cancels it — and `close()` must
+  `await epgIngest.shutdown()`, because an ingest mid-write doesn't stop when the connection
+  closes; skipping the wait just moves it into `_db.close()`, which has no cancellation and logs
+  nothing (a widget test hung there for its full ten-minute timeout). A replaced
   guide is announced on `AppDatabase.epgChanged` **carrying the source id** (a refresh for the
   source the user just left reaches the same stream, and re-reading for it would blank the current
   source's now/next). Staleness is decided in `load` before scheduling, so a load with nothing to
   do leaves `pendingEpgRefresh` null — the live status line reads that to say `· updating guide…`.
   Don't reintroduce an `await` on the refresh, and don't feed a lazy provider stream straight into
   `replaceEpgStream`. `LiveController.load` issues its cached now/next read **before** calling
-  `repo.load()`: the refresh's write transaction holds the single sqflite connection, so a read
-  queued after it begins waits for the whole ingest and leaves the rows blank until the new guide
-  lands even though the previous guide is still cached. **A repository's identity is a load signal, not a formality**:
+  `repo.load()`, so the first publish carries the cached guide instead of losing it behind the
+  refresh's first staging chunk. **A repository's identity is a load signal, not a formality**:
   `ChannelListScreen.didUpdateWidget` watches it with `!identical(old.repo, widget.repo)` and re-runs
   `_loadLive()` on a new one, so `HomeShell._loadActive` must not rebuild the repository for an edit
   that left the cache valid — that made leaving the sources screen cost a full channel load. It reuses
@@ -434,7 +436,11 @@ screens/  ──▶  LibraryRepository  ──▶  Source (Stalker | Xtream | M3
   `replaceEpgStream`, and don't write the `sources` row with `INSERT OR REPLACE` (it destroys
   columns the writer doesn't own — see `replaceLibrary`).
 - **`lib/data/app_database.dart`** — local SQLite cache keyed by `Source.id`, versioned schema
-  with hand-rolled `onUpgrade`. See "Database migrations" below.
+  with hand-rolled `onUpgrade`. See "Database migrations" below. **Bulk writes must flush sqflite
+  batches in bounded pieces (`_writeBatchChunk`)** — a single batch is one platform-channel
+  message encoded on the UI thread and decoded on Android's main thread; one full VOD catalogue in
+  a single `replaceMediaLibrary` batch froze the TV box into an input-dispatch ANR. The same rule
+  covers `replaceLibrary`, `appendMediaItems`, media field updates and outbox clears.
 - **`lib/data/*_client.dart`** + **`metadata_provider.dart`** — `MetadataProvider`s enriching
   `MediaItem`s with posters/overviews/ratings. `ratingsOnly` providers (MDBList) only contribute
   ratings and run after a visual provider has matched.
@@ -1265,7 +1271,10 @@ position, the same row the alphabetical read would have shown. Pinned by `persis
 
 ## Database migrations
 
-`AppDatabase` is at `schemaVersion = 19` (v19: `ignored_media`, the titles a user marked **ignore** on
+`AppDatabase` is at `schemaVersion = 20` (v20: staged guide replacement — `programmes.generation`
+plus the `epg_active(source_id, generation)` table, defaulting to generation 0 so migrated caches
+stay visible, with `idx_prog_now` rebuilt as `(source_id, generation, start, stop, channel_id)` so
+the active guide still streams through the covering index; see the EPG contract above; v19: `ignored_media`, the titles a user marked **ignore** on
 the player's error panel — local-only and deliberately **not** cloud-synced (a failed open is usually
 this device's route, so pushing it would mark the title watched everywhere), treated like a finished
 title for ordering: full card bar, skipped by the unwatched filter, stepped over by auto-advance and

@@ -42,7 +42,7 @@ is built and consumed entirely inside the worker isolate (`compute` for Xtream,
 get the same treatment plus streaming: `parseXmltvBatched`
 (`lib/sources/xmltv.dart`) yields bounded `Programme` batches with a single
 in-flight batch at a time, feeding `AppDatabase.replaceEpgStream` so a large
-guide commits incrementally inside one transaction instead of holding the
+guide is staged in bounded transactions under a fresh generation instead of holding the
 entire parsed guide in memory. The guide's *source text* is bounded too: both
 XMLTV workers feed `toXmlEvents()` a chunked `Stream<String>` (256 KiB pieces,
 `_xmlChunkBytes`) instead of one `utf8.decode` of the whole body, which used to
