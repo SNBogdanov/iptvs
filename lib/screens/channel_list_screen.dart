@@ -5216,7 +5216,18 @@ class _ChannelListScreenState extends State<ChannelListScreen>
                   tooltip: l10n.epgTitle,
                   busy: false,
                   icon: Icons.calendar_view_day_rounded,
-                  onPressed: _openEpgGrid,
+                  // Open the guide on the row the cursor is on, not the top of
+                  // the list. The cross-source Favorites view is excluded: its
+                  // ids belong to other providers while the grid lists the
+                  // active source's channels.
+                  onPressed: () => unawaited(
+                    _openEpgGrid(
+                      initialChannelId:
+                          _categoryId == kAllSourcesFavoritesCategoryId
+                          ? null
+                          : _focus.selectedChannelId,
+                    ),
+                  ),
                 )
               : _mediaActionControl(_tab),
           // Live rows have no release date to sort by, so this is VOD-only.
