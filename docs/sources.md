@@ -106,6 +106,15 @@ decides staleness *before* scheduling rather than inside the refresh, so a load 
 leaves `pendingEpgRefresh` null — the live status line reads that to append `· updating guide…`,
 and an already-fresh guide would otherwise flash the message for a frame on every load.
 
+**The cached guide is read before the load starts the refresh.** `LiveController.load` issues its
+now/next query before calling `repo.load()`, not after the snapshot returns. The refresh's
+`replaceEpgStream` transaction owns the single sqflite connection for the whole ingest, and
+sqflite serialises every other query behind an open transaction; a read sent after the refresh
+starts therefore waits for the new guide instead of printing the one already in the cache, leaving
+every row blank until the refresh finishes. Queueing the read first publishes the cached guide as
+soon as the channel list arrives, `epgRefreshing` shows `· updating guide…` over it, and
+`_settleEpgRefresh` swaps in the new guide when the refresh ends.
+
 ### Two things the user can now see that they could not before
 
 **The rows are sized from what the source *says*, not only from what has arrived.** A channel row

@@ -26,8 +26,12 @@ class _GatedRepo extends LibraryRepository {
   final List<Completer<({Map<String, Programme> now, Map<String, Programme> next})>>
   nowNextCompleters = [];
 
+  /// The order in which the controller issued its repository calls.
+  final List<String> calls = [];
+
   @override
   Future<LibrarySnapshot> load({bool forceRefresh = false}) {
+    calls.add('load');
     final completer = Completer<LibrarySnapshot>();
     loadCompleters.add(completer);
     return completer.future;
@@ -36,6 +40,7 @@ class _GatedRepo extends LibraryRepository {
   @override
   Future<({Map<String, Programme> now, Map<String, Programme> next})>
   nowNext() {
+    calls.add('nowNext');
     final completer =
         Completer<({Map<String, Programme> now, Map<String, Programme> next})>();
     nowNextCompleters.add(completer);
@@ -71,6 +76,16 @@ class _EpgRepo extends LibraryRepository {
   @override
   Future<({Map<String, Programme> now, Map<String, Programme> next})>
   nowNext() async => guideRows;
+}
+
+/// A repository whose cached-guide read fails; the channel list must still
+/// publish and the refresh must still settle.
+class _FailingGuideReadRepo extends _EpgRepo {
+  _FailingGuideReadRepo({required super.source, required super.db});
+
+  @override
+  Future<({Map<String, Programme> now, Map<String, Programme> next})>
+  nowNext() async => throw StateError('database unavailable');
 }
 
 /// A source that will not say whether it carries a guide — the
@@ -131,22 +146,39 @@ void main() {
     final second = controller.load(forceRefresh: true); // generation 2
 
     expect(repo.loadCompleters.length, 2);
+    expect(repo.nowNextCompleters.length, 2);
 
     // Complete generation 2 first, then let generation 1 resolve late.
     repo.loadCompleters[1].complete(_snapshot('gen2'));
-    // load() awaits its own refreshNowNext() internally, so give it a gated
-    // now/next completer to resolve before awaiting the outer future.
+    // load() awaits the cached-guide read it issued before the load, so give it
+    // that gated completer to resolve before awaiting the outer future.
     await Future<void>.delayed(Duration.zero);
-    expect(repo.nowNextCompleters.length, 1);
-    repo.nowNextCompleters[0].complete(_nowNext('gen2'));
+    repo.nowNextCompleters[1].complete(_nowNext('gen2'));
     await second;
 
-    // The stale generation-1 load never gets to its own refreshNowNext() call
-    // (its generation check returns early first).
+    // The stale generation-1 load is dropped at its generation check and never
+    // awaits its cached-guide future.
     repo.loadCompleters[0].complete(_snapshot('gen1'));
+    repo.nowNextCompleters[0].complete(_nowNext('gen1'));
     await first;
 
     expect(controller.channels.map((c) => c.id), ['gen2']);
+    expect(controller.now.keys, ['gen2']);
+  });
+
+  test('reads the cached guide before starting the load', () async {
+    // The cached now/next query has to be queued *before* `repo.load()` can
+    // schedule a guide refresh: the refresh's write transaction holds the
+    // single sqflite connection, so a read sent after it begins waits for the
+    // whole ingest and leaves the rows blank until the new guide lands.
+    final future = controller.load();
+    expect(repo.calls, ['nowNext', 'load']);
+
+    repo.loadCompleters[0].complete(_snapshot('loaded'));
+    await Future<void>.delayed(Duration.zero);
+    repo.nowNextCompleters[0].complete(_nowNext('cached'));
+    await future;
+    expect(controller.now.keys, ['cached']);
   });
 
   test('stale now-next result is dropped after a newer load completes', () async {
@@ -155,11 +187,11 @@ void main() {
 
     final load = controller.load();
     expect(repo.loadCompleters.length, 1);
-    repo.loadCompleters[0].complete(_snapshot('fresh'));
-    // load() awaits its own refreshNowNext() internally, so give it a second
-    // gated now/next completer to resolve.
-    await Future<void>.delayed(Duration.zero);
     expect(repo.nowNextCompleters.length, 2);
+    repo.loadCompleters[0].complete(_snapshot('fresh'));
+    // load() awaits the cached-guide read it issued before the load, so give it
+    // that gated now/next completer to resolve.
+    await Future<void>.delayed(Duration.zero);
     repo.nowNextCompleters[1].complete(_nowNext('fresh'));
     await load;
 
@@ -222,6 +254,35 @@ void main() {
       epgRepo.guide.complete();
       await pumpEventQueue();
       expect(epgController.epgRefreshing, isFalse);
+    });
+
+    test('keeps the cached guide visible while the refresh runs', () async {
+      // The report: a startup refresh that is due left the previously cached
+      // EPG off the rows until the new guide landed. The cached read must
+      // publish before the refresh settles, and the new guide then replaces it.
+      epgRepo.guideRows = _nowNext('cached');
+      await epgController.load();
+      expect(epgController.epgRefreshing, isTrue);
+      expect(epgController.now.keys, ['cached']);
+
+      epgRepo.guideRows = _nowNext('fresh');
+      epgRepo.guide.complete();
+      await pumpEventQueue();
+      expect(epgController.epgRefreshing, isFalse);
+      expect(epgController.now.keys, ['fresh']);
+    });
+
+    test('a failed read of the cached guide still loads channels', () async {
+      final repo = _FailingGuideReadRepo(source: DemoSource(), db: db);
+      final controller = LiveController(repo: repo);
+      addTearDown(controller.dispose);
+
+      await controller.load();
+      expect(controller.loading, isFalse);
+      expect(controller.channels.map((c) => c.id), ['loaded']);
+      expect(controller.now, isEmpty);
+      repo.guide.complete();
+      await pumpEventQueue();
     });
 
     test('expects a guide from a source that says it carries one', () async {

@@ -411,7 +411,10 @@ screens/  ──▶  LibraryRepository  ──▶  Source (Stalker | Xtream | M3
   source's now/next). Staleness is decided in `load` before scheduling, so a load with nothing to
   do leaves `pendingEpgRefresh` null — the live status line reads that to say `· updating guide…`.
   Don't reintroduce an `await` on the refresh, and don't feed a lazy provider stream straight into
-  `replaceEpgStream`. **A repository's identity is a load signal, not a formality**:
+  `replaceEpgStream`. `LiveController.load` issues its cached now/next read **before** calling
+  `repo.load()`: the refresh's write transaction holds the single sqflite connection, so a read
+  queued after it begins waits for the whole ingest and leaves the rows blank until the new guide
+  lands even though the previous guide is still cached. **A repository's identity is a load signal, not a formality**:
   `ChannelListScreen.didUpdateWidget` watches it with `!identical(old.repo, widget.repo)` and re-runs
   `_loadLive()` on a new one, so `HomeShell._loadActive` must not rebuild the repository for an edit
   that left the cache valid — that made leaving the sources screen cost a full channel load. It reuses

@@ -107,6 +107,14 @@ class LiveController extends ChangeNotifier {
       loading = true;
       error = null;
     });
+    // Issue the cached-guide read **before** `repo.load()`: a stale guide's
+    // background refresh opens `replaceEpgStream`'s write transaction on the
+    // single shared sqflite connection, and a now/next read sent after that
+    // starts queues behind the whole guide ingest. The rows then stay blank
+    // until the refresh finishes even though the previous guide is still in
+    // the cache. Reading first keeps the cached guide on screen while the
+    // refresh runs; `_settleEpgRefresh` re-reads once the new guide lands.
+    final cachedGuide = _readCachedNowNext();
     try {
       repo.loadToken = token;
       final snap = await retryTransientNetworkOperation(
@@ -125,11 +133,17 @@ class LiveController extends ChangeNotifier {
         'loaded live source=${repo.source.name} channels=${snap.channels.length} force=$forceRefresh cache=${snap.fromCache}',
       );
       final refresh = repo.pendingEpgRefresh;
+      final cached = await cachedGuide;
+      if (_disposed || gen != _loadGeneration) return;
       _set(() {
         categories = snap.categories;
         channels = snap.channels;
         syncedAt = snap.syncedAt;
         fromCache = snap.fromCache;
+        if (cached != null) {
+          now = cached.now;
+          next = cached.next;
+        }
         loading = false;
         epgRefreshing = refresh != null;
         epgUnavailable = false;
@@ -141,7 +155,6 @@ class LiveController extends ChangeNotifier {
         // than the success path.
         unawaited(refresh.whenComplete(() => _settleEpgRefresh(gen)));
       }
-      await refreshNowNext();
     } catch (e) {
       if (_disposed || gen != _loadGeneration) return;
       final message = sourceLoadErrorMessage(e);
@@ -243,6 +256,21 @@ class LiveController extends ChangeNotifier {
         next = nn.next;
       });
     } catch (_) {}
+  }
+
+  /// Reads the cached guide for [load]'s very first publish, swallowing errors
+  /// like [refreshNowNext] does.
+  ///
+  /// Called before `repo.load()` so the query is queued ahead of any guide
+  /// refresh that load schedules. A best-effort read must never turn a channel
+  /// list that loaded fine into a failure, hence the catch.
+  Future<({Map<String, Programme> now, Map<String, Programme> next})?>
+  _readCachedNowNext() async {
+    try {
+      return await repo.nowNext();
+    } catch (_) {
+      return null;
+    }
   }
 
   @override

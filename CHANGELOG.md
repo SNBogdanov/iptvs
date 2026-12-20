@@ -21,6 +21,13 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ### Fixed
 
+- **The previously cached guide stays on screen while a startup guide refresh runs.** When the EPG
+  was due at launch, the live list loaded but its cached programme lines stayed blank until the
+  refresh finished, because the now/next read was sent only after `LibraryRepository.load`
+  scheduled the refresh and queued behind the guide's single-connection write transaction. The
+  cached guide is now requested before the load starts, so it appears with the channel list and
+  is replaced when the new guide lands.
+
 - **Android TV no longer hangs on a black screen when the app is reopened from a cached process.**
   Android's `sqflite` keeps native database connections in a process-wide map, so the next
   `FlutterActivity`/`FlutterEngine` in the same process reuses the old connection. When the
