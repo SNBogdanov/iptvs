@@ -1013,6 +1013,7 @@ class HdrPlayerActivity : ComponentActivity() {
         val minGap = ReconnectPolicy.minGapMs(reconnectAttempt, force)
         if (lastReconnectMs != 0L && sinceLast < minGap) return
         reconnectAttempt++
+        val rebuildEngine = ReconnectPolicy.shouldRebuildEngine(reconnectAttempt)
         lastReconnectMs = now
         stalledSinceMs = now
         uiState.reconnecting = true
@@ -1024,7 +1025,8 @@ class HdrPlayerActivity : ComponentActivity() {
         // all three used to arrive as the same silent black screen.
         logNative(
             "live reconnect attempt=$reconnectAttempt force=$force " +
-                "kind=${if (force) "error" else stallKind}" +
+                "kind=${if (force) "error" else stallKind} " +
+                "rebuild=$rebuildEngine" +
                 // Frame tallies at the moment of the decision: they are what
                 // separate a decoder throwing frames away to catch up from one
                 // that has stopped emitting, which read identically from every
@@ -1036,8 +1038,57 @@ class HdrPlayerActivity : ComponentActivity() {
             // The round trip is asynchronous, so restart the stall clock when
             // the reload actually begins rather than when it was requested.
             stalledSinceMs = System.currentTimeMillis()
-            engine?.load(url, subtitles)
+            if (rebuildEngine) {
+                playbackStats.reset()
+                rebuildEngineForReconnect()
+            } else {
+                engine?.load(url, subtitles)
+            }
         }
+    }
+
+    /**
+     * Replaces the playback engine after a reload on the current one left live
+     * playback wedged (see [ReconnectPolicy.shouldRebuildEngine]).
+     *
+     * Mirrors leaving and re-entering the player: a fresh ExoPlayer/media_kit
+     * instance, current locator, headers, preset and proxy. An adopted shared
+     * preview engine is replaced in place inside [SharedEngine] so the preview
+     * keeps its stream state across the handoff; an unpreviewed engine is
+     * simply released. The engine kind is preserved (mpv fallback stays mpv).
+     */
+    private fun rebuildEngineForReconnect() {
+        val wasMpv = engine is MpvEngine
+        val rebuildAdoptedShared = adoptedShared && !wasMpv
+        if (rebuildAdoptedShared) {
+            SharedEngine.beginAdoptedRebuild()
+        } else if (adoptedShared) {
+            adoptedShared = false
+            SharedEngine.invalidateFromFullscreen(unsupported = false)
+        } else {
+            engine?.release()
+        }
+        if (wasMpv) startWithMpv() else startWithExoPlayer()
+        if (rebuildAdoptedShared) {
+            val fresh = engine as? ExoPlayerEngine
+            if (fresh != null) {
+                SharedEngine.adoptRebuiltEngine(
+                    newEngine = fresh,
+                    newState = uiState,
+                    streamUrl = url,
+                    requestHeaders = headers,
+                    bufferPreset = bufferPreset,
+                    streamProxy = streamRoute,
+                    diagnostics = diagnosticSink,
+                    onClaimedSurfaceFirstFrame = {
+                        frameLiveness.markHandoffFirstFrame(System.currentTimeMillis())
+                    },
+                )
+            } else {
+                adoptedShared = false
+            }
+        }
+        engine?.applyAspect(uiState.aspect)
     }
 
     /**

@@ -28,6 +28,13 @@ each release's notes also appear on GitHub Releases. New work lands under
   cached guide is now requested before the load starts, so it appears with the channel list and
   is replaced when the new guide lands.
 
+- **Android HLS channels no longer get stuck in a reconnect loop.** When a live reload on the
+  current ExoPlayer stayed in buffering (notably on HLS, including a channel that never rendered
+  after a zap), retrying the same engine kept stalling while leaving and re-entering playback
+  started at once. From the second consecutive reconnect attempt the Android player now builds a
+  fresh engine with the re-resolved locator and current settings (replacing an adopted preview
+  engine in place), matching the fresh open that already worked.
+
 - **VOD tabs no longer freeze the TV into an ANR while saving a catalogue, and categories stay
   usable during a guide refresh.** Saving a whole VOD catalogue (tens of thousands of rows) used
   to be sent as one sqflite batch — one giant platform-channel message encoded on the UI thread

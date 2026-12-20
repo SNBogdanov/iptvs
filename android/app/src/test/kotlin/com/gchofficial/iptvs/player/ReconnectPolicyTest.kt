@@ -558,6 +558,13 @@ class ReconnectPolicyTest {
     }
 
     @Test
+    fun `a repeated reconnect rebuilds the engine from the second attempt`() {
+        assertFalse(ReconnectPolicy.shouldRebuildEngine(1))
+        assertTrue(ReconnectPolicy.shouldRebuildEngine(2))
+        assertTrue(ReconnectPolicy.shouldRebuildEngine(3))
+    }
+
+    @Test
     fun `a forced reconnect always uses the base stall threshold`() {
         assertEquals(
             ReconnectPolicy.STALL_RECONNECT_MS,

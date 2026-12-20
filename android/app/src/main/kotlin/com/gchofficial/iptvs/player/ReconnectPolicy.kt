@@ -133,6 +133,24 @@ object ReconnectPolicy {
     } else {
         minOf((priorAttempts + 1) * STALL_RECONNECT_MS, MAX_BACKOFF_MS)
     }
+
+    /** First attempt that builds a fresh engine instead of reloading the old one. */
+    const val REBUILD_ENGINE_FROM_ATTEMPT = 2
+
+    /**
+     * Whether reconnect attempt [attempt] (1-based) should build a fresh
+     * playback engine rather than call `load` on the current one.
+     *
+     * The first attempt stays the cheap reload that normally recovers a short
+     * network stall. When that reload does not restore live playback, retrying
+     * the same ExoPlayer/HLS/decoder state can keep stalling (observed on HLS:
+     * an immediate reload stayed in buffering while leaving and re-entering the
+     * player opened on a fresh engine and played at once). Rebuilding from the
+     * second consecutive attempt reproduces that fresh open without asking the
+     * viewer to back out first.
+     */
+    fun shouldRebuildEngine(attempt: Int): Boolean =
+        attempt >= REBUILD_ENGINE_FROM_ATTEMPT
 }
 
 /**

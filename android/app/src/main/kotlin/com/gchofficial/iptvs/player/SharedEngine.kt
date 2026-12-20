@@ -444,6 +444,53 @@ object SharedEngine {
     }
 
     /**
+     * Releases the adopted engine so the fullscreen Activity can build a fresh
+     * one after a reconnect loop that reloading could not break.
+     *
+     * The preview keeps its state and surface registration — the Activity
+     * calls [adoptRebuiltEngine] with the new engine immediately after — so
+     * returning to the list still finds a live preview on a working engine.
+     */
+    fun beginAdoptedRebuild() {
+        if (!adoptedByFullscreen) return
+        stopPreviewStats()
+        val old = engine
+        engine = null
+        old?.release()
+    }
+
+    /**
+     * Installs [newEngine] as the adopted engine after [beginAdoptedRebuild].
+     *
+     * Keeps [adoptedByFullscreen] true so the preview cannot race a new open in
+     * while the replacement is starting, and stores the build-time arguments
+     * the next adoption/reuse key checks. Callbacks stay with the Activity
+     * until [fullscreenDetached] restores the preview's own.
+     */
+    fun adoptRebuiltEngine(
+        newEngine: ExoPlayerEngine,
+        newState: PlayerUiState,
+        streamUrl: String,
+        requestHeaders: Map<String, String>,
+        bufferPreset: BufferPreset,
+        streamProxy: StreamRoute?,
+        diagnostics: ((String) -> Unit)?,
+        onClaimedSurfaceFirstFrame: (() -> Unit)?,
+    ) {
+        uiState = newState
+        url = streamUrl
+        headers = requestHeaders
+        preset = bufferPreset
+        proxy = streamProxy
+        engine = newEngine
+        adoptedByFullscreen = true
+        stopAfterDetach = false
+        pendingOpen = null
+        newEngine.onDiagnostic = diagnostics
+        newEngine.onClaimedSurfaceFirstFrame = onClaimedSurfaceFirstFrame
+    }
+
+    /**
      * Fullscreen exited: hand the video output back to the preview texture (when
      * one is still on screen) and restore the preview's callbacks. The engine
      * keeps playing across the switch unless a stop was requested mid-adoption.

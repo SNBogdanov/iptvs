@@ -1876,7 +1876,13 @@ embedded `media_kit_video`, HDR tone-mapped to SDR.
   event is edge-triggered while `reconnectMinGapMs` is not — an EOF inside the rate-limit window was
   dropped and never retried, and the poll only read `buffering` (false at EOF), so the stream stayed
   dead silently. The poll uses `shouldReloadStalledLive` (ended = threshold 0) and the reconnect line
-  carries `kind=ended|buffering|error` + `ahead=<ms>`. **The
+  carries `kind=ended|buffering|error` + `ahead=<ms>`. **Android's live reconnect rebuilds the
+  playback engine from the second consecutive attempt** (`ReconnectPolicy.shouldRebuildEngine`,
+  attempt >= 2): the first reload on the same ExoPlayer can stay stuck in buffering on HLS — or a
+  channel that never rendered after a zap — while a fresh engine (what leaving and re-entering
+  does) starts immediately. An adopted shared preview engine is replaced in place via
+  `SharedEngine.beginAdoptedRebuild`/`adoptRebuiltEngine`, keeping the preview's stream and
+  surface. **The
   Windows native Back ladder skips its hide-controls rung while reconnecting** - the pinned chrome
   is re-shown by the paused-media rule, so Escape would hide it forever and never exit; menu/info
   still close first and then Back exits.
