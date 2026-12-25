@@ -19,6 +19,7 @@ import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/sources/xmltv.dart';
 
 import 'support/workload_fixtures.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -69,8 +70,8 @@ void main() {
       tempDir = Directory.systemTemp.createTempSync('iptvs_epg_cancel_test');
     });
 
-    tearDown(() {
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    tearDown(() async {
+      await deleteTestTempDir(tempDir);
     });
 
     String dbPath() => '${tempDir.path}/iptv.db';
@@ -131,8 +132,8 @@ void main() {
       tempDir = Directory.systemTemp.createTempSync('iptvs_repo_cancel_test');
     });
 
-    tearDown(() {
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    tearDown(() async {
+      await deleteTestTempDir(tempDir);
     });
 
     String dbPath() => '${tempDir.path}/iptv.db';

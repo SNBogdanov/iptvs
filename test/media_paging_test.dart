@@ -250,6 +250,43 @@ void main() {
     expect(source.categoryCalls, greaterThan(callsAfterFirstVisit));
     await db.close();
   });
+
+  test('a warm catalogue with no cached categories repairs the picker', () async {
+    final db = await AppDatabase.openAt(dbPath());
+    final source = _GrowingSource();
+    final repo = LibraryRepository(source: source, db: db);
+
+    // Reproduce the TV that had a valid cached catalogue but an empty
+    // `media_categories` table: the grid loaded, the picker stayed on only
+    // "All categories", and only a manual full refresh brought it back.
+    await db.replaceMediaLibrary(source.id, ContentKind.movie, const [], [
+      MediaItem(
+        id: 'f1',
+        title: 'Old film',
+        kind: ContentKind.movie,
+        categoryId: 'c1',
+      ),
+    ]);
+
+    final warm = await repo.loadMedia(ContentKind.movie);
+    expect(warm.fromCache, isTrue);
+    expect(warm.items.map((i) => i.title), ['Old film']);
+    expect(warm.categories.map((c) => c.id), ['c1']);
+    expect(source.mediaCategoryListCalls, 1);
+    expect(source.categoryCalls, 0, reason: 'only the category list is fetched');
+    expect(
+      (await db.readMediaCategories(source.id, ContentKind.movie))
+          .map((c) => c.id),
+      ['c1'],
+      reason: 'the repaired list is cached for the next cold start',
+    );
+
+    // The next warm read uses the repaired cache without another request.
+    final again = await repo.loadMedia(ContentKind.movie);
+    expect(again.categories.map((c) => c.id), ['c1']);
+    expect(source.mediaCategoryListCalls, 1);
+    await db.close();
+  });
 }
 
 /// Windows can still hold the sqlite `-wal`/`-shm` files open when `close()`
@@ -394,6 +431,9 @@ class _GrowingSource extends Source {
   /// provider instead of serving the pre-refresh snapshot.
   int categoryCalls = 0;
 
+  /// Category-list requests, counted separately from item fetches.
+  int mediaCategoryListCalls = 0;
+
   final List<MediaItem> _films = [
     MediaItem(
       id: 'f1',
@@ -439,9 +479,10 @@ class _GrowingSource extends Source {
   Future<List<Programme>> epg(List<Channel> channels) async => const [];
 
   @override
-  Future<List<MediaCategory>> mediaCategories(ContentKind kind) async => [
-    MediaCategory(id: 'c1', title: 'Films', kind: kind),
-  ];
+  Future<List<MediaCategory>> mediaCategories(ContentKind kind) async {
+    mediaCategoryListCalls++;
+    return [MediaCategory(id: 'c1', title: 'Films', kind: kind)];
+  }
 
   @override
   Future<MediaPage> mediaItemsPage(

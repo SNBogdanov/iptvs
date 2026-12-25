@@ -35,6 +35,7 @@ import 'package:iptvs/data/source_store.dart';
 import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/profile_pick_screen.dart';
 import 'package:iptvs/sources/source_config.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -63,7 +64,7 @@ void main() {
 
     tearDownAll(() async {
       await db.close();
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      await deleteTestTempDir(tempDir);
     });
 
     // Fresh keychain per test so profiles/sources never bleed across cases.

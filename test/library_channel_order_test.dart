@@ -18,6 +18,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -75,7 +76,7 @@ void main() {
 
     tearDown(() async {
       await db.close();
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      await deleteTestTempDir(tempDir);
     });
 
     test('a fresh load is ordered by number, exactly like the cached one', () async {

@@ -14,6 +14,8 @@ import 'package:iptvs/screens/live_tab_view.dart';
 import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/sources/source_config.dart';
 
+import 'support/temp_dir.dart';
+
 /// The start-up resume: the device-local record, the pure decision, and the
 /// cursor actually landing on the channel.
 ///
@@ -244,7 +246,7 @@ void main() {
     tearDown(() async {
       debugDisableNetworkChannelLogos = false;
       await db.close();
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      await deleteTestTempDir(tempDir);
     });
 
     /// The row's top edge in viewport coordinates — the observable half of
@@ -296,6 +298,26 @@ supportedLocales: AppLocalizations.supportedLocales,
       await tester.pump(const Duration(seconds: 11));
     }
 
+    /// Unmounts the screen and lets the background guide refresh finish while
+    /// both the fake clock and real I/O can make progress. Closing the database
+    /// waits for that refresh; ending the test with it suspended between a
+    /// sqflite call and its short yield left `db.close()` waiting forever.
+    Future<void> unmount(WidgetTester tester) async {
+      await tester.pumpWidget(const SizedBox.shrink());
+      var idle = false;
+      final settled = db.epgIngest.cancelAndWait().whenComplete(() {
+        idle = true;
+      });
+      for (var i = 0; i < 100 && !idle; i++) {
+        await tester.pump(const Duration(milliseconds: 50));
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 5)),
+        );
+      }
+      await tester.runAsync(() => settled.timeout(const Duration(seconds: 5)));
+      await tester.pump(const Duration(seconds: 11));
+    }
+
     testWidgets('lands on the stored channel', (tester) async {
       // The last row of forty: far enough down that a start which did *not*
       // resume would leave it well below the fold, so the assertion cannot pass
@@ -312,6 +334,7 @@ supportedLocales: AppLocalizations.supportedLocales,
 
       expect(topOf(tester, '40 - Channel 39'), greaterThan(0));
       expect(topOf(tester, '40 - Channel 39'), lessThan(800));
+      await unmount(tester);
     });
 
     testWidgets('starts at the top when the source turned it off', (
@@ -327,6 +350,7 @@ supportedLocales: AppLocalizations.supportedLocales,
       // is nowhere in the tree, because the list never scrolled to it.
       expect(find.text('1 - Channel 0'), findsOneWidget);
       expect(find.text('40 - Channel 39'), findsNothing);
+      await unmount(tester);
     });
 
     testWidgets('starts at the top when the record names another source', (
@@ -340,6 +364,7 @@ supportedLocales: AppLocalizations.supportedLocales,
 
       expect(find.text('1 - Channel 0'), findsOneWidget);
       expect(find.text('40 - Channel 39'), findsNothing);
+      await unmount(tester);
     });
 
     testWidgets('starts at the top when the channel is gone from the source', (
@@ -355,6 +380,7 @@ supportedLocales: AppLocalizations.supportedLocales,
 
       expect(find.text('1 - Channel 0'), findsOneWidget);
       expect(find.text('40 - Channel 39'), findsNothing);
+      await unmount(tester);
     });
   });
 }

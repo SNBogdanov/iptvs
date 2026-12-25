@@ -26,6 +26,7 @@ import 'package:iptvs/data/load_token.dart';
 import 'package:iptvs/screens/media_tab_view.dart';
 import 'package:iptvs/sources/demo_source.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   late Directory tempDir;
@@ -38,7 +39,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   Future<void> pumpUntil(WidgetTester tester, Finder until) async {

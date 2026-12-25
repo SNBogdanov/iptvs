@@ -9,6 +9,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,7 +24,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   Programme programme(DateTime start, String title) => Programme(

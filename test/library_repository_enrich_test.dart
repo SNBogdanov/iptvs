@@ -16,6 +16,7 @@ import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/data/metadata_provider.dart';
 import 'package:iptvs/sources/demo_source.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 /// Fake provider that records concurrency (in-flight/max-in-flight counts)
 /// and every id it was asked to search, and can be told to throw for
@@ -105,7 +106,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   test(

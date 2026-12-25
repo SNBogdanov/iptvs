@@ -39,6 +39,8 @@ import 'package:iptvs/widgets/image_utils.dart'
 import 'package:iptvs/sources/source.dart';
 import 'package:iptvs/sources/source_config.dart';
 
+import 'support/temp_dir.dart';
+
 void main() {
   const sourceId = 'groups';
 
@@ -135,7 +137,7 @@ void main() {
     tearDown(() async {
       debugDisableNetworkChannelLogos = false;
       await db.close();
-      if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+      await deleteTestTempDir(tempDir);
     });
 
     /// Pumps the live tab narrow enough to skip the preview player, and keeps

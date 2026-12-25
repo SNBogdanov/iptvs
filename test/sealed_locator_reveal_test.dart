@@ -15,6 +15,8 @@ import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/data/secret_locator_vault.dart';
 import 'package:iptvs/sources/source.dart';
 
+import 'support/temp_dir.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   FlutterSecureStorage.setMockInitialValues({});
@@ -37,7 +39,7 @@ void main() {
 
   tearDown(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   /// Writes [channel] through the cache and reads it back still sealed.

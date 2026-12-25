@@ -3710,16 +3710,25 @@ class AppDatabase {
 
   /// Starts a replacement: waits for the previous cleanup, then sweeps any
   /// non-active generation (legacy leftovers, a pass killed mid-write) while
-  /// leaving the active guide untouched. Returns the fresh generation to stage.
-  Future<int> _beginEpgReplace(String sourceId) async {
+  /// leaving the active guide untouched. Returns the fresh generation to stage
+  /// and whether the active generation holds rows that will need the
+  /// post-activation sweep (an empty/first guide needs none, so no background
+  /// database work is left behind).
+  Future<({int generation, bool hasPreviousRows})> _beginEpgReplace(
+    String sourceId,
+  ) async {
     await _epgCleanup;
     final active = await _activeEpgGeneration(sourceId);
+    final previous = await _db.rawQuery(
+      'SELECT 1 FROM programmes WHERE source_id = ? AND generation = ? LIMIT 1',
+      [sourceId, active],
+    );
     await _deleteInChunks(
       'programmes',
       'source_id = ? AND generation <> ?',
       [sourceId, active],
     );
-    return active + 1;
+    return (generation: active + 1, hasPreviousRows: previous.isNotEmpty);
   }
 
   /// Replaces every cached programme for [sourceId] with [programmes] and
@@ -3734,7 +3743,8 @@ class AppDatabase {
     String sourceId,
     Iterable<Programme> programmes,
   ) async {
-    final generation = await _beginEpgReplace(sourceId);
+    final plan = await _beginEpgReplace(sourceId);
+    final generation = plan.generation;
     final chunk = <Programme>[];
     Future<void> flush() async {
       if (chunk.isEmpty) return;
@@ -3755,7 +3765,7 @@ class AppDatabase {
       await _discardEpgGeneration(sourceId, generation);
       rethrow;
     }
-    _scheduleEpgCleanup(sourceId, generation);
+    if (plan.hasPreviousRows) _scheduleEpgCleanup(sourceId, generation);
   }
 
   /// Streamed counterpart of [replaceEpg] for a large guide ingested in
@@ -3780,7 +3790,8 @@ class AppDatabase {
   ) async {
     final providerWatch = Stopwatch();
     final databaseWatch = Stopwatch();
-    final generation = await _beginEpgReplace(sourceId);
+    final plan = await _beginEpgReplace(sourceId);
+    final generation = plan.generation;
     final chunk = <Programme>[];
     Future<void> flush() async {
       if (chunk.isEmpty) return;
@@ -3818,7 +3829,7 @@ class AppDatabase {
       await _discardEpgGeneration(sourceId, generation);
       rethrow;
     }
-    _scheduleEpgCleanup(sourceId, generation);
+    if (plan.hasPreviousRows) _scheduleEpgCleanup(sourceId, generation);
     return EpgStreamWriteMetrics(
       providerDuration: providerWatch.elapsed,
       databaseDuration: databaseWatch.elapsed,

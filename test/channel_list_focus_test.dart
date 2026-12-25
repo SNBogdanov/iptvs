@@ -246,7 +246,20 @@ supportedLocales: AppLocalizations.supportedLocales,
   /// fake clock.
   Future<void> unmount(WidgetTester tester) async {
     await tester.pumpWidget(const SizedBox());
-    await tester.runAsync(() => db.epgIngest.cancelAndWait());
+    // A background guide refresh can sit between a real sqflite call and its
+    // short yield timer; step both clocks while waiting for the coordinator so
+    // `db.close()` in tearDown never waits on a frozen future.
+    var idle = false;
+    final settled = db.epgIngest.cancelAndWait().whenComplete(() {
+      idle = true;
+    });
+    for (var i = 0; i < 100 && !idle; i++) {
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+    }
+    await tester.runAsync(() => settled.timeout(const Duration(seconds: 5)));
     // A query issued under the fake clock while real-async work (a favorite
     // write, the background guide ingest) holds sqflite's lock arms sqflite's
     // 10 s lock-*warning* timer (`setLockWarningInfo`) in the fake zone, where

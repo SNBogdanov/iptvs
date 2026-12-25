@@ -14,6 +14,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:iptvs/data/app_database.dart';
 import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -23,8 +24,8 @@ void main() {
 
   late Directory tempDir;
   setUp(() => tempDir = Directory.systemTemp.createTempSync('iptvs_refresh'));
-  tearDown(() {
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+  tearDown(() async {
+    await deleteTestTempDir(tempDir);
   });
   String dbPath() => '${tempDir.path}/iptv.db';
 

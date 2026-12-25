@@ -27,6 +27,7 @@ import 'package:iptvs/data/source_store.dart';
 import 'package:iptvs/screens/sources_screen.dart';
 import 'package:iptvs/sources/source_config.dart';
 import 'package:iptvs/widgets/tv_text_field.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   late Directory tempDir;
@@ -40,7 +41,7 @@ void main() {
 
   tearDownAll(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   // Fresh keychain per test so sources never bleed across cases.
@@ -122,6 +123,14 @@ void main() {
       await settle(tester);
       await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
       await settle(tester);
+      // The delete chain ends in real database work (`purgeSourceData`); give
+      // it real time before the test (and tearDownAll's db.close) moves on.
+      for (var i = 0; i < 20; i++) {
+        await tester.runAsync(
+          () => Future<void>.delayed(const Duration(milliseconds: 10)),
+        );
+        await tester.pump(const Duration(milliseconds: 16));
+      }
 
       expect(await store.list(), isEmpty);
     });

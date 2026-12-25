@@ -8,6 +8,7 @@ import 'package:iptvs/data/cloud_runtime.dart';
 import 'package:iptvs/data/source_store.dart';
 import 'package:iptvs/l10n/app_localizations.dart';
 import 'package:iptvs/screens/cloud_sync_screen.dart';
+import 'support/temp_dir.dart';
 
 /// The "connect a server" state (option D): a build with no server must render
 /// the form, must not construct a Supabase client, and must not make a network
@@ -27,7 +28,7 @@ void main() {
 
   tearDownAll(() async {
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   setUp(() {

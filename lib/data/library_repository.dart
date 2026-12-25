@@ -535,6 +535,42 @@ class LibraryRepository {
   /// catalogue and killed the process (see `readMediaItemsPage`).
   static const int kMediaWindow = 240;
 
+  /// Cached category list for [kind], repaired from the provider when the
+  /// cache holds none.
+  ///
+  /// The provider's category endpoint is tiny next to the item catalogue, so
+  /// re-reading it is cheap; a failure is swallowed because the cached items
+  /// must remain browsable offline. A successful repair is persisted so the
+  /// next cold start already has the picker.
+  Future<List<MediaCategory>> _readOrRepairMediaCategories(
+    String sourceId,
+    ContentKind kind, {
+    LoadToken? token,
+  }) async {
+    final cached = await db.readMediaCategories(sourceId, kind);
+    if (cached.isNotEmpty) return cached;
+    try {
+      final fetched = await source.mediaCategories(kind);
+      if (fetched.isEmpty) return cached;
+      if (!(token?.isCancelled ?? false)) {
+        await db.replaceMediaCategories(sourceId, kind, fetched);
+      }
+      DiagnosticsLog.instance.addAndPrint(
+        'library',
+        'media categories repaired kind=${kind.name} '
+            'categories=${fetched.length}',
+      );
+      return fetched;
+    } catch (e) {
+      DiagnosticsLog.instance.add(
+        'library',
+        'media categories repair failed kind=${kind.name} '
+            'reason=${e.runtimeType} detail=${redactText(e.toString())}',
+      );
+      return cached;
+    }
+  }
+
   Future<MediaLibrarySnapshot> loadMedia(
     ContentKind kind, {
     String? categoryId,
@@ -616,11 +652,24 @@ class LibraryRepository {
             );
             await db.updateMediaDisplayFields(source.id, mergedItems);
           }
+          // A warm catalogue whose category table is empty (an old cache, or a
+          // full load that hit an empty category response) used to keep the
+          // picker stuck on "All categories" until a manual refresh replaced
+          // the whole catalogue. The items are still valid - repair only the
+          // cheap category list, without touching the cached items or sync
+          // state. Network errors leave the cache usable.
+          final categories = parentId == null
+              ? await _readOrRepairMediaCategories(
+                  source.id,
+                  kind,
+                  token: token,
+                )
+              : await db.readMediaCategories(source.id, kind);
           return MediaLibrarySnapshot(
             kind: kind,
             categoryId: categoryId,
             parentId: parentId,
-            categories: await db.readMediaCategories(source.id, kind),
+            categories: categories,
             items: mergedItems,
             fromCache: true,
             syncedAt: sync.syncedAt,

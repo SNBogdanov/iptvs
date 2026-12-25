@@ -13,6 +13,7 @@ import 'package:iptvs/sources/xtream_source.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'support/workload_fixtures.dart';
+import 'support/temp_dir.dart';
 
 const _enabledVariable = 'IPTVS_RUN_BASELINE';
 final _enabled = Platform.environment[_enabledVariable] == '1';
@@ -312,7 +313,7 @@ void main() {
           });
         } finally {
           await db?.close();
-          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+          await deleteTestTempDir(tempDir);
         }
       });
 
@@ -387,7 +388,7 @@ void main() {
           });
         } finally {
           await db?.close();
-          if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+          await deleteTestTempDir(tempDir);
         }
       });
     },

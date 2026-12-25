@@ -11,6 +11,8 @@ each release's notes also appear on GitHub Releases. New work lands under
 
 ## [Unreleased]
 
+## [1.0.12] - 2026-12-25
+
 ### Added
 
 - **Movies and Series load their category list first.** Switching to a VOD tab no longer downloads
@@ -20,6 +22,11 @@ each release's notes also appear on GitHub Releases. New work lands under
   categories" choice keeps the old full-catalogue behaviour.
 
 ### Fixed
+
+- **VOD categories appear as soon as the tab opens, even on a warm catalogue whose
+  category cache was empty.** A cached movie/series catalogue with no stored category rows used to keep the
+  picker stuck on "All categories" until the user pressed Refresh; a warm load now repairs the empty
+  category list from the provider (without re-downloading the items) and caches it for the next start.
 
 - **The previously cached guide stays on screen while a startup guide refresh runs.** When the EPG
   was due at launch, the live list loaded but its cached programme lines stayed blank until the
@@ -1164,7 +1171,9 @@ each release's notes also appear on GitHub Releases. New work lands under
   maximized window and a window hidden to the tray across a display sleep/wake.
 - Windows: Back/Escape can close playback while "Reconnecting..." is shown.
 
-[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.10...main
+[Unreleased]: https://github.com/SNBogdanov/iptvs/compare/v1.0.12...main
+[1.0.12]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.12
+[1.0.11]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.11
 [1.0.10]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.10
 [1.0.9]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.9
 [1.0.8]: https://github.com/SNBogdanov/iptvs/releases/tag/v1.0.8

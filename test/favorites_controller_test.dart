@@ -12,6 +12,7 @@ import 'package:iptvs/data/library_repository.dart';
 import 'package:iptvs/screens/favorites_controller.dart';
 import 'package:iptvs/sources/demo_source.dart';
 import 'package:iptvs/sources/source.dart';
+import 'support/temp_dir.dart';
 
 void main() {
   late Directory tempDir;
@@ -29,7 +30,7 @@ void main() {
   tearDown(() async {
     favorites.dispose();
     await db.close();
-    if (tempDir.existsSync()) tempDir.deleteSync(recursive: true);
+    await deleteTestTempDir(tempDir);
   });
 
   test('starts empty for every kind', () {
